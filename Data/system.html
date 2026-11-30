@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#0064E0">
+  <title>מטריקס</title>
+  <link rel="icon" href="hebet-icon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="hebet-icon.png" sizes="64x64" type="image/png">
+  <link rel="apple-touch-icon" href="hebet-icon-180.png">
+  <style>
+    /* Frame for a system added from the home screen: the shared top bar with a
+       way back to the systems page, and the system itself underneath. */
+    :root {
+      --surface: #ffffff;
+      --ink: #050505;
+      --secondary: #65676b;
+      --line: #e4e6eb;
+      --blue: #0064e0;
+    }
+    @font-face { font-family: "Heebo"; font-weight: 400; font-display: swap; src: url("fonts/hebrew-400-normal.woff2") format("woff2"); unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+    @font-face { font-family: "Heebo"; font-weight: 800; font-display: swap; src: url("fonts/hebrew-800-normal.woff2") format("woff2"); unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+    @font-face { font-family: "Heebo"; font-weight: 400; font-display: swap; src: url("fonts/latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+    @font-face { font-family: "Heebo"; font-weight: 800; font-display: swap; src: url("fonts/latin-800-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--surface);
+      color: var(--ink);
+      font-family: "Heebo", "Segoe UI", "Arial Hebrew", Arial, sans-serif;
+    }
+    .appbar {
+      flex: none;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 0 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      box-shadow: 0 8px 24px rgba(16, 24, 40, 0.03);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .brand img { height: 44px; width: auto; display: block; flex: none; }
+    .brand h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .btn {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 40px;
+      padding: 0 16px;
+      border: none;
+      border-radius: 8px;
+      background: #e4e6eb;
+      color: var(--ink);
+      font: inherit;
+      font-weight: 800;
+      font-size: 0.95rem;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn:hover { background: #d8dadf; }
+    .btn:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+    .bar-end { display: flex; align-items: center; gap: 12px; flex: none; }
+    /* Where the system's data stands: saved in the Matrix folder, saving, or not saved yet. */
+    .save-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: #e7f3ee;
+      color: #0a6b56;
+      font-size: 0.86rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .save-pill::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .save-pill.is-saving { background: #eef2f8; color: var(--secondary); }
+    .save-pill.is-error { background: #fdecec; color: #b42318; }
+    .frame { flex: 1; width: 100%; border: 0; display: block; }
+    .message {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 24px;
+      text-align: center;
+      color: var(--secondary);
+    }
+    .message strong { color: var(--ink); font-size: 20px; }
+    [hidden] { display: none !important; }
+    @media (max-width: 560px) {
+      .appbar { padding: 0 14px; height: 58px; }
+      .brand img { height: 36px; }
+      .brand h1 { font-size: 18px; }
+      .btn { padding-inline: 10px; }
+      .btn-label { display: none; }
+      .save-pill { padding: 0 9px; }
+      .save-text { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="appbar">
+    <div class="brand">
+      <img src="hebet-logo-full.png" alt="הבט — מעצבים את המחר">
+      <h1 id="sys-title"></h1>
+    </div>
+    <div class="bar-end">
+    <span class="save-pill" id="save-pill" role="status" aria-live="polite" hidden><span class="save-text" id="save-text"></span></span>
+    <a class="btn" href="portal.html" aria-label="חזרה למסך המערכות" title="כל המערכות"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"></rect><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"></rect><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"></rect><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"></rect></svg><span class="btn-label">כל המערכות</span></a>
+    </div>
+  </header>
+  <iframe class="frame" id="frame" title="" hidden></iframe>
+  <div class="message" id="message" hidden>
+    <strong id="message-title">המערכת לא נמצאה</strong>
+    <span id="message-text">ייתכן שהיא הוסרה. חזרו למסך המערכות.</span>
+  </div>
+
+  <script>
+    (function () {
+      var id = (/[?&]id=([^&#]+)/.exec(location.search) || [])[1];
+      try { id = id ? decodeURIComponent(id) : ""; } catch (e) { id = ""; }
+
+      function fail(title, text) {
+        document.getElementById("message-title").textContent = title;
+        document.getElementById("message-text").textContent = text;
+        document.getElementById("message").hidden = false;
+      }
+      function pathUrl(path) {
+        return String(path).split("/").map(encodeURIComponent).join("/");
+      }
+
+      if (!/^sys-[a-z0-9-]+$/.test(id)) { fail("המערכת לא נמצאה", "חזרו למסך המערכות ובחרו מערכת."); return; }
+
+      fetch("api/systems", { cache: "no-store" }).then(function (res) {
+        if (!res.ok) throw new Error("server");
+        return res.json();
+      }).then(function (list) {
+        var meta = (Array.isArray(list) ? list : []).filter(function (m) { return m && m.id === id; })[0];
+        if (!meta || !meta.entry) { fail("המערכת לא נמצאה", "ייתכן שהיא הוסרה. חזרו למסך המערכות."); return; }
+        var title = String(meta.title || "");
+        document.getElementById("sys-title").textContent = title;
+        document.title = title + " · מטריקס";
+        var frame = document.getElementById("frame");
+        frame.title = title;
+        frame.src = "systems/" + encodeURIComponent(id) + "/" + pathUrl(meta.entry);
+        frame.hidden = false;
+      }).catch(function () {
+        fail("לא הצלחנו לפתוח את המערכת", "פתחו את הפרויקט מהקיצור «מטריקס» ונסו שוב.");
+      });
+
+      // The system reports (through matrix-storage.js) whether its data is saved in the Matrix folder.
+      var STATUS = {
+        saved: { text: "נשמר בתיקיית המטריקס", cls: "" },
+        saving: { text: "שומר…", cls: "is-saving" },
+        error: { text: "השמירה נכשלה, מנסה שוב", cls: "is-error" },
+        readonly: { text: "השמירה חסומה", cls: "is-error" }
+      };
+      window.addEventListener("message", function (e) {
+        var frame = document.getElementById("frame");
+        if (e.origin !== location.origin || !frame || e.source !== frame.contentWindow) return;
+        var msg = e.data;
+        if (!msg || msg.type !== "matrix-storage" || msg.system !== id) return;
+        var s = STATUS[msg.status];
+        var pill = document.getElementById("save-pill");
+        if (!s) { pill.hidden = true; return; }
+        pill.className = "save-pill" + (s.cls ? " " + s.cls : "");
+        pill.title = s.text;
+        document.getElementById("save-text").textContent = s.text;
+        pill.hidden = false;
+      });
+    })();
+  </script>
+</body>
+</html>

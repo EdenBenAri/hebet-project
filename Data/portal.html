@@ -1,0 +1,2176 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#0064E0">
+  <title>מטריקס</title>
+  <link rel="icon" href="hebet-icon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="hebet-icon.png" sizes="64x64" type="image/png">
+  <link rel="apple-touch-icon" href="hebet-icon-180.png">
+  <style>
+    :root {
+      --canvas: #f4f6f8;
+      --surface: #ffffff;
+      --ink: #050505;
+      --secondary: #65676b;
+      --line: #e4e6eb;
+      --blue: #0064e0;
+      --blue-hover: #0054c6;
+      --blue-soft: #e8f2ff;
+      --blue-deep: #04285c;
+      --band-a: #eef3f8;
+      --band-b: #e6eef0;
+      --shadow-card: 0 2px 4px rgba(16, 24, 40, 0.06), 0 14px 30px rgba(16, 24, 40, 0.12);
+      --shadow-lift: 0 4px 8px rgba(16, 24, 40, 0.08), 0 22px 44px rgba(16, 24, 40, 0.18);
+    }
+
+    @font-face { font-family: "Heebo"; font-weight: 400; font-display: swap; src: url("fonts/hebrew-400-normal.woff2") format("woff2"); unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+    @font-face { font-family: "Heebo"; font-weight: 500; font-display: swap; src: url("fonts/hebrew-500-normal.woff2") format("woff2"); unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+    @font-face { font-family: "Heebo"; font-weight: 700; font-display: swap; src: url("fonts/hebrew-700-normal.woff2") format("woff2"); unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+    @font-face { font-family: "Heebo"; font-weight: 800; font-display: swap; src: url("fonts/hebrew-800-normal.woff2") format("woff2"); unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+    @font-face { font-family: "Heebo"; font-weight: 400; font-display: swap; src: url("fonts/latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+    @font-face { font-family: "Heebo"; font-weight: 500; font-display: swap; src: url("fonts/latin-500-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+    @font-face { font-family: "Heebo"; font-weight: 700; font-display: swap; src: url("fonts/latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: "Heebo", "Segoe UI", "Arial Hebrew", Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.45;
+    }
+    a { color: inherit; }
+
+    /* Top bar: tall at the top of the page, compact once the page is scrolled.
+       It is fixed (not in the flow), so changing its height never moves the page. */
+    :root { --bar-tall: 88px; --bar-compact: 64px; }
+    .topbar {
+      position: fixed;
+      top: 0;
+      right: 0;
+      left: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 34px;
+      height: var(--bar-tall);
+      padding: 0 32px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      border-radius: 0 0 22px 22px;   /* rounded bottom corners; the page shows behind them */
+      box-shadow: 0 4px 16px rgba(16, 24, 40, 0.08);
+      transition: height 0.28s ease, gap 0.28s ease, padding 0.28s ease, box-shadow 0.28s ease, background-color 0.28s ease, border-radius 0.28s ease;
+    }
+    /* Compact bar: 65% see-through white, with a blur so the links stay readable over the page. */
+    .topbar.is-compact {
+      height: var(--bar-compact);
+      gap: 28px;
+      padding: 0 28px;
+      background: rgba(255, 255, 255, 0.35);
+      -webkit-backdrop-filter: blur(14px) saturate(160%);
+      backdrop-filter: blur(14px) saturate(160%);
+      border-bottom-color: rgba(228, 230, 235, 0.6);
+      border-radius: 0 0 18px 18px;
+      box-shadow: 0 6px 22px rgba(16, 24, 40, 0.12);
+    }
+    body { padding-top: var(--bar-tall); }
+    .topbar-logo { height: 50px; width: auto; display: block; transition: height 0.28s ease; }
+    .topbar.is-compact .topbar-logo { height: 36px; }
+    .topbar-nav { display: flex; gap: 28px; transition: gap 0.28s ease; }
+    .topbar.is-compact .topbar-nav { gap: 24px; }
+    .topbar-nav a {
+      text-decoration: none;
+      color: var(--secondary);
+      font-size: 18px;
+      font-weight: 500;
+      padding: 6px 2px;
+      border-bottom: 2px solid transparent;
+      transition: font-size 0.28s ease;
+    }
+    .topbar.is-compact .topbar-nav a { font-size: 16px; color: #1c1e21; text-shadow: 0 0 10px rgba(255, 255, 255, 0.7); }
+    .topbar.is-compact .topbar-nav a.is-active { color: #000; }
+    .topbar-end img { transition: height 0.28s ease; }
+    .topbar.is-compact .topbar-end img { height: 38px; }
+    @media (prefers-reduced-motion: reduce) {
+      .topbar, .topbar-logo, .topbar-nav, .topbar-nav a, .topbar-end img { transition: none; }
+    }
+    .topbar-nav a { transition: color 0.2s ease, border-color 0.2s ease; white-space: nowrap; }
+    .topbar-nav a:hover { color: var(--ink); }
+    .topbar-nav a.is-active { color: var(--ink); font-weight: 700; border-bottom-color: var(--blue); }
+    .topbar-nav a:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; border-radius: 4px; }
+    @media (max-width: 560px) {
+      :root { --bar-tall: 72px; --bar-compact: 58px; }
+      .topbar, .topbar.is-compact { padding: 0 14px; gap: 12px; }
+      .topbar-logo { height: 36px; }
+      .topbar.is-compact .topbar-logo { height: 30px; }
+      .topbar-nav, .topbar.is-compact .topbar-nav { gap: 12px; }
+      .topbar-nav a, .topbar.is-compact .topbar-nav a { font-size: 14.5px; }
+    }
+    .topbar-end { display: flex; align-items: center; }
+
+    /* Client / admin mode */
+    .mode { margin-inline-start: auto; display: flex; align-items: center; gap: 8px; }
+    .mode-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--secondary);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .mode-btn:hover { color: var(--ink); background: #f0f2f5; }
+    .topbar.is-compact .mode-btn { background: rgba(255, 255, 255, 0.5); border-color: rgba(16, 24, 40, 0.1); color: var(--ink); }
+    .topbar.is-compact .mode-btn:hover { background: rgba(255, 255, 255, 0.85); }
+    .mode-btn:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+    .admin-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 99px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+    @media (max-width: 560px) {
+      .mode-label { display: none; }
+      .admin-pill span { display: none; }
+    }
+    .topbar-end img { height: 48px; width: auto; display: block; }
+
+    /* Sections */
+    main { padding: 0 0 64px; }
+    main > section:not(.hero) { padding-top: 36px; }
+
+    /* ---- Slider with the flash card ("מבזקון") ---- */
+    /* The strip starts under the top bar (so the photo shows behind its rounded
+       corners); --under is that hidden part, and the contents sit below it. */
+    .hero {
+      --under: var(--bar-tall);
+      position: relative;
+      margin-top: calc(-1 * var(--under));
+      height: calc(min(62vh, 520px) + var(--under));
+      min-height: calc(300px + var(--under));
+      overflow: hidden;
+      background: linear-gradient(120deg, #04285c 0%, #0a4a8f 55%, #0f6c9e 100%);
+    }
+    .hero-slide {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity 0.9s ease;
+    }
+    .hero-slide.is-on { opacity: 1; }
+    .hero::after {
+      /* soft shade so the card and controls stay readable on bright photos */
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(270deg, rgba(0, 0, 0, 0.22), rgba(0, 0, 0, 0) 55%);
+      pointer-events: none;
+    }
+    .flash {
+      position: absolute;
+      z-index: 2;
+      top: calc(50% + var(--under) / 2);
+      inset-inline-start: 7%;
+      transform: translateY(-50%);
+      width: min(380px, calc(100% - 32px));
+      min-height: 230px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 26px 26px 20px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.86);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      border-radius: 16px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.22);
+    }
+    .flash h2 { margin: 0; font-size: 26px; font-weight: 800; }
+    .flash-text {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      margin: 14px 0;
+      font-size: 19px;
+      line-height: 1.5;
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+    }
+    .flash-time { color: var(--secondary); font-size: 13.5px; }
+    .flash-dots { display: flex; gap: 6px; margin-top: 10px; }
+    .flash-dots button {
+      width: 8px; height: 8px; padding: 0;
+      border: none; border-radius: 50%;
+      background: #c4cbd3; cursor: pointer;
+    }
+    .flash-dots button[aria-current="true"] { background: var(--blue); }
+    .hero-edit:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+    .hero-edit {
+      position: absolute;
+      z-index: 3;
+      top: calc(var(--under) + 14px);
+      left: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 14px;
+      border: none;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--ink);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+    }
+    .hero-edit:hover { background: #fff; }
+    .hero-empty {
+      position: absolute;
+      z-index: 1;
+      bottom: 18px;
+      right: 18px;
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 14px;
+    }
+    @media (max-width: 700px) {
+      .hero { height: calc(380px + var(--under)); }
+      .flash { inset-inline-start: 50%; transform: translate(50%, -50%); min-height: 190px; padding: 20px 18px 16px; }
+      .flash h2 { font-size: 22px; }
+      .flash-text { font-size: 17px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .hero-slide { transition: none; } }
+
+    /* ---- Events calendar ("יומן אירועים") ---- */
+    .events-band { position: relative; }
+    .events-wrap {
+      display: grid;
+      grid-template-columns: minmax(280px, 380px) minmax(0, 560px);
+      justify-content: center;
+      align-items: start;
+      gap: 40px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .cal-head { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid #c9d1da; }
+    .cal-head h3 { margin: 0; font-size: 18px; font-weight: 800; flex: 1; }
+    .cal-btn {
+      width: 32px; height: 32px; padding: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      border: none; border-radius: 8px; background: transparent; color: var(--ink); cursor: pointer;
+    }
+    .cal-btn:hover { background: rgba(255, 255, 255, 0.7); }
+    .cal-today {
+      height: 30px; padding: 0 10px; border: 1px solid #c9d1da; border-radius: 8px;
+      background: rgba(255, 255, 255, 0.6); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .cal-today:hover { background: #fff; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 8px; text-align: center; }
+    .cal-dow { font-weight: 800; font-size: 14px; padding: 6px 0; }
+    .cal-day {
+      position: relative;
+      height: 42px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      font: inherit;
+      font-size: 16px;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .cal-day:hover { background: rgba(255, 255, 255, 0.75); }
+    .cal-day.is-other { visibility: hidden; }
+    .cal-day.is-today { font-weight: 800; background: #fff; box-shadow: 0 1px 3px rgba(16, 24, 40, 0.15); }
+    .cal-day.is-selected { background: #6b7280; color: #fff; font-weight: 700; }
+    .cal-day.has-events::after {
+      content: "";
+      position: absolute;
+      bottom: 5px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--blue);
+    }
+    .cal-day.is-selected.has-events::after { background: #fff; }
+    .cal-day:focus-visible, .cal-btn:focus-visible { outline: 3px solid var(--blue); outline-offset: 1px; }
+
+    .event-card {
+      position: relative;
+      min-height: 280px;
+      display: flex;
+      flex-direction: column;
+      background: rgba(255, 255, 255, 0.85);
+      border-radius: 16px;
+      box-shadow: var(--shadow-card);
+      padding: 18px 22px 16px;
+    }
+    .event-day { color: var(--secondary); font-size: 14px; font-weight: 600; }
+    .event-body { flex: 1; display: flex; align-items: center; justify-content: center; gap: 22px; padding: 14px 0; }
+    .event-icon { flex: none; width: 84px; height: 84px; color: var(--blue-deep); }
+    .event-icon svg { width: 100%; height: 100%; }
+    .event-info { min-width: 0; }
+    .event-info h4 { margin: 0 0 6px; font-size: 22px; font-weight: 800; overflow-wrap: anywhere; }
+    .event-line { margin: 2px 0; font-size: 15px; }
+    .event-line b { font-weight: 800; margin-inline-end: 4px; }
+    .event-note { margin: 10px 0 0; color: var(--secondary); font-size: 14px; white-space: pre-line; overflow-wrap: anywhere; }
+    /* A quiet day: a line icon (a different one per date) and a short note. */
+    .event-empty { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+    .empty-main { display: flex; align-items: center; justify-content: center; gap: 26px; }
+    .empty-icon { flex: none; width: 104px; height: 104px; color: var(--ink); }
+    .empty-icon svg { width: 100%; height: 100%; display: block; }
+    .empty-icon .accent { fill: var(--blue-soft); }
+    .empty-title {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1.35;
+      max-width: 9em;
+      text-align: center;
+      color: var(--ink);
+    }
+    .empty-next { color: var(--secondary); font-size: 14px; text-align: center; }
+    @media (prefers-reduced-motion: no-preference) {
+      .empty-icon { animation: empty-in 0.35s ease-out; }
+      @keyframes empty-in { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: none; } }
+    }
+    @media (max-width: 560px) {
+      .empty-main { flex-direction: column; gap: 10px; }
+      .empty-icon { width: 84px; height: 84px; }
+      .empty-title { font-size: 20px; }
+    }
+    .event-foot { display: flex; align-items: center; justify-content: center; gap: 16px; }
+    .event-count { color: var(--secondary); font-size: 13px; min-width: 64px; text-align: center; }
+    .event-admin { position: absolute; top: 12px; left: 12px; display: flex; gap: 6px; }
+    .events-add {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 34px; padding: 0 14px; margin-top: 14px;
+      border: 1px dashed #9fb0c2; border-radius: 8px;
+      background: rgba(255, 255, 255, 0.6); color: var(--blue);
+      font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .events-add:hover { background: #fff; border-color: var(--blue); }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .field input[type="date"], .field input[type="time"], .field select, .field textarea {
+      width: 100%; height: 40px; padding: 0 10px;
+      border: 1px solid #ccd0d5; border-radius: 8px; font: inherit; background: #fff;
+    }
+    .field textarea { height: auto; min-height: 70px; padding: 8px 10px; resize: vertical; }
+    .field input:focus, .field select:focus, .field textarea:focus { outline: 2px solid var(--blue); border-color: var(--blue); }
+    @media (max-width: 860px) {
+      .events-wrap { grid-template-columns: minmax(0, 1fr); gap: 22px; max-width: 520px; }
+      .event-card { min-height: 220px; }
+    }
+    @media (max-width: 560px) {
+      .event-body { flex-direction: column; text-align: center; gap: 10px; }
+      .event-icon { width: 64px; height: 64px; }
+      .field-row { grid-template-columns: 1fr; }
+      .cal-day { height: 38px; font-size: 15px; }
+    }
+
+    /* ---- Footer bar: shortcuts to folders ---- */
+    .site-footer {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      min-height: 60px;
+      padding: 10px 32px;
+      background: #1f2630;
+      color: #e8ecf1;
+      border-radius: 22px 22px 0 0;
+    }
+    .foot-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; flex: 1; min-width: 0; }
+    .foot-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 36px;
+      padding: 0 12px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: #e8ecf1;
+      font: inherit;
+      font-size: 15px;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .foot-link svg { flex: none; opacity: 0.75; }
+    .foot-link:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+    .foot-link:hover svg { opacity: 1; }
+    .foot-link:focus-visible { outline: 2px solid #8fc1ff; outline-offset: 1px; }
+    .foot-link.is-busy { opacity: 0.6; cursor: progress; }
+    .foot-empty { color: #9aa5b1; font-size: 14px; }
+    .foot-edit {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 32px; padding: 0 12px;
+      border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 8px;
+      background: transparent; color: #e8ecf1;
+      font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
+    }
+    .foot-edit:hover { background: rgba(255, 255, 255, 0.1); }
+    .foot-logo { flex: none; width: 34px; height: 34px; display: block; }
+    @media (max-width: 560px) {
+      .site-footer { padding: 10px 14px; gap: 10px; border-radius: 18px 18px 0 0; }
+      .foot-link { font-size: 14px; padding: 0 9px; }
+    }
+    /* link editor rows */
+    .link-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto; gap: 8px; align-items: center; margin-bottom: 8px; }
+    .link-row input {
+      width: 100%; height: 38px; padding: 0 10px;
+      border: 1px solid #ccd0d5; border-radius: 8px; font: inherit; font-size: 14.5px;
+    }
+    .link-row input.path { direction: ltr; text-align: left; font-family: Consolas, "Segoe UI", monospace; font-size: 13.5px; }
+    .link-row input:focus { outline: 2px solid var(--blue); border-color: var(--blue); }
+    .link-row .row-tools { display: flex; gap: 4px; }
+    .link-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) 108px; gap: 8px; font-size: 13px; font-weight: 700; color: var(--secondary); margin-bottom: 4px; }
+    @media (max-width: 560px) {
+      .link-row { grid-template-columns: 1fr; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+      .link-head { display: none; }
+    }
+
+    /* ---- Back to top: fades in once the page is scrolled a little ---- */
+    .to-top {
+      position: fixed;
+      z-index: 15;
+      right: 24px;
+      bottom: calc(24px + var(--foot-lift, 0px));   /* rises above the footer when it is in view */
+      width: 48px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(16, 24, 40, 0.06);
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.35);   /* 65% see-through, like the compact bar */
+      -webkit-backdrop-filter: blur(10px) saturate(160%);
+      backdrop-filter: blur(10px) saturate(160%);
+      color: var(--ink);
+      box-shadow: 0 6px 18px rgba(16, 24, 40, 0.16), 0 1px 3px rgba(16, 24, 40, 0.1);
+      cursor: pointer;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(12px) scale(0.92);
+      transition: opacity 0.3s ease, transform 0.3s ease, visibility 0s linear 0.3s, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    .to-top.is-on {
+      opacity: 1;
+      visibility: visible;
+      transform: none;
+      transition: opacity 0.3s ease, transform 0.3s ease, visibility 0s, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    .to-top:hover { background: rgba(255, 255, 255, 0.9); box-shadow: 0 10px 26px rgba(16, 24, 40, 0.2), 0 2px 4px rgba(16, 24, 40, 0.1); }
+    .to-top:hover svg { transform: translateY(-2px); }
+    .to-top svg { transition: transform 0.2s ease; }
+    .to-top:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+    @media (max-width: 560px) { .to-top { right: 16px; bottom: calc(16px + var(--foot-lift, 0px)); width: 44px; height: 44px; } }
+    @media (prefers-reduced-motion: reduce) {
+      .to-top, .to-top.is-on { transition: opacity 0.2s ease, visibility 0s; transform: none; }
+    }
+
+    /* ---- Slider editor ---- */
+    dialog.hero-dialog { width: min(720px, calc(100vw - 32px)); }
+    .hero-dialog .dlg-body { max-height: 66vh; overflow-y: auto; }
+    .ed-section h3 { margin: 4px 0 8px; font-size: 16px; font-weight: 800; }
+    .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+    .thumb {
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #e9edf1;
+      aspect-ratio: 16 / 10;
+    }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .thumb-num {
+      position: absolute; top: 6px; right: 6px;
+      min-width: 22px; height: 22px; padding: 0 6px;
+      border-radius: 99px; background: rgba(0, 0, 0, 0.6); color: #fff;
+      font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+    }
+    .thumb-tools { position: absolute; bottom: 6px; left: 6px; display: flex; gap: 4px; }
+    .thumb-tools button {
+      width: 28px; height: 28px; padding: 0;
+      display: flex; align-items: center; justify-content: center;
+      border: none; border-radius: 6px;
+      background: rgba(255, 255, 255, 0.92); color: var(--ink); cursor: pointer;
+    }
+    .thumb-tools button:hover { background: #fff; }
+    .thumb-tools button[data-act="del"]:hover { color: #b42318; background: #fdecec; }
+    .thumb-tools button[disabled] { opacity: 0.4; cursor: default; }
+    .thumb-add {
+      border: 2px dashed #b9c3cf; background: #f7f9fb;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      color: var(--blue); font: inherit; font-weight: 700; font-size: 14px; cursor: pointer;
+    }
+    .thumb-add:hover { border-color: var(--blue); }
+    .flash-row { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 10px; }
+    .flash-row textarea {
+      flex: 1; min-height: 64px; padding: 8px 10px;
+      border: 1px solid #ccd0d5; border-radius: 8px;
+      font: inherit; font-size: 15px; resize: vertical;
+    }
+    .flash-row textarea:focus { outline: 2px solid var(--blue); border-color: var(--blue); }
+    .flash-row .row-tools { display: flex; flex-direction: column; gap: 4px; }
+    .icon-btn {
+      width: 32px; height: 32px; padding: 0;
+      display: flex; align-items: center; justify-content: center;
+      border: none; border-radius: 8px; background: #eef0f3; color: var(--ink); cursor: pointer;
+    }
+    .icon-btn:hover { background: #e2e5e9; }
+    .icon-btn.danger:hover { color: #b42318; background: #fdecec; }
+    .icon-btn[disabled] { opacity: 0.4; cursor: default; }
+    .link-btn { background: none; border: none; color: var(--blue); font: inherit; font-weight: 700; cursor: pointer; padding: 4px 0; }
+    .link-btn:hover { text-decoration: underline; }
+    .ed-note { color: var(--secondary); font-size: 13px; margin: 0 0 10px; }
+    .section-title {
+      margin: 0 0 22px;
+      text-align: center;
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    .band {
+      padding: 40px 24px;
+      background: linear-gradient(90deg, var(--band-a), var(--band-b));
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    /* Cards. The track runs left-to-right, so the first system in SYSTEMS
+       is the leftmost card and each new system is added to its right. */
+    .cards {
+      direction: ltr;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 26px;
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+    .card {
+      direction: rtl;
+      width: 168px;
+      height: 248px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 28px 14px 22px;
+      background: var(--surface);
+      border-radius: 16px;
+      box-shadow: var(--shadow-card);
+      text-decoration: none;
+      color: var(--ink);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lift); }
+    .card:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+    .card-art {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .card-art img { max-width: 112px; max-height: 120px; display: block; }
+    .card-label {
+      display: block;
+      color: var(--blue);
+      font-size: 15px;
+      font-weight: 600;
+      text-align: center;
+      line-height: 1.3;
+    }
+    .card-sub {
+      margin-top: 2px;
+      color: var(--secondary);
+      font-size: 12.5px;
+      text-align: center;
+    }
+
+    .empty-note { text-align: center; color: var(--secondary); margin: 0; }
+
+    @media (max-width: 560px) {
+      .topbar { padding: 0 16px; gap: 16px; }
+      .topbar-end { display: none; }
+      .band { padding: 28px 16px; }
+      .cards { gap: 16px; }
+      .card { width: 150px; height: 220px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .card { transition: none; }
+      .card:hover { transform: none; }
+    }
+
+    /* A user-added system: the card plus a remove button on its corner. */
+    .card-wrap { position: relative; direction: rtl; }
+    .card-tools {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      display: flex;
+      gap: 6px;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+    .card-wrap:hover .card-tools, .card-tools:focus-within { opacity: 1; }
+    @media (hover: none) { .card-tools { opacity: 1; } }
+    .card-remove {
+      width: 30px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--secondary);
+      box-shadow: 0 1px 3px rgba(16, 24, 40, 0.18);
+      cursor: pointer;
+    }
+    .card-remove:hover { color: #b42318; background: #fdecec; }
+    .card-remove.card-edit:hover { color: var(--blue); background: var(--blue-soft); }
+    .card-remove:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+    .check { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; }
+    .dlg-actions .btn-link {
+      margin-inline-start: auto;
+      background: none;
+      color: #b42318;
+      padding: 0 8px;
+    }
+    .dlg-actions .btn-link:hover { text-decoration: underline; }
+
+    .letter-tile {
+      width: 96px;
+      height: 96px;
+      border-radius: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 44px;
+      font-weight: 800;
+    }
+
+    .card-add {
+      border: 2px dashed #b9c3cf;
+      background: rgba(255, 255, 255, 0.55);
+      box-shadow: none;
+      cursor: pointer;
+      font: inherit;
+    }
+    .card-add:hover { border-color: var(--blue); background: #fff; }
+    .card-add .plus {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: var(--blue-soft);
+      color: var(--blue);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Add-system dialog */
+    dialog.add-dialog {
+      width: min(460px, calc(100vw - 32px));
+      padding: 0;
+      border: none;
+      border-radius: 16px;
+      box-shadow: 0 24px 60px rgba(16, 24, 40, 0.28);
+      color: var(--ink);
+      font-family: inherit;
+    }
+    dialog.add-dialog::backdrop { background: rgba(4, 20, 40, 0.45); }
+    .dlg-head { padding: 20px 24px 4px; }
+    .dlg-head h2 { margin: 0; font-size: 21px; font-weight: 800; }
+    .dlg-head p { margin: 4px 0 0; color: var(--secondary); font-size: 14px; }
+    .dlg-body { padding: 14px 24px 4px; display: flex; flex-direction: column; gap: 14px; }
+    .field label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 5px; }
+    .field .hint { color: var(--secondary); font-size: 12.5px; margin-top: 4px; }
+    .field input[type="text"] {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      border: 1px solid #ccd0d5;
+      border-radius: 8px;
+      font: inherit;
+    }
+    .field input[type="text"]:focus { outline: 2px solid var(--blue); outline-offset: 0; border-color: var(--blue); }
+    .field input[type="file"] { font: inherit; font-size: 14px; max-width: 100%; }
+    .req { color: #b42318; }
+    .dlg-error {
+      margin: 0;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #fdecec;
+      color: #b42318;
+      font-size: 14px;
+    }
+    .dlg-actions { display: flex; gap: 10px; padding: 18px 24px 22px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 40px;
+      padding: 0 18px;
+      border: none;
+      border-radius: 8px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-primary:hover { background: var(--blue-hover); }
+    .btn-primary[disabled] { opacity: 0.6; cursor: progress; }
+    .btn-secondary { background: #e4e6eb; color: var(--ink); }
+    .btn-secondary:hover { background: #d8dadf; }
+
+    .toast {
+      position: fixed;
+      bottom: calc(24px + var(--foot-lift, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 10px 18px;
+      border-radius: 10px;
+      background: #1c2b3a;
+      color: #fff;
+      font-size: 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+      z-index: 20;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <img class="topbar-logo" src="hebet-logo-full.png" alt="הבט — מעצבים את המחר">
+    <nav class="topbar-nav" aria-label="ניווט ראשי">
+      <a href="#top" data-section="top" class="is-active" aria-current="location">ראשי</a>
+      <a href="#events-section" data-section="events-section" id="nav-events" hidden>יומן אירועים</a>
+      <a href="#systems-section" data-section="systems-section">מערכות</a>
+    </nav>
+    <div class="mode" id="mode" hidden>
+      <button class="mode-btn" type="button" id="admin-login" title="כניסה עם סיסמת מנהל לעריכת המסך הראשי">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+        <span class="mode-label">כניסת מנהל</span>
+      </button>
+      <span class="admin-pill" id="admin-pill" hidden>
+        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z"></path></svg>
+        <span>מצב מנהל</span>
+      </span>
+      <button class="mode-btn" type="button" id="admin-password" hidden>
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"></circle><path d="M11 12l9-9M17 6l3 3"></path></svg>
+        <span class="mode-label">שינוי סיסמה</span>
+      </button>
+      <button class="mode-btn" type="button" id="admin-logout" hidden>
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"></path></svg>
+        <span class="mode-label">יציאה ממצב מנהל</span>
+      </button>
+    </div>
+    <div class="topbar-end"><img src="idf-goc.svg" alt="מפקדת זרוע היבשה"></div>
+  </header>
+
+  <main>
+    <section class="hero" id="hero" aria-roledescription="carousel" aria-label="תמונות ומבזקון" hidden>
+      <div id="hero-slides"></div>
+      <span class="hero-empty" id="hero-empty" hidden>עוד אין תמונות. אפשר להוסיף בעריכה.</span>
+      <article class="flash" id="flash" aria-live="polite" hidden>
+        <h2>מבזקון</h2>
+        <p class="flash-text" id="flash-text"></p>
+        <span class="flash-time" id="flash-time"></span>
+        <div class="flash-dots" id="flash-dots"></div>
+      </article>
+      <button class="hero-edit" id="hero-edit" type="button" hidden>
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"></path><path d="M13.5 6.5l4 4"></path></svg>
+        עריכת תמונות ומבזקון
+      </button>
+    </section>
+
+    <section aria-labelledby="events-title" id="events-section" hidden>
+      <h2 class="section-title" id="events-title">יומן אירועים</h2>
+      <div class="band events-band">
+        <div class="events-wrap">
+          <div class="calendar" id="calendar">
+            <div class="cal-head">
+              <h3 id="cal-month" aria-live="polite"></h3>
+              <button class="cal-today" type="button" id="cal-today">היום</button>
+              <button class="cal-btn" type="button" id="cal-prev" aria-label="החודש הקודם"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></button>
+              <button class="cal-btn" type="button" id="cal-next" aria-label="החודש הבא"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg></button>
+            </div>
+            <div class="cal-grid" id="cal-grid" role="grid" aria-labelledby="cal-month"></div>
+            <button class="events-add" type="button" id="event-add" hidden>
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+              הוספת אירוע
+            </button>
+          </div>
+          <article class="event-card" id="event-card" aria-live="polite">
+            <div class="event-day" id="event-day"></div>
+            <div class="event-body" id="event-body"></div>
+            <div class="event-foot">
+              <button class="cal-btn" type="button" id="event-prev" aria-label="האירוע הקודם"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></button>
+              <span class="event-count" id="event-count"></span>
+              <button class="cal-btn" type="button" id="event-next" aria-label="האירוע הבא"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg></button>
+            </div>
+            <div class="event-admin" id="event-admin" hidden></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="systems-title" id="systems-section">
+      <h1 class="section-title" id="systems-title">מערכות</h1>
+      <div class="band">
+        <div class="cards" id="cards"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" id="site-footer">
+    <nav class="foot-links" id="foot-links" aria-label="קישורים לתיקיות"></nav>
+    <button class="foot-edit" type="button" id="foot-edit" hidden>
+      <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"></path><path d="M13.5 6.5l4 4"></path></svg>
+      עריכת קישורים
+    </button>
+    <img class="foot-logo" src="hebet-icon.png" alt="הבט">
+  </footer>
+
+  <dialog class="add-dialog hero-dialog" id="links-dialog" aria-labelledby="links-title">
+    <div class="dlg-head">
+      <h2 id="links-title">עריכת קישורים</h2>
+      <p>כל כפתור בסרגל התחתון פותח תיקייה במחשב או דף אינטרנט.</p>
+    </div>
+    <div class="dlg-body">
+      <div class="link-head"><span>שם הכפתור</span><span>נתיב התיקייה או כתובת</span><span></span></div>
+      <div id="link-rows"></div>
+      <button class="link-btn" type="button" id="link-add">+ הוספת קישור</button>
+      <p class="ed-note" style="margin-top:10px">דוגמאות: <bdi dir="ltr">C:\Users\Public\Documents</bdi> · <bdi dir="ltr">\\server\share\יחידה</bdi> · <bdi dir="ltr">https://example.com</bdi><br>
+      תיקייה נפתחת בסייר הקבצים של המחשב שעליו פועלת המערכת. התיקייה צריכה להיות קיימת במחשב הזה, או בכונן רשת שיש אליו גישה.</p>
+      <p class="dlg-error" id="links-error" role="alert" hidden></p>
+    </div>
+    <div class="dlg-actions">
+      <button class="btn btn-primary" type="button" id="links-save">שמירה</button>
+      <button class="btn btn-secondary" type="button" id="links-cancel">ביטול</button>
+    </div>
+  </dialog>
+
+  <dialog class="add-dialog" id="add-dialog" aria-labelledby="add-title">
+    <form id="add-form" novalidate>
+      <div class="dlg-head">
+        <h2 id="add-title">הוספת מערכת</h2>
+        <p id="add-lead">המערכת והנתונים שלה נשמרים בתיקיית המטריקס, והיא תופיע כאן לכל מי שפותח אותו.</p>
+      </div>
+      <div class="dlg-body">
+        <div class="field">
+          <label for="f-name">שם המערכת <span class="req">*</span></label>
+          <input type="text" id="f-name" maxlength="60" autocomplete="off" required>
+        </div>
+        <div class="field">
+          <label for="f-sub">תיאור קצר</label>
+          <input type="text" id="f-sub" maxlength="90" autocomplete="off">
+        </div>
+        <div class="field" id="file-field">
+          <label for="f-file"><span id="file-label">קובץ המערכת</span> <span class="req" id="file-req">*</span></label>
+          <input type="file" id="f-file" accept=".zip,.html,.htm">
+          <div class="hint" id="file-hint">ZIP שבתוכו index.html, או קובץ HTML אחד.</div>
+        </div>
+        <div class="field">
+          <label for="f-icon">תמונה לכרטיס</label>
+          <input type="file" id="f-icon" accept=".png,.svg,.jpg,.jpeg,.webp,.gif">
+          <div class="hint" id="icon-hint">לא חובה. בלי תמונה ייעשה שימוש ב-icon או logo מתוך ה-ZIP, או באות הראשונה של השם.</div>
+          <label class="check" id="icon-reset-row" hidden><input type="checkbox" id="f-icon-reset"> החזרת התמונה המקורית</label>
+        </div>
+        <p class="dlg-error" id="add-error" role="alert" hidden></p>
+      </div>
+      <div class="dlg-actions">
+        <button class="btn btn-primary" type="submit" id="add-submit">הוספה</button>
+        <button class="btn btn-secondary" type="button" id="add-cancel">ביטול</button>
+        <button class="btn btn-link" type="button" id="builtin-reset" hidden>איפוס לברירת המחדל</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="add-dialog" id="auth-dialog" aria-labelledby="auth-title">
+    <form id="auth-form" novalidate>
+      <div class="dlg-head">
+        <h2 id="auth-title">כניסת מנהל</h2>
+        <p id="auth-lead">במצב מנהל אפשר להוסיף, לערוך ולהסיר מערכות במסך הראשי.</p>
+      </div>
+      <div class="dlg-body">
+        <div class="field" id="auth-current-field">
+          <label for="auth-current" id="auth-current-label">סיסמה</label>
+          <input type="password" id="auth-current" autocomplete="current-password">
+        </div>
+        <div class="field" id="auth-new-field">
+          <label for="auth-new">סיסמה חדשה</label>
+          <input type="password" id="auth-new" autocomplete="new-password">
+          <div class="hint">לפחות 4 תווים.</div>
+        </div>
+        <div class="field" id="auth-confirm-field">
+          <label for="auth-confirm">אימות הסיסמה החדשה</label>
+          <input type="password" id="auth-confirm" autocomplete="new-password">
+        </div>
+        <p class="dlg-error" id="auth-error" role="alert" hidden></p>
+      </div>
+      <div class="dlg-actions">
+        <button class="btn btn-primary" type="submit" id="auth-submit">כניסה</button>
+        <button class="btn btn-secondary" type="button" id="auth-cancel">ביטול</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="add-dialog hero-dialog" id="hero-dialog" aria-labelledby="hero-dlg-title">
+    <div class="dlg-head">
+      <h2 id="hero-dlg-title">עריכת תמונות ומבזקון</h2>
+      <p>השינויים נשמרים בתיקיית המטריקס ועוברים ללקוחות בעדכון.</p>
+    </div>
+    <div class="dlg-body">
+      <div class="ed-section">
+        <h3>תמונות מתחלפות</h3>
+        <p class="ed-note">התמונות מתחלפות לפי הסדר. כל שינוי כאן נשמר מיד.</p>
+        <div class="thumbs" id="thumbs"></div>
+        <input type="file" id="slide-file" accept=".png,.jpg,.jpeg,.webp,.gif,.svg" multiple hidden>
+      </div>
+      <div class="ed-section">
+        <h3>הודעות המבזקון</h3>
+        <p class="ed-note">כמה הודעות יתחלפו בכרטיס. הראשונה מוצגת קודם.</p>
+        <div id="flash-rows"></div>
+        <button class="link-btn" type="button" id="flash-add">+ הוספת הודעה</button>
+      </div>
+      <p class="dlg-error" id="hero-error" role="alert" hidden></p>
+    </div>
+    <div class="dlg-actions">
+      <button class="btn btn-primary" type="button" id="flash-save">שמירת ההודעות</button>
+      <button class="btn btn-secondary" type="button" id="hero-close">סגירה</button>
+    </div>
+  </dialog>
+
+  <dialog class="add-dialog" id="event-dialog" aria-labelledby="event-dlg-title">
+    <form id="event-form" novalidate>
+      <div class="dlg-head">
+        <h2 id="event-dlg-title">הוספת אירוע</h2>
+        <p>האירוע יופיע ביומן לכל מי שפותח את המסך הראשי.</p>
+      </div>
+      <div class="dlg-body">
+        <div class="field">
+          <label for="ev-title">שם האירוע <span class="req">*</span></label>
+          <input type="text" id="ev-title" maxlength="80" autocomplete="off">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="ev-date">תאריך <span class="req">*</span></label>
+            <input type="date" id="ev-date">
+          </div>
+          <div class="field">
+            <label for="ev-time">שעה</label>
+            <input type="time" id="ev-time">
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="ev-place">מקום</label>
+            <input type="text" id="ev-place" maxlength="80" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="ev-kind">סוג</label>
+            <select id="ev-kind">
+              <option value="other">כללי</option>
+              <option value="birthday">יום הולדת</option>
+              <option value="meeting">ישיבה</option>
+              <option value="training">אימון / תרגיל</option>
+              <option value="ceremony">טקס</option>
+              <option value="holiday">חג / חופשה</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="ev-note">פרטים נוספים</label>
+          <textarea id="ev-note" maxlength="300"></textarea>
+        </div>
+        <label class="check"><input type="checkbox" id="ev-yearly"> חוזר כל שנה באותו תאריך (למשל ימי הולדת)</label>
+        <p class="dlg-error" id="event-error" role="alert" hidden></p>
+      </div>
+      <div class="dlg-actions">
+        <button class="btn btn-primary" type="submit" id="event-submit">הוספה</button>
+        <button class="btn btn-secondary" type="button" id="event-cancel">ביטול</button>
+        <button class="btn btn-link" type="button" id="event-delete" hidden>מחיקת האירוע</button>
+      </div>
+    </form>
+  </dialog>
+
+  <button class="to-top" id="to-top" type="button" aria-label="חזרה לראש העמוד" title="חזרה למעלה" tabindex="-1">
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"></path></svg>
+  </button>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script>
+    // Built-in systems, always shown first (the first is the leftmost card).
+    // Systems added from the "הוספת מערכת" button are saved by the server in
+    // Data\systems\<id>\ and are listed after these.
+    var SYSTEMS = [
+      {
+        id: "tekken",
+        title: "תקן מצבה זרועי",
+        subtitle: "רשימת חיילים לפי מקצוע",
+        href: "index.html",
+        icon: "idf-goc.svg"
+      }
+    ];
+
+    (function () {
+      var host = document.getElementById("cards");
+      var dialog = document.getElementById("add-dialog");
+      var form = document.getElementById("add-form");
+      var errorBox = document.getElementById("add-error");
+      var submitBtn = document.getElementById("add-submit");
+      var serverOk = false;   // false when the page is opened without the project server
+      var added = [];
+      var builtins = SYSTEMS.map(function (sys) { return builtinCard(sys, null); });
+      var editing = null;     // the card being edited, or null when adding
+      var isAdmin = false;    // client mode by default: view only
+      var adminConfigured = false;
+      var TOKEN_KEY = "hebet-admin-token";
+
+      function $(id) { return document.getElementById(id); }
+
+      // The admin session lives only in this browser tab.
+      function getToken() { try { return sessionStorage.getItem(TOKEN_KEY) || ""; } catch (e) { return ""; } }
+      function setToken(token) {
+        try {
+          if (token) sessionStorage.setItem(TOKEN_KEY, token);
+          else sessionStorage.removeItem(TOKEN_KEY);
+        } catch (e) {}
+      }
+
+      // A built-in card; a saved edit (meta from Data\systems\builtin-<id>) overrides its look.
+      function builtinCard(sys, meta) {
+        var base = "systems/builtin-" + encodeURIComponent(sys.id) + "/";
+        return {
+          kind: "builtin",
+          id: sys.id,
+          serverId: "builtin-" + sys.id,
+          title: meta && meta.title ? String(meta.title) : sys.title,
+          subtitle: meta ? String(meta.subtitle || "") : sys.subtitle,
+          href: sys.href,
+          icon: meta && meta.icon ? base + pathUrl(meta.icon) : sys.icon,
+          customIcon: !!(meta && meta.icon),
+          overridden: !!meta
+        };
+      }
+
+      var TILE_COLORS = ["#0064e0", "#0a7c66", "#7a3fc4", "#c2410c", "#0e7490", "#be185d"];
+      var ERRORS = {
+        "missing-name": "צריך לתת שם למערכת.",
+        "bad-type": "אפשר להעלות רק ZIP או HTML (ולתמונה: PNG, SVG, JPG, WEBP או GIF).",
+        "empty-file": "הקובץ ריק.",
+        "bad-zip": "לא הצלחנו לפתוח את קובץ ה-ZIP.",
+        "no-entry": "לא נמצא index.html בתוך ה-ZIP. הוסיפו קובץ index.html שהוא דף הפתיחה של המערכת.",
+        "too-large": "הקובץ גדול מדי (עד 150MB).",
+        "forbidden": "הפעולה נחסמה. פתחו את המערכת מהקיצור «מטריקס»."
+      };
+
+      function esc(text) {
+        return String(text == null ? "" : text).replace(/[&<>"']/g, function (ch) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+        });
+      }
+      function pathUrl(path) {
+        return String(path).split("/").map(encodeURIComponent).join("/");
+      }
+      function tileColor(text) {
+        var sum = 0;
+        for (var i = 0; i < text.length; i++) sum += text.charCodeAt(i);
+        return TILE_COLORS[sum % TILE_COLORS.length];
+      }
+      function toast(text) {
+        var el = document.getElementById("toast");
+        el.textContent = text;
+        el.hidden = false;
+        clearTimeout(toast.timer);
+        toast.timer = setTimeout(function () { el.hidden = true; }, 3200);
+      }
+
+      function cardHtml(sys) {
+        var art = sys.icon
+          ? '<img src="' + esc(sys.icon) + '" alt="">'
+          : '<span class="letter-tile" style="background:' + tileColor(sys.title) + '">' + esc(sys.title.charAt(0)) + '</span>';
+        return '<a class="card" href="' + esc(sys.href) + '" data-system="' + esc(sys.id) + '">' +
+          '<span class="card-art">' + art + '</span>' +
+          '<span><span class="card-label">' + esc(sys.title) + '</span>' +
+          (sys.subtitle ? '<span class="card-sub" style="display:block">' + esc(sys.subtitle) + '</span>' : '') +
+          '</span></a>';
+      }
+
+      var EDIT_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"></path><path d="M13.5 6.5l4 4"></path></svg>';
+      var TRASH_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"></path></svg>';
+
+      function wrappedCard(sys) {
+        if (!serverOk || !isAdmin) return cardHtml(sys);
+        var key = esc(sys.kind + ":" + sys.id);
+        return '<div class="card-wrap">' + cardHtml(sys) + '<div class="card-tools">' +
+          '<button class="card-remove card-edit" type="button" data-edit="' + key + '" aria-label="' + esc("עריכת " + sys.title) + '" title="עריכת הכרטיס">' + EDIT_ICON + '</button>' +
+          (sys.kind === "added"
+            ? '<button class="card-remove" type="button" data-remove="' + esc(sys.id) + '" aria-label="' + esc("הסרת " + sys.title) + '" title="הסרת המערכת">' + TRASH_ICON + '</button>'
+            : '') +
+          '</div></div>';
+      }
+
+      function findCard(key) {
+        return builtins.concat(added).filter(function (s) { return s.kind + ":" + s.id === key; })[0];
+      }
+
+      function render() {
+        var html = builtins.map(wrappedCard);
+        added.forEach(function (sys) { html.push(wrappedCard(sys)); });
+        if (serverOk && isAdmin) {
+          html.push('<button class="card card-add" type="button" id="add-open">' +
+            '<span class="card-art"><span class="plus"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></span></span>' +
+            '<span class="card-label">הוספת מערכת</span></button>');
+        }
+        host.innerHTML = html.join("");
+      }
+
+      function fromServer(meta) {
+        var base = "systems/" + encodeURIComponent(meta.id) + "/";
+        return {
+          kind: "added",
+          id: meta.id,
+          serverId: meta.id,
+          title: String(meta.title || ""),
+          subtitle: String(meta.subtitle || ""),
+          // Opened inside system.html, which adds the top bar with the way back here.
+          href: "system.html?id=" + encodeURIComponent(meta.id),
+          icon: meta.icon ? base + pathUrl(meta.icon) : "",
+          customIcon: String(meta.icon || "").indexOf("card-icon") === 0
+        };
+      }
+
+      function load() {
+        if (location.protocol !== "http:") { render(); return; }
+        fetch("api/systems", { cache: "no-store" }).then(function (res) {
+          if (!res.ok) throw new Error("old-server");
+          return res.json();
+        }).then(function (list) {
+          serverOk = true;
+          list = Array.isArray(list) ? list : [];
+          builtins = SYSTEMS.map(function (sys) {
+            return builtinCard(sys, list.filter(function (m) { return m && m.id === "builtin-" + sys.id; })[0] || null);
+          });
+          added = list.filter(function (m) { return m && m.id && m.entry && !m.builtin; })
+            .sort(function (a, b) { return String(a.added || "").localeCompare(String(b.added || "")); })
+            .map(fromServer);
+          render();
+          return Promise.all([checkAdmin(), loadHero(), loadEvents(), loadLinks()]);
+        }).catch(function () { render(); });
+      }
+
+      function errorText(code) { return ERRORS[code] || (editing ? "השמירה נכשלה. נסו שוב." : "ההוספה נכשלה. נסו שוב."); }
+      function showError(text) { errorBox.textContent = text; errorBox.hidden = !text; }
+
+      function send(method, url, file, headers) {
+        headers = headers || {};
+        if (getToken()) headers["X-Admin-Token"] = getToken();
+        return fetch(url, { method: method, headers: headers, body: file }).then(function (res) {
+          if (res.ok) return res.status === 204 ? null : res.json();
+          return res.text().then(function (code) {
+            // The admin session ended (server restarted or expired): back to client mode.
+            if (code === "admin-required") { setToken(""); setAdmin(false); }
+            throw new Error(res.status === 413 ? "too-large" : code);
+          });
+        });
+      }
+
+      function setAdmin(on) {
+        isAdmin = !!on;
+        $("mode").hidden = !serverOk;
+        $("admin-login").hidden = isAdmin;
+        $("admin-pill").hidden = !isAdmin;
+        $("admin-password").hidden = !isAdmin;
+        $("admin-logout").hidden = !isAdmin;
+        if (!isAdmin && dialog.open) dialog.close();
+        if (!isAdmin && heroDialog.open) heroDialog.close();
+        if (!isAdmin && eventDialog.open) eventDialog.close();
+        if (!isAdmin && linksDialog.open) linksDialog.close();
+        render();
+        renderHero();
+        renderEvents();
+        renderLinks();
+      }
+
+      // ---- Events calendar ("יומן אירועים") ----------------------------------
+      var events = [];
+      var eventsLoaded = false;
+      var now0 = new Date();
+      var viewY = now0.getFullYear(), viewM = now0.getMonth();
+      var selectedDay = isoDay(now0);
+      var evIdx = 0;
+      var editingEvent = null;
+      var eventDialog = $("event-dialog");
+      var DOW = ["א", "ב", "ג", "ד", "ה", "ו", "ש"];
+      var KIND_ICONS = {
+        birthday: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 56l12-34 20 20z" fill="#f7e9a0"></path><path d="M16 39l9 9M19 30l15 15"></path><path d="M36 12c3 2 3 6 0 8M46 18l4-4M50 28c3-1 6 0 8 2M42 8l1 3M54 20l3 1"></path><circle cx="30" cy="8" r="1.6" fill="currentColor"></circle><circle cx="56" cy="38" r="1.6" fill="currentColor"></circle><circle cx="48" cy="6" r="1.6" fill="currentColor"></circle></svg>',
+        meeting: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="22" cy="22" r="7"></circle><circle cx="42" cy="22" r="7"></circle><path d="M8 50c0-8 6-13 14-13s14 5 14 13"></path><path d="M30 41c2-2.6 6.6-4 12-4 8 0 14 5 14 13"></path></svg>',
+        training: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="22"></circle><circle cx="32" cy="32" r="13"></circle><circle cx="32" cy="32" r="4" fill="currentColor"></circle><path d="M32 4v8M32 52v8M4 32h8M52 32h8"></path></svg>',
+        ceremony: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 58V8"></path><path d="M14 10h34l-7 10 7 10H14" fill="#dbe9ff"></path><path d="M8 58h14"></path></svg>',
+        holiday: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M32 8l6.5 14 15.5 2-11.3 10.6L45.6 50 32 42.4 18.4 50l2.9-15.4L10 24l15.5-2z" fill="#fde8b0"></path></svg>',
+        other: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="12" width="48" height="44" rx="6"></rect><path d="M8 24h48M20 6v12M44 6v12"></path><path d="M20 36h8M36 36h8M20 46h8"></path></svg>'
+      };
+
+      // Line icons for a day with no events. Each date always gets the same one,
+      // so the card changes as you move between days but does not flicker.
+      var EMPTY_ICON_OPEN = '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+      var EMPTY_ICONS = [
+        // cactus
+        '<path class="accent" d="M26 58V14a6 6 0 0 1 12 0v44z"></path><path d="M26 58V14a6 6 0 0 1 12 0v44"></path><path d="M26 36h-8a6 6 0 0 1-6-6v-6a3 3 0 0 1 6 0v6h8"></path><path d="M38 42h8a6 6 0 0 0 6-6v-8a3 3 0 0 0-6 0v8h-8"></path><path d="M18 58h28"></path><circle cx="32" cy="20" r="1.8" fill="currentColor" stroke="none"></circle><circle cx="32" cy="32" r="1.8" fill="currentColor" stroke="none"></circle><circle cx="32" cy="46" r="1.8" fill="currentColor" stroke="none"></circle>',
+        // coffee cup
+        '<path class="accent" d="M12 26h32v14a12 12 0 0 1-12 12h-8a12 12 0 0 1-12-12z"></path><path d="M12 26h32v14a12 12 0 0 1-12 12h-8a12 12 0 0 1-12-12z"></path><path d="M44 30h4a6 6 0 0 1 0 12h-5"></path><path d="M8 58h42"></path><path d="M21 19c-3-3 3-5 0-9M29 19c-3-3 3-5 0-9M37 19c-3-3 3-5 0-9"></path>',
+        // sun
+        '<circle class="accent" cx="32" cy="32" r="11"></circle><circle cx="32" cy="32" r="11"></circle><path d="M32 6v7M32 51v7M6 32h7M51 32h7M13.6 13.6l5 5M45.4 45.4l5 5M13.6 50.4l5-5M45.4 18.6l5-5"></path>',
+        // palm tree on an island
+        '<path class="accent" d="M8 56c8-6 40-6 48 0z"></path><path d="M8 56c8-6 40-6 48 0"></path><path d="M34 52c0-12-2-22-6-30"></path><path d="M28 22c-6-6-14-6-18-2 6 0 11 2 14 6"></path><path d="M28 22c2-8 8-12 16-11-5 2-9 5-11 10"></path><path d="M28 22c8-2 16 2 18 9-5-3-10-4-15-3"></path><path d="M28 22c-4 4-6 10-5 16"></path>',
+        // paper plane
+        '<path class="accent" d="M6 30L58 8 30 40z"></path><path d="M6 30L58 8 46 54 30 40z"></path><path d="M58 8L30 40v14l8-9"></path><path d="M14 46c-3 2-5 5-6 9M20 52c-2 2-3 4-3 6" stroke-dasharray="2 5"></path>',
+        // moon and stars
+        '<path class="accent" d="M40 10a22 22 0 1 0 14 34A18 18 0 0 1 40 10z"></path><path d="M40 10a22 22 0 1 0 14 34A18 18 0 0 1 40 10z"></path><path d="M52 12v8M48 16h8M56 28v5M53.5 30.5h5"></path>',
+        // open book
+        '<path class="accent" d="M32 18c-6-5-14-6-24-5v36c10-1 18 0 24 5z"></path><path d="M32 18c-6-5-14-6-24-5v36c10-1 18 0 24 5 6-5 14-6 24-5V13c-10-1-18 0-24 5z"></path><path d="M32 18v36"></path><path d="M14 22c4 0 8 .6 12 2M14 30c4 0 8 .6 12 2M38 24c4-1.4 8-2 12-2M38 32c4-1.4 8-2 12-2"></path>',
+        // cloud
+        '<path class="accent" d="M18 46h30a10 10 0 0 0 0-20 14 14 0 0 0-27-3A11 11 0 0 0 18 46z"></path><path d="M18 46h30a10 10 0 0 0 0-20 14 14 0 0 0-27-3A11 11 0 0 0 18 46z"></path><path d="M22 54l-2 4M32 54l-2 4M42 54l-2 4"></path>',
+        // hammock between two posts
+        '<path d="M10 14v44M54 14v44"></path><path class="accent" d="M10 26c8 14 36 14 44 0"></path><path d="M10 26c8 14 36 14 44 0"></path><path d="M6 58h8M50 58h8"></path><circle cx="44" cy="10" r="4"></circle>',
+        // headphones
+        '<path d="M12 40v-6a20 20 0 0 1 40 0v6"></path><rect class="accent" x="8" y="38" width="10" height="16" rx="4"></rect><rect x="8" y="38" width="10" height="16" rx="4"></rect><rect class="accent" x="46" y="38" width="10" height="16" rx="4"></rect><rect x="46" y="38" width="10" height="16" rx="4"></rect>'
+      ];
+      function emptyIcon(day) {
+        var sum = 0;
+        for (var i = 0; i < day.length; i++) sum = (sum * 31 + day.charCodeAt(i)) % 9973;
+        return EMPTY_ICON_OPEN + EMPTY_ICONS[sum % EMPTY_ICONS.length] + "</svg>";
+      }
+
+      function cleanEvents(list) {
+        return (Array.isArray(list) ? list : []).filter(function (ev) {
+          return ev && ev.id && ev.title && /^\d{4}-\d{2}-\d{2}$/.test(ev.date || "");
+        });
+      }
+      function pad2(n) { return (n < 10 ? "0" : "") + n; }
+      function isoDay(d) { return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
+      function parseDay(s) { var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+      function addDays(s, n) { var d = parseDay(s); d.setDate(d.getDate() + n); return isoDay(d); }
+
+      // An event happens on its date, and every year after it when it repeats yearly.
+      function occursOn(ev, day) {
+        if (ev.date === day) return true;
+        return !!ev.yearly && day > ev.date && ev.date.slice(5) === day.slice(5);
+      }
+      function eventsOn(day) {
+        return events.filter(function (ev) { return occursOn(ev, day); }).sort(function (a, b) {
+          return (a.time || "").localeCompare(b.time || "") || a.title.localeCompare(b.title, "he");
+        });
+      }
+      // The nearest day with events before (dir -1) or after (dir 1) a day, within ~2 years.
+      function findEventDay(from, dir) {
+        var day = from;
+        for (var i = 0; i < 800; i++) {
+          day = addDays(day, dir);
+          if (eventsOn(day).length) return day;
+        }
+        return "";
+      }
+
+      function longDate(day) {
+        return parseDay(day).toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+      }
+
+      function renderCalendar() {
+        var first = new Date(viewY, viewM, 1);
+        $("cal-month").textContent = first.toLocaleDateString("he-IL", { month: "long", year: "numeric" });
+        var days = new Date(viewY, viewM + 1, 0).getDate();
+        var today = isoDay(new Date());
+        var html = DOW.map(function (d) { return '<div class="cal-dow" role="columnheader">' + d + "</div>"; });
+        for (var b = 0; b < first.getDay(); b++) html.push('<span class="cal-day is-other" aria-hidden="true"></span>');
+        for (var n = 1; n <= days; n++) {
+          var day = viewY + "-" + pad2(viewM + 1) + "-" + pad2(n);
+          var count = eventsOn(day).length;
+          var cls = "cal-day" + (day === today ? " is-today" : "") + (day === selectedDay ? " is-selected" : "") + (count ? " has-events" : "");
+          var label = longDate(day) + (count ? ", " + (count === 1 ? "אירוע אחד" : count + " אירועים") : "");
+          html.push('<button type="button" class="' + cls + '" data-day="' + day + '" aria-label="' + esc(label) + '"' +
+            (day === selectedDay ? ' aria-pressed="true"' : "") + ">" + n + "</button>");
+        }
+        $("cal-grid").innerHTML = html.join("");
+      }
+
+      function renderEventCard() {
+        var list = eventsOn(selectedDay);
+        if (evIdx >= list.length) evIdx = 0;
+        $("event-day").textContent = longDate(selectedDay);
+        var admin = $("event-admin");
+        if (!list.length) {
+          var next = findEventDay(selectedDay, 1);
+          var nextEv = next ? eventsOn(next)[0] : null;
+          var isToday = selectedDay === isoDay(new Date());
+          $("event-body").innerHTML = '<div class="event-empty">' +
+            '<div class="empty-main"><span class="empty-icon">' + emptyIcon(selectedDay) + "</span>" +
+            '<p class="empty-title">' + (isToday ? "אין אירועים מיוחדים היום" : "אין אירועים מיוחדים ביום הזה") + "</p></div>" +
+            (nextEv ? '<div class="empty-next">האירוע הבא: <button class="link-btn" type="button" data-goto="' + next + '">' + esc(nextEv.title) + " · " + esc(parseDay(next).toLocaleDateString("he-IL", { day: "numeric", month: "long" })) + "</button></div>" : "") +
+            "</div>";
+          $("event-count").textContent = "";
+          admin.hidden = true;
+          admin.innerHTML = "";
+          return;
+        }
+        var ev = list[evIdx];
+        $("event-body").innerHTML =
+          '<span class="event-icon">' + (KIND_ICONS[ev.kind] || KIND_ICONS.other) + "</span>" +
+          '<div class="event-info"><h4>' + esc(ev.title) + "</h4>" +
+            (ev.place ? '<p class="event-line"><b>איפה</b>' + esc(ev.place) + "</p>" : "") +
+            (ev.time ? '<p class="event-line"><b>מתי</b>' + esc(ev.time) + "</p>" : "") +
+            (ev.note ? '<p class="event-note">' + esc(ev.note) + "</p>" : "") +
+          "</div>";
+        $("event-count").textContent = list.length > 1 ? (evIdx + 1) + " מתוך " + list.length : "";
+        admin.hidden = !isAdmin;
+        admin.innerHTML = isAdmin
+          ? '<button class="card-remove card-edit" type="button" id="event-edit" aria-label="' + esc("עריכת " + ev.title) + '" title="עריכת האירוע">' + EDIT_ICON + "</button>"
+          : "";
+      }
+
+      function renderEvents() {
+        $("events-section").hidden = !(serverOk && eventsLoaded);
+        $("nav-events").hidden = $("events-section").hidden;
+        if ($("events-section").hidden) return;
+        $("event-add").hidden = !isAdmin;
+        renderCalendar();
+        renderEventCard();
+      }
+
+      function selectDay(day, idx) {
+        selectedDay = day;
+        evIdx = idx || 0;
+        var d = parseDay(day);
+        viewY = d.getFullYear();
+        viewM = d.getMonth();
+        renderCalendar();
+        renderEventCard();
+      }
+
+      function loadEvents() {
+        return fetch("api/events", { cache: "no-store" }).then(function (res) {
+          if (!res.ok) throw new Error("events");
+          return res.json();
+        }).then(function (data) {
+          events = cleanEvents(data.events);
+          eventsLoaded = true;
+          renderEvents();
+        }).catch(function (err) { if (window.console) console.warn("events:", err); });
+      }
+
+      $("cal-grid").addEventListener("click", function (e) {
+        var b = e.target.closest("button[data-day]");
+        if (b) selectDay(b.getAttribute("data-day"));
+      });
+      $("cal-prev").addEventListener("click", function () { viewM--; if (viewM < 0) { viewM = 11; viewY--; } renderCalendar(); });
+      $("cal-next").addEventListener("click", function () { viewM++; if (viewM > 11) { viewM = 0; viewY++; } renderCalendar(); });
+      $("cal-today").addEventListener("click", function () { selectDay(isoDay(new Date())); });
+      $("event-body").addEventListener("click", function (e) {
+        var b = e.target.closest("button[data-goto]");
+        if (b) selectDay(b.getAttribute("data-goto"));
+      });
+      // The arrows walk through events: within the day first, then to the nearest day with events.
+      function stepEvent(dir) {
+        var list = eventsOn(selectedDay);
+        if (list.length && evIdx + dir >= 0 && evIdx + dir < list.length) { evIdx += dir; renderEventCard(); return; }
+        var day = findEventDay(selectedDay, dir);
+        if (!day) { toast(dir > 0 ? "אין אירועים נוספים בהמשך." : "אין אירועים קודמים."); return; }
+        selectDay(day, dir > 0 ? 0 : eventsOn(day).length - 1);
+      }
+      $("event-prev").addEventListener("click", function () { stepEvent(-1); });
+      $("event-next").addEventListener("click", function () { stepEvent(1); });
+
+      // ---- Event editor (admin) ----
+      function eventError(text) { $("event-error").textContent = text || ""; $("event-error").hidden = !text; }
+
+      function openEvent(ev) {
+        editingEvent = ev || null;
+        $("event-form").reset();
+        eventError("");
+        $("event-dlg-title").textContent = ev ? "עריכת אירוע" : "הוספת אירוע";
+        $("event-submit").textContent = ev ? "שמירה" : "הוספה";
+        $("event-submit").disabled = false;
+        $("event-delete").hidden = !ev;
+        $("ev-title").value = ev ? ev.title : "";
+        $("ev-date").value = ev ? ev.date : selectedDay;
+        $("ev-time").value = ev ? ev.time || "" : "";
+        $("ev-place").value = ev ? ev.place || "" : "";
+        $("ev-kind").value = ev ? ev.kind || "other" : "other";
+        $("ev-note").value = ev ? ev.note || "" : "";
+        $("ev-yearly").checked = !!(ev && ev.yearly);
+        eventDialog.showModal();
+        $("ev-title").focus();
+      }
+
+      $("event-add").addEventListener("click", function () { openEvent(null); });
+      $("event-admin").addEventListener("click", function (e) {
+        if (!e.target.closest("#event-edit")) return;
+        var ev = eventsOn(selectedDay)[evIdx];
+        if (ev) openEvent(ev);
+      });
+      $("event-cancel").addEventListener("click", function () { eventDialog.close(); });
+
+      function eventCall(method, url, body) {
+        eventError("");
+        return send(method, url, body ? JSON.stringify(body) : null, body ? { "Content-Type": "application/json" } : {}).then(function (data) {
+          if (data && data.events) events = cleanEvents(data.events);
+          return data;
+        }).catch(function (err) {
+          eventError(err.message === "invalid-event" ? "בדקו את שם האירוע, התאריך והשעה." : errorText(err.message));
+          throw err;
+        });
+      }
+
+      $("event-form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var body = {
+          title: $("ev-title").value.trim(),
+          date: $("ev-date").value,
+          time: $("ev-time").value,
+          place: $("ev-place").value.trim(),
+          kind: $("ev-kind").value,
+          note: $("ev-note").value.trim(),
+          yearly: $("ev-yearly").checked
+        };
+        if (!body.title) { eventError("צריך לתת שם לאירוע."); $("ev-title").focus(); return; }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(body.date)) { eventError("צריך לבחור תאריך."); $("ev-date").focus(); return; }
+        $("event-submit").disabled = true;
+        var call = editingEvent
+          ? eventCall("PUT", "api/events/" + encodeURIComponent(editingEvent.id), body)
+          : eventCall("POST", "api/events", body);
+        var wasEditing = !!editingEvent;
+        call.then(function () {
+          eventDialog.close();
+          var list = eventsOn(body.date);
+          var idx = 0;
+          for (var i = 0; i < list.length; i++) if (list[i].title === body.title && (list[i].time || "") === body.time) idx = i;
+          selectDay(body.date, idx);
+          toast(wasEditing ? "האירוע עודכן." : "האירוע נוסף ליומן.");
+        }, function () { $("event-submit").disabled = false; });
+      });
+
+      $("event-delete").addEventListener("click", function () {
+        if (!editingEvent) return;
+        var ev = editingEvent;
+        if (!window.confirm("למחוק את האירוע «" + ev.title + "»?" + (ev.yearly ? "\nהאירוע חוזר כל שנה, והוא יימחק מכל השנים." : ""))) return;
+        eventCall("DELETE", "api/events/" + encodeURIComponent(ev.id), null).then(function () {
+          eventDialog.close();
+          evIdx = 0;
+          renderEvents();
+          toast("האירוע נמחק.");
+        }, function () {});
+      });
+
+      // ---- Slider + flash card ("מבזקון") ------------------------------------
+      var hero = { slides: [], flash: [] };
+      var heroLoaded = false;
+      var slideIdx = 0, flashIdx = 0, heroTimer = null, heroPaused = false;
+      var heroDialog = $("hero-dialog");
+      var heroEl = $("hero");
+      var ARROW_R = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>';
+      var ARROW_L = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg>';
+      var ARROW_U = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"></path></svg>';
+      var ARROW_D = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>';
+
+      function slideUrl(slide) { return "hero/" + encodeURIComponent(slide.file); }
+
+      // "לפני 11 שעות" style time.
+      function timeAgo(value) {
+        var d = new Date(value);
+        if (isNaN(d.getTime())) return "";
+        var sec = Math.max(0, (Date.now() - d.getTime()) / 1000);
+        var min = Math.floor(sec / 60), hrs = Math.floor(min / 60), days = Math.floor(hrs / 24);
+        if (min < 1) return "עכשיו";
+        if (min === 1) return "לפני דקה";
+        if (min < 60) return "לפני " + min + " דקות";
+        if (hrs === 1) return "לפני שעה";
+        if (hrs === 2) return "לפני שעתיים";
+        if (hrs < 24) return "לפני " + hrs + " שעות";
+        if (days === 1) return "אתמול";
+        if (days === 2) return "לפני יומיים";
+        if (days < 14) return "לפני " + days + " ימים";
+        return d.toLocaleDateString("he-IL");
+      }
+
+      function showSlide(i) {
+        var n = hero.slides.length;
+        if (!n) return;
+        slideIdx = (i + n) % n;
+        var imgs = $("hero-slides").children;
+        for (var k = 0; k < imgs.length; k++) imgs[k].classList.toggle("is-on", k === slideIdx);
+      }
+
+      function showFlash(i) {
+        var n = hero.flash.length;
+        if (!n) return;
+        flashIdx = (i + n) % n;
+        var item = hero.flash[flashIdx];
+        $("flash-text").textContent = item.text;
+        $("flash-time").textContent = timeAgo(item.date);
+        var dots = $("flash-dots").children;
+        for (var j = 0; j < dots.length; j++) dots[j].setAttribute("aria-current", j === flashIdx ? "true" : "false");
+      }
+
+      function restartTimer() {
+        clearInterval(heroTimer);
+        heroTimer = setInterval(function () {
+          if (heroPaused || document.hidden) return;
+          if (hero.slides.length > 1) showSlide(slideIdx + 1);
+          if (hero.flash.length > 1) showFlash(flashIdx + 1);
+        }, 6000);
+      }
+
+      function renderHero() {
+        var slides = hero.slides, flash = hero.flash;
+        heroEl.hidden = !(heroLoaded && (slides.length || flash.length || isAdmin));
+        if (heroEl.hidden) { clearInterval(heroTimer); return; }
+        if (slideIdx >= slides.length) slideIdx = 0;
+        if (flashIdx >= flash.length) flashIdx = 0;
+        $("hero-slides").innerHTML = slides.map(function (s, i) {
+          return '<img class="hero-slide' + (i === slideIdx ? " is-on" : "") + '" src="' + esc(slideUrl(s)) + '" alt="">';
+        }).join("");
+        $("hero-empty").hidden = !(isAdmin && !slides.length);
+        $("flash").hidden = !flash.length;
+        $("flash-dots").innerHTML = flash.length > 1 ? flash.map(function (f, i) {
+          return '<button type="button" data-flash="' + i + '" aria-label="הודעה ' + (i + 1) + '" aria-current="' + (i === flashIdx) + '"></button>';
+        }).join("") : "";
+        showFlash(flashIdx);
+        $("hero-edit").hidden = !isAdmin;
+        restartTimer();
+      }
+
+      function loadHero() {
+        return fetch("api/hero", { cache: "no-store" }).then(function (res) {
+          if (!res.ok) throw new Error("hero");
+          return res.json();
+        }).then(function (data) {
+          hero = { slides: Array.isArray(data.slides) ? data.slides : [], flash: Array.isArray(data.flash) ? data.flash : [] };
+          heroLoaded = true;
+          renderHero();
+        }).catch(function () {});
+      }
+
+      $("flash-dots").addEventListener("click", function (e) {
+        var b = e.target.closest("button"); if (b) { showFlash(+b.getAttribute("data-flash")); restartTimer(); }
+      });
+      heroEl.addEventListener("mouseenter", function () { heroPaused = true; });
+      heroEl.addEventListener("mouseleave", function () { heroPaused = false; });
+      heroEl.addEventListener("focusin", function () { heroPaused = true; });
+      heroEl.addEventListener("focusout", function () { heroPaused = false; });
+
+      // ---- Slider editor (admin) ---------------------------------------------
+      var flashDraft = [];
+
+      function heroError(text) { $("hero-error").textContent = text || ""; $("hero-error").hidden = !text; }
+
+      function renderThumbs() {
+        var n = hero.slides.length;
+        $("thumbs").innerHTML = hero.slides.map(function (s, i) {
+          return '<div class="thumb"><img src="' + esc(slideUrl(s)) + '" alt="' + esc("תמונה " + (i + 1)) + '">' +
+            '<span class="thumb-num">' + (i + 1) + '</span>' +
+            '<div class="thumb-tools">' +
+              '<button type="button" data-act="prev" data-i="' + i + '" aria-label="הקדמת התמונה" title="מוקדם יותר"' + (i === 0 ? " disabled" : "") + '>' + ARROW_R + '</button>' +
+              '<button type="button" data-act="next" data-i="' + i + '" aria-label="דחיית התמונה" title="מאוחר יותר"' + (i === n - 1 ? " disabled" : "") + '>' + ARROW_L + '</button>' +
+              '<button type="button" data-act="del" data-i="' + i + '" aria-label="הסרת התמונה" title="הסרה">' + TRASH_ICON + '</button>' +
+            '</div></div>';
+        }).join("") +
+          '<button type="button" class="thumb thumb-add" id="slide-add"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>הוספת תמונות</button>';
+      }
+
+      function renderFlashRows() {
+        var n = flashDraft.length;
+        $("flash-rows").innerHTML = n ? flashDraft.map(function (f, i) {
+          return '<div class="flash-row">' +
+            '<textarea data-i="' + i + '" maxlength="300" aria-label="' + esc("הודעה " + (i + 1)) + '">' + esc(f.text) + '</textarea>' +
+            '<div class="row-tools">' +
+              '<button type="button" class="icon-btn" data-act="up" data-i="' + i + '" aria-label="למעלה"' + (i === 0 ? " disabled" : "") + '>' + ARROW_U + '</button>' +
+              '<button type="button" class="icon-btn" data-act="down" data-i="' + i + '" aria-label="למטה"' + (i === n - 1 ? " disabled" : "") + '>' + ARROW_D + '</button>' +
+              '<button type="button" class="icon-btn danger" data-act="del" data-i="' + i + '" aria-label="מחיקת ההודעה">' + TRASH_ICON + '</button>' +
+            '</div></div>';
+        }).join("") : '<p class="ed-note">אין הודעות. בלי הודעות הכרטיס לא יוצג.</p>';
+      }
+
+      function syncDraftText() {
+        var areas = $("flash-rows").querySelectorAll("textarea");
+        for (var k = 0; k < areas.length; k++) flashDraft[+areas[k].getAttribute("data-i")].text = areas[k].value;
+      }
+
+      function heroCall(method, url, body, headers) {
+        heroError("");
+        return send(method, url, body, headers).then(function (data) {
+          if (data && data.slides) hero = { slides: data.slides, flash: data.flash || [] };
+          return data;
+        }).catch(function (err) {
+          var code = err.message;
+          heroError(code === "too-large" ? "התמונה גדולה מדי (עד 20MB)." : code === "bad-type" ? "אפשר להעלות PNG, JPG, WEBP, GIF או SVG." : code === "too-many" ? "אפשר עד 30 תמונות." : errorText(code));
+          throw err;
+        });
+      }
+
+      $("hero-edit").addEventListener("click", function () {
+        heroError("");
+        flashDraft = hero.flash.map(function (f) { return { id: f.id, text: f.text, date: f.date, orig: f.text }; });
+        renderThumbs();
+        renderFlashRows();
+        heroDialog.showModal();
+      });
+      $("hero-close").addEventListener("click", function () { heroDialog.close(); });
+      heroDialog.addEventListener("close", renderHero);
+
+      $("thumbs").addEventListener("click", function (e) {
+        var b = e.target.closest("button");
+        if (!b) return;
+        if (b.id === "slide-add") { $("slide-file").click(); return; }
+        var i = +b.getAttribute("data-i"), act = b.getAttribute("data-act");
+        if (act === "del") {
+          if (!window.confirm("להסיר את התמונה מהמסך הראשי?\nהיא תועבר לתיקייה Data\\backups\\removed-hero.")) return;
+          heroCall("DELETE", "api/hero/slides/" + encodeURIComponent(hero.slides[i].id), null, {}).then(renderThumbs, function () {});
+          return;
+        }
+        var j = act === "prev" ? i - 1 : i + 1;
+        if (j < 0 || j >= hero.slides.length) return;
+        var ids = hero.slides.map(function (s) { return s.id; });
+        var t = ids[i]; ids[i] = ids[j]; ids[j] = t;
+        heroCall("PUT", "api/hero/order", JSON.stringify({ ids: ids }), { "Content-Type": "application/json" }).then(renderThumbs, function () {});
+      });
+
+      $("slide-file").addEventListener("change", function () {
+        var files = Array.prototype.slice.call(this.files || []);
+        this.value = "";
+        var chain = Promise.resolve();
+        files.forEach(function (file) {
+          chain = chain.then(function () {
+            return heroCall("POST", "api/hero/slides", file, {
+              "X-File-Name": encodeURIComponent(file.name),
+              "Content-Type": "application/octet-stream"
+            }).then(renderThumbs);
+          });
+        });
+        chain.then(function () { if (files.length) toast(files.length === 1 ? "התמונה נוספה." : files.length + " תמונות נוספו."); }, function () {});
+      });
+
+      $("flash-add").addEventListener("click", function () {
+        syncDraftText();
+        flashDraft.push({ id: "", text: "", date: "", orig: null });
+        renderFlashRows();
+        var areas = $("flash-rows").querySelectorAll("textarea");
+        if (areas.length) areas[areas.length - 1].focus();
+      });
+
+      $("flash-rows").addEventListener("click", function (e) {
+        var b = e.target.closest("button");
+        if (!b) return;
+        syncDraftText();
+        var i = +b.getAttribute("data-i"), act = b.getAttribute("data-act");
+        if (act === "del") flashDraft.splice(i, 1);
+        else {
+          var j = act === "up" ? i - 1 : i + 1;
+          if (j < 0 || j >= flashDraft.length) return;
+          var t = flashDraft[i]; flashDraft[i] = flashDraft[j]; flashDraft[j] = t;
+        }
+        renderFlashRows();
+      });
+
+      $("flash-save").addEventListener("click", function () {
+        syncDraftText();
+        var now = new Date().toISOString();
+        // A message keeps its time unless its text changed; new or changed ones get "now".
+        var items = flashDraft.filter(function (f) { return f.text.trim(); }).map(function (f) {
+          return { id: f.id, text: f.text.trim(), date: f.orig !== null && f.orig.trim() === f.text.trim() && f.date ? f.date : now };
+        });
+        $("flash-save").disabled = true;
+        heroCall("PUT", "api/hero/flash", JSON.stringify({ items: items }), { "Content-Type": "application/json" }).then(function () {
+          flashDraft = hero.flash.map(function (f) { return { id: f.id, text: f.text, date: f.date, orig: f.text }; });
+          renderFlashRows();
+          flashIdx = 0;
+          toast("ההודעות נשמרו.");
+        }, function () {}).then(function () { $("flash-save").disabled = false; });
+      });
+
+      function checkAdmin() {
+        return fetch("api/admin/status", { cache: "no-store", headers: getToken() ? { "X-Admin-Token": getToken() } : {} })
+          .then(function (res) { return res.ok ? res.json() : { configured: false, admin: false }; })
+          .then(function (st) {
+            adminConfigured = !!st.configured;
+            if (!st.admin) setToken("");
+            setAdmin(!!st.admin);
+          }).catch(function () { setAdmin(false); });
+      }
+
+      // ---- Login / first password / change password -------------------------
+      var authMode = "login";   // "login" | "setup" | "change"
+      var authDialog = $("auth-dialog");
+
+      function openAuth(mode) {
+        authMode = mode;
+        $("auth-form").reset();
+        $("auth-error").hidden = true;
+        $("auth-submit").disabled = false;
+        $("auth-title").textContent = mode === "change" ? "שינוי סיסמת מנהל" : mode === "setup" ? "הגדרת סיסמת מנהל" : "כניסת מנהל";
+        $("auth-lead").textContent = mode === "setup"
+          ? "עוד לא הוגדרה סיסמת מנהל. הסיסמה שתקבעו כאן תידרש כדי לערוך את המסך הראשי, והיא עוברת ללקוחות עם העדכון."
+          : mode === "change"
+            ? "הסיסמה החדשה תעבור ללקוחות בעדכון הבא."
+            : "במצב מנהל אפשר להוסיף, לערוך ולהסיר מערכות במסך הראשי.";
+        $("auth-current-field").hidden = mode === "setup";
+        $("auth-current-label").textContent = mode === "change" ? "הסיסמה הנוכחית" : "סיסמה";
+        $("auth-new-field").hidden = mode === "login";
+        $("auth-confirm-field").hidden = mode === "login";
+        $("auth-submit").textContent = mode === "login" ? "כניסה" : "שמירה";
+        authDialog.showModal();
+        (mode === "setup" ? $("auth-new") : $("auth-current")).focus();
+      }
+
+      function authError(code) {
+        var text = {
+          "wrong-password": "הסיסמה שגויה.",
+          "short-password": "הסיסמה צריכה להיות באורך 4 תווים לפחות.",
+          "already-set": "כבר הוגדרה סיסמת מנהל. היכנסו איתה.",
+          "not-set": "עוד לא הוגדרה סיסמת מנהל.",
+          "admin-required": "יצאתם ממצב מנהל. היכנסו שוב.",
+          "forbidden": ERRORS.forbidden
+        }[code] || "הפעולה נכשלה. נסו שוב.";
+        $("auth-error").textContent = text;
+        $("auth-error").hidden = false;
+      }
+
+      function postJson(url, body) {
+        var headers = { "Content-Type": "application/json" };
+        if (getToken()) headers["X-Admin-Token"] = getToken();
+        return fetch(url, { method: "POST", headers: headers, body: JSON.stringify(body || {}) }).then(function (res) {
+          if (res.ok) return res.status === 204 ? null : res.json();
+          return res.text().then(function (code) { throw new Error(code); });
+        });
+      }
+
+      $("auth-form").addEventListener("submit", function (event) {
+        event.preventDefault();
+        var current = $("auth-current").value;
+        var next = $("auth-new").value;
+        var confirm = $("auth-confirm").value;
+        if (authMode !== "setup" && !current) { authError("wrong-password"); return; }
+        if (authMode !== "login") {
+          if (next.length < 4) { authError("short-password"); return; }
+          if (next !== confirm) { $("auth-error").textContent = "הסיסמאות לא זהות."; $("auth-error").hidden = false; return; }
+        }
+        $("auth-submit").disabled = true;
+        var call = authMode === "login" ? postJson("api/admin/login", { password: current })
+          : authMode === "setup" ? postJson("api/admin/setup", { password: next })
+          : postJson("api/admin/password", { current: current, password: next });
+        call.then(function (reply) {
+          if (reply && reply.token) setToken(reply.token);
+          authDialog.close();
+          if (authMode === "change") { toast("סיסמת המנהל עודכנה."); return; }
+          adminConfigured = true;
+          setAdmin(true);
+          toast("נכנסתם למצב מנהל.");
+        }).catch(function (err) {
+          $("auth-submit").disabled = false;
+          if (err.message === "admin-required") { setToken(""); authDialog.close(); setAdmin(false); }
+          authError(err.message);
+        });
+      });
+
+      $("auth-cancel").addEventListener("click", function () { authDialog.close(); });
+      $("admin-login").addEventListener("click", function () {
+        // Asked again on every click: the password may have been set since the page opened.
+        fetch("api/admin/status", { cache: "no-store" })
+          .then(function (res) { return res.json(); })
+          .then(function (st) { adminConfigured = !!st.configured; })
+          .catch(function () {})
+          .then(function () { openAuth(adminConfigured ? "login" : "setup"); });
+      });
+      $("admin-password").addEventListener("click", function () { openAuth("change"); });
+      $("admin-logout").addEventListener("click", function () {
+        postJson("api/admin/logout", {}).catch(function () {});
+        setToken("");
+        setAdmin(false);
+        toast("חזרתם למצב לקוח.");
+      });
+
+      function submitLabel() { return editing ? "שמירה" : "הוספה"; }
+
+      // card: the card to edit, or nothing to add a new system.
+      function openDialog(card) {
+        editing = card || null;
+        form.reset();
+        showError("");
+        submitBtn.disabled = false;
+        submitBtn.textContent = submitLabel();
+        $("add-title").textContent = editing ? "עריכת מערכת" : "הוספת מערכת";
+        $("add-lead").textContent = editing
+          ? "השינויים נשמרים בתיקיית המטריקס. הנתונים שכבר נשמרו במערכת נשארים גם כשמחליפים את הקובץ שלה."
+          : "המערכת והנתונים שלה נשמרים בתיקיית המטריקס, והיא תופיע כאן לכל מי שפותח אותו.";
+        $("f-name").value = editing ? editing.title : "";
+        $("f-sub").value = editing ? editing.subtitle : "";
+        // A built-in system's files are part of the project and are not replaced from here.
+        $("file-field").hidden = !!(editing && editing.kind === "builtin");
+        $("file-label").textContent = editing ? "החלפת קובץ המערכת" : "קובץ המערכת";
+        $("file-req").hidden = !!editing;
+        $("file-hint").textContent = editing
+          ? "לא חובה. ZIP או HTML חדש מחליף את המערכת; הגרסה הקודמת נשמרת בגיבויים."
+          : "ZIP שבתוכו index.html, או קובץ HTML אחד.";
+        $("icon-hint").textContent = editing
+          ? "לא חובה. בחירת תמונה מחליפה את התמונה הנוכחית."
+          : "לא חובה. בלי תמונה ייעשה שימוש ב-icon או logo מתוך ה-ZIP, או באות הראשונה של השם.";
+        $("icon-reset-row").hidden = !(editing && editing.customIcon);
+        $("builtin-reset").hidden = !(editing && editing.kind === "builtin" && editing.overridden);
+        dialog.showModal();
+        $("f-name").focus();
+      }
+
+      $("builtin-reset").addEventListener("click", function () {
+        if (!editing || editing.kind !== "builtin") return;
+        var card = editing;
+        if (!window.confirm("להחזיר את הכרטיס «" + card.title + "» לשם, לתיאור ולתמונה המקוריים?")) return;
+        send("DELETE", "api/systems/" + encodeURIComponent(card.serverId), null, {}).then(function () {
+          dialog.close();
+          load();
+          toast("הכרטיס הוחזר לברירת המחדל.");
+        }).catch(function (err) { showError(errorText(err.message)); });
+      });
+
+      host.addEventListener("click", function (event) {
+        var target = event.target.closest ? event.target.closest("button") : null;
+        if (!target) return;
+        if (target.id === "add-open") { openDialog(null); return; }
+        var editKey = target.getAttribute("data-edit");
+        if (editKey) { var card = findCard(editKey); if (card) openDialog(card); return; }
+        var id = target.getAttribute("data-remove");
+        if (!id) return;
+        var sys = added.filter(function (s) { return s.id === id; })[0];
+        if (!sys) return;
+        if (!window.confirm("להסיר את «" + sys.title + "» מהמסך הראשי?\n\nהמערכת תועבר לתיקייה Data\\backups\\removed-systems, ואפשר לשחזר אותה משם.")) return;
+        send("DELETE", "api/systems/" + encodeURIComponent(id), null, {}).then(function () {
+          added = added.filter(function (s) { return s.id !== id; });
+          render();
+          toast("«" + sys.title + "» הוסרה.");
+        }).catch(function (err) { window.alert(errorText(err.message)); });
+      });
+
+      document.getElementById("add-cancel").addEventListener("click", function () { dialog.close(); });
+
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        var name = document.getElementById("f-name").value.trim();
+        var sub = document.getElementById("f-sub").value.trim();
+        var file = document.getElementById("f-file").files[0];
+        var icon = document.getElementById("f-icon").files[0];
+        var iconReset = $("f-icon-reset").checked;
+        if (editing && editing.kind === "builtin") file = null;
+        if (!name) { showError("צריך לתת שם למערכת."); document.getElementById("f-name").focus(); return; }
+        if (!file && !editing) { showError("צריך לבחור קובץ ZIP או HTML."); return; }
+        if (file && !/\.(zip|html?)$/i.test(file.name)) { showError(errorText("bad-type")); return; }
+        if (icon && !/\.(png|svg|jpe?g|webp|gif)$/i.test(icon.name)) { showError(errorText("bad-type")); return; }
+
+        showError("");
+        submitBtn.disabled = true;
+
+        if (editing) {
+          var card = editing;
+          var url = "api/systems/" + encodeURIComponent(card.serverId);
+          var headers = {
+            "X-System-Name": encodeURIComponent(name),
+            "X-System-Subtitle": encodeURIComponent(sub),
+            "Content-Type": "application/octet-stream"
+          };
+          if (file) headers["X-File-Name"] = encodeURIComponent(file.name);
+          submitBtn.textContent = "שומר…";
+          send("PUT", url, file || null, headers).then(function () {
+            if (icon) {
+              return send("PUT", url + "/icon", icon, {
+                "X-File-Name": encodeURIComponent(icon.name),
+                "Content-Type": "application/octet-stream"
+              });
+            }
+            if (iconReset) return send("DELETE", url + "/icon", null, {});
+          }).then(function () {
+            dialog.close();
+            load();
+            toast("השינויים ב«" + name + "» נשמרו.");
+          }).catch(function (err) {
+            showError(errorText(err.message));
+            submitBtn.disabled = false;
+            submitBtn.textContent = submitLabel();
+          });
+          return;
+        }
+
+        submitBtn.textContent = "מוסיף…";
+        send("POST", "api/systems", file, {
+          "X-System-Name": encodeURIComponent(name),
+          "X-System-Subtitle": encodeURIComponent(sub),
+          "X-File-Name": encodeURIComponent(file.name),
+          "Content-Type": "application/octet-stream"
+        }).then(function (meta) {
+          if (!icon) return meta;
+          return send("PUT", "api/systems/" + encodeURIComponent(meta.id) + "/icon", icon, {
+            "X-File-Name": encodeURIComponent(icon.name),
+            "Content-Type": "application/octet-stream"
+          }).catch(function () { return meta; });
+        }).then(function (meta) {
+          added.push(fromServer(meta));
+          render();
+          dialog.close();
+          toast("«" + meta.title + "» נוספה ונשמרה בפרויקט.");
+        }).catch(function (err) {
+          showError(errorText(err.message));
+          submitBtn.disabled = false;
+          submitBtn.textContent = "הוספה";
+        });
+      });
+
+      // ---- Footer: shortcuts to folders (opened by the server in Explorer) ----
+      var links = [];
+      var linksLoaded = false;
+      var linksDraft = [];
+      var linksDialog = $("links-dialog");
+      var FOLDER_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>';
+      var WEB_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"></path></svg>';
+
+      function isWeb(target) { return /^https?:\/\//i.test(target || ""); }
+      function validTarget(t) { return isWeb(t) || /^[A-Za-z]:\\/.test(t) || /^\\\\[^\\]+\\[^\\]+/.test(t); }
+
+      function renderLinks() {
+        var host = $("foot-links");
+        if (!links.length) {
+          host.innerHTML = isAdmin && serverOk ? '<span class="foot-empty">אין עדיין קישורים. אפשר להוסיף בעריכה.</span>' : "";
+        } else {
+          host.innerHTML = links.map(function (l) {
+            var tip = isWeb(l.target) ? l.target : "פתיחת התיקייה " + l.target;
+            return isWeb(l.target)
+              ? '<a class="foot-link" href="' + esc(l.target) + '" target="_blank" rel="noopener" title="' + esc(tip) + '">' + WEB_ICON + esc(l.label) + "</a>"
+              : '<button class="foot-link" type="button" data-link="' + esc(l.id) + '" title="' + esc(tip) + '">' + FOLDER_ICON + esc(l.label) + "</button>";
+          }).join("");
+        }
+        $("foot-edit").hidden = !(isAdmin && serverOk);
+      }
+
+      function loadLinks() {
+        return fetch("api/links", { cache: "no-store" }).then(function (res) {
+          if (!res.ok) throw new Error("links");
+          return res.json();
+        }).then(function (data) {
+          links = (Array.isArray(data.links) ? data.links : []).filter(function (l) { return l && l.id && l.label && l.target; });
+          linksLoaded = true;
+          renderLinks();
+        }).catch(function () {});
+      }
+
+      $("foot-links").addEventListener("click", function (e) {
+        var b = e.target.closest("button[data-link]");
+        if (!b || b.classList.contains("is-busy")) return;
+        var link = links.filter(function (l) { return l.id === b.getAttribute("data-link"); })[0];
+        if (!link) return;
+        b.classList.add("is-busy");
+        fetch("api/links/" + encodeURIComponent(link.id) + "/open", { method: "POST" }).then(function (res) {
+          if (res.ok) { toast("פותח את «" + link.label + "» בסייר הקבצים…"); return; }
+          return res.text().then(function (code) {
+            toast(code === "folder-not-found"
+              ? "התיקייה «" + link.target + "» לא נמצאה במחשב הזה."
+              : "לא הצלחנו לפתוח את התיקייה.");
+          });
+        }).catch(function () { toast("לא הצלחנו לפתוח את התיקייה."); })
+          .then(function () { b.classList.remove("is-busy"); });
+      });
+
+      // ---- Link editor (admin) ----
+      function linksError(text) { $("links-error").textContent = text || ""; $("links-error").hidden = !text; }
+
+      function renderLinkRows() {
+        var n = linksDraft.length;
+        $("link-rows").innerHTML = n ? linksDraft.map(function (l, i) {
+          return '<div class="link-row">' +
+            '<input type="text" data-i="' + i + '" data-f="label" maxlength="40" value="' + esc(l.label) + '" aria-label="' + esc("שם הכפתור " + (i + 1)) + '" placeholder="שם הכפתור">' +
+            '<input type="text" class="path" dir="ltr" data-i="' + i + '" data-f="target" maxlength="400" value="' + esc(l.target) + '" aria-label="' + esc("נתיב " + (i + 1)) + '" placeholder="C:\\folder  /  \\\\server\\share  /  https://…">' +
+            '<div class="row-tools">' +
+              '<button type="button" class="icon-btn" data-act="up" data-i="' + i + '" aria-label="הזזה ימינה"' + (i === 0 ? " disabled" : "") + '>' + ARROW_R + "</button>" +
+              '<button type="button" class="icon-btn" data-act="down" data-i="' + i + '" aria-label="הזזה שמאלה"' + (i === n - 1 ? " disabled" : "") + '>' + ARROW_L + "</button>" +
+              '<button type="button" class="icon-btn danger" data-act="del" data-i="' + i + '" aria-label="מחיקת הקישור">' + TRASH_ICON + "</button>" +
+            "</div></div>";
+        }).join("") : '<p class="ed-note">אין קישורים.</p>';
+      }
+
+      function syncLinkDraft() {
+        var inputs = $("link-rows").querySelectorAll("input");
+        for (var k = 0; k < inputs.length; k++) linksDraft[+inputs[k].getAttribute("data-i")][inputs[k].getAttribute("data-f")] = inputs[k].value;
+      }
+
+      $("foot-edit").addEventListener("click", function () {
+        linksError("");
+        linksDraft = links.map(function (l) { return { id: l.id, label: l.label, target: l.target }; });
+        if (!linksDraft.length) linksDraft.push({ id: "", label: "", target: "" });
+        renderLinkRows();
+        linksDialog.showModal();
+      });
+      $("links-cancel").addEventListener("click", function () { linksDialog.close(); });
+      $("link-add").addEventListener("click", function () {
+        syncLinkDraft();
+        linksDraft.push({ id: "", label: "", target: "" });
+        renderLinkRows();
+        var rows = $("link-rows").querySelectorAll('input[data-f="label"]');
+        if (rows.length) rows[rows.length - 1].focus();
+      });
+      $("link-rows").addEventListener("click", function (e) {
+        var b = e.target.closest("button[data-act]");
+        if (!b) return;
+        syncLinkDraft();
+        var i = +b.getAttribute("data-i"), act = b.getAttribute("data-act");
+        if (act === "del") linksDraft.splice(i, 1);
+        else {
+          var j = act === "up" ? i - 1 : i + 1;
+          if (j < 0 || j >= linksDraft.length) return;
+          var t = linksDraft[i]; linksDraft[i] = linksDraft[j]; linksDraft[j] = t;
+        }
+        renderLinkRows();
+      });
+      $("links-save").addEventListener("click", function () {
+        syncLinkDraft();
+        var items = [];
+        for (var i = 0; i < linksDraft.length; i++) {
+          var l = linksDraft[i];
+          var label = l.label.trim(), target = l.target.trim().replace(/^"|"$/g, "");
+          if (!label && !target) continue;
+          if (!label) { linksError("לקישור מספר " + (i + 1) + " חסר שם."); return; }
+          if (!validTarget(target)) { linksError("הנתיב של «" + label + "» לא תקין. כתבו נתיב מלא כמו C:\\תיקייה או \\\\שרת\\תיקייה, או כתובת שמתחילה ב-https://"); return; }
+          items.push({ id: l.id, label: label, target: target });
+        }
+        $("links-save").disabled = true;
+        send("PUT", "api/links", JSON.stringify({ items: items }), { "Content-Type": "application/json" }).then(function (data) {
+          links = data && Array.isArray(data.links) ? data.links : [];
+          renderLinks();
+          linksDialog.close();
+          toast("הקישורים נשמרו.");
+        }).catch(function (err) {
+          linksError(err.message === "bad-target" ? "אחד הנתיבים לא תקין." : err.message === "missing-label" ? "לכל קישור צריך שם." : errorText(err.message));
+        }).then(function () { $("links-save").disabled = false; });
+      });
+
+      // ---- Top bar links: scroll to a section and mark the one in view ----
+      (function () {
+        var links = Array.prototype.slice.call(document.querySelectorAll(".topbar-nav a[data-section]"));
+        var topbar = document.querySelector(".topbar");
+        var lockUntil = 0;   // while a link's smooth scroll runs, keep that link marked
+
+        // Sections are reached with the bar already compact, so line up under its compact height.
+        function offset() {
+          var compact = parseInt(getComputedStyle(document.documentElement).getPropertyValue("--bar-compact"), 10);
+          return (compact || topbar.offsetHeight) + 12;
+        }
+        function updateBar() {
+          topbar.classList.toggle("is-compact", (window.pageYOffset || document.documentElement.scrollTop) > 24);
+        }
+        function smooth() { return !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); }
+
+        function setActive(id) {
+          links.forEach(function (a) {
+            var on = a.getAttribute("data-section") === id;
+            a.classList.toggle("is-active", on);
+            if (on) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current");
+          });
+        }
+
+        // The section in view: the last one whose top has passed a line a third of the way down.
+        function current() {
+          var y = window.pageYOffset || document.documentElement.scrollTop;
+          if (y < 40) return "top";
+          if (window.innerHeight + y >= document.documentElement.scrollHeight - 4) {
+            for (var k = links.length - 1; k >= 0; k--) if (!links[k].hidden) return links[k].getAttribute("data-section");
+          }
+          var line = offset() + window.innerHeight / 3;
+          var found = "top";
+          links.forEach(function (a) {
+            var id = a.getAttribute("data-section");
+            var el = id === "top" ? null : document.getElementById(id);
+            if (!el || el.hidden || a.hidden) return;
+            if (el.getBoundingClientRect().top <= line) found = id;
+          });
+          return found;
+        }
+
+        function onScroll() {
+          updateBar();
+          if (Date.now() > lockUntil) setActive(current());
+        }
+
+        links.forEach(function (a) {
+          a.addEventListener("click", function (e) {
+            e.preventDefault();
+            var id = a.getAttribute("data-section");
+            var top = 0;
+            if (id !== "top") {
+              var el = document.getElementById(id);
+              if (!el || el.hidden) return;
+              top = Math.max(0, el.getBoundingClientRect().top + (window.pageYOffset || 0) - offset());
+            }
+            setActive(id);
+            lockUntil = Date.now() + 900;
+            window.scrollTo({ top: top, behavior: smooth() ? "smooth" : "auto" });
+          });
+        });
+        window.addEventListener("scroll", onScroll, { passive: true });
+        window.addEventListener("resize", onScroll);
+        onScroll();
+      })();
+
+      // ---- Back to top ----
+      (function () {
+        var btn = $("to-top");
+        var SHOW_AT = 120;   // px scrolled before the button appears
+        var footer = $("site-footer");
+        var lift = -1;
+        function update() {
+          // How much of the footer is on screen: the button and messages sit above it.
+          var seen = Math.max(0, Math.round(window.innerHeight - footer.getBoundingClientRect().top));
+          if (seen !== lift) { lift = seen; document.documentElement.style.setProperty("--foot-lift", seen + "px"); }
+          var on = (window.pageYOffset || document.documentElement.scrollTop) > SHOW_AT;
+          if (on === btn.classList.contains("is-on")) return;
+          btn.classList.toggle("is-on", on);
+          btn.tabIndex = on ? 0 : -1;   // not reachable by keyboard while hidden
+        }
+        // update() only touches the page when the state flips, so running it on every scroll is cheap.
+        window.addEventListener("scroll", update, { passive: true });
+        window.addEventListener("resize", update);
+        btn.addEventListener("click", function () {
+          var smooth = !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+          window.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" });
+          btn.blur();
+        });
+        update();
+      })();
+
+      load();
+    })();
+  </script>
+</body>
+</html>
