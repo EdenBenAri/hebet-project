@@ -76,7 +76,38 @@
     }
     .btn:hover { background: #d8dadf; }
     .btn:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+    /* "כל המערכות" reads as a back button: blue, with an arrow pointing back (right, in RTL). */
+    .btn-back {
+      padding-inline: 12px 16px;
+      border: 1px solid #bcd5f6;
+      border-radius: 12px;
+      background: #e8f1fd;
+      color: #0056c4;
+    }
+    .btn-back:hover { background: #d9e8fc; border-color: #9fc2f2; }
+    .btn-back .back-arrow { flex: none; transition: transform 160ms ease; }
+    .btn-back:hover .back-arrow { transform: translateX(3px); }
     .bar-end { display: flex; align-items: center; gap: 12px; flex: none; }
+    .bar-start { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    /* The Windows account working in the Matrix. Same look in index.html. */
+    .user-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 36px;
+      max-width: 240px;
+      padding: 0 12px 0 14px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #f5f6f8;
+      color: var(--ink);
+      font-size: 0.9rem;
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: default;
+    }
+    .user-chip svg { flex: none; color: var(--blue); }
+    .user-name { overflow: hidden; text-overflow: ellipsis; }
     /* Where the system's data stands: saved in the Matrix folder, saving, or not saved yet. */
     .save-pill {
       display: inline-flex;
@@ -100,6 +131,34 @@
     }
     .save-pill.is-saving { background: #eef2f8; color: var(--secondary); }
     .save-pill.is-error { background: #fdecec; color: #b42318; }
+    /* Today's events from the Matrix events calendar, or today's date. Same look in index.html. */
+    .today-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 36px;
+      max-width: 380px;
+      padding: 0 14px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #f5f6f8;
+      color: var(--ink);
+      font-size: 0.9rem;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .today-chip svg { flex: none; color: var(--secondary); }
+    
+    
+    .today-text { overflow: hidden; text-overflow: ellipsis; }
+    .today-chip.has-events { background: #fff4dc; border-color: #f1d58f; color: #6b4206; }
+    .today-chip.has-events svg { color: #b7791f; }
+    
+    /* No events today: just the date, quiet and small. */
+    .today-chip:not(.has-events) { height: auto; padding: 0 4px; border: 0; background: none; color: var(--secondary); font-size: 0.8rem; font-weight: 400; }
+    .today-chip:not(.has-events) svg { display: none; }
+    
     .frame { flex: 1; width: 100%; border: 0; display: block; }
     .message {
       flex: 1;
@@ -122,20 +181,23 @@
       .btn-label { display: none; }
       .save-pill { padding: 0 9px; }
       .save-text { display: none; }
+      .today-chip { max-width: 200px; padding: 0 10px; }
+      .user-chip { max-width: 130px; padding: 0 10px; }
     }
   </style>
 </head>
 <body>
   <header class="appbar">
-    <div class="brand">
-      <img src="hebet-logo-full.png" alt="הבט — מעצבים את המחר">
-      <h1 id="sys-title"></h1>
+    <div class="bar-start">
+    <a class="btn btn-back" href="portal.html" aria-label="חזרה למסך המערכות" title="חזרה לכל המערכות"><svg class="back-arrow" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path></svg><span class="btn-label">כל המערכות</span></a>
+    <span class="user-chip" id="user-chip" hidden><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"></path></svg><span class="user-name" id="user-name"></span></span>
     </div>
     <div class="bar-end">
     <span class="save-pill" id="save-pill" role="status" aria-live="polite" hidden><span class="save-text" id="save-text"></span></span>
-    <a class="btn" href="portal.html" aria-label="חזרה למסך המערכות" title="כל המערכות"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"></rect><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"></rect><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"></rect><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"></rect></svg><span class="btn-label">כל המערכות</span></a>
+    <span class="today-chip" id="today-chip" hidden><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg><span class="today-text" id="today-text"></span></span>
     </div>
   </header>
+  <script src="matrix-user.js"></script>
   <iframe class="frame" id="frame" title="" hidden></iframe>
   <div class="message" id="message" hidden>
     <strong id="message-title">המערכת לא נמצאה</strong>
@@ -163,21 +225,33 @@
         return res.json();
       }).then(function (list) {
         var meta = (Array.isArray(list) ? list : []).filter(function (m) { return m && m.id === id; })[0];
-        if (!meta || !meta.entry) { fail("המערכת לא נמצאה", "ייתכן שהיא הוסרה. חזרו למסך המערכות."); return; }
+        if (!meta || !meta.entry) {
+          // Hidden systems are left out of the list: tell "no permission" apart from "removed".
+          fetch("api/access", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (acc) {
+            if (acc && Array.isArray(acc.blocked) && acc.blocked.indexOf(id) >= 0) {
+              fail("אין לך הרשאה למערכת הזו", "היא פתוחה רק למשתמשים שהמנהל בחר. אם צריך גישה, פנה למנהל המטריקס.");
+            } else {
+              fail("המערכת לא נמצאה", "ייתכן שהיא הוסרה. חזרו למסך המערכות.");
+            }
+          }).catch(function () { fail("המערכת לא נמצאה", "ייתכן שהיא הוסרה. חזרו למסך המערכות."); });
+          if (window.matrixUser) window.matrixUser("");
+          return;
+        }
         var title = String(meta.title || "");
-        document.getElementById("sys-title").textContent = title;
         document.title = title + " · מטריקס";
         var frame = document.getElementById("frame");
         frame.title = title;
         frame.src = "systems/" + encodeURIComponent(id) + "/" + pathUrl(meta.entry);
         frame.hidden = false;
+        if (window.matrixUser) window.matrixUser(title);
       }).catch(function () {
         fail("לא הצלחנו לפתוח את המערכת", "פתחו את הפרויקט מהקיצור «מטריקס» ונסו שוב.");
+        if (window.matrixUser) window.matrixUser("");
       });
 
       // The system reports (through matrix-storage.js) whether its data is saved in the Matrix folder.
       var STATUS = {
-        saved: { text: "נשמר בתיקיית המטריקס", cls: "" },
+        saved: { text: "נשמר בקובץ", cls: "" },
         saving: { text: "שומר…", cls: "is-saving" },
         error: { text: "השמירה נכשלה, מנסה שוב", cls: "is-error" },
         readonly: { text: "השמירה חסומה", cls: "is-error" }
@@ -195,6 +269,55 @@
         document.getElementById("save-text").textContent = s.text;
         pill.hidden = false;
       });
+    })();
+  </script>
+  <script>
+    // Top bar: today's events from the Matrix events calendar (api/events, the same
+    // list portal.html shows), or today's date when there are none. Same code in index.html.
+    (function () {
+      var chip = document.getElementById("today-chip");
+      var label = document.getElementById("today-text");
+      if (!chip || !label) return;
+      var events = [];
+      function pad2(n) { return (n < 10 ? "0" : "") + n; }
+      function isoDay(d) { return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
+      function occursOn(ev, day) {
+        return ev.date === day || (!!ev.yearly && day > ev.date && ev.date.slice(5) === day.slice(5));
+      }
+      function render() {
+        var now = new Date();
+        var day = isoDay(now);
+        var list = events.filter(function (ev) { return occursOn(ev, day); }).sort(function (a, b) {
+          return (a.time || "").localeCompare(b.time || "") || a.title.localeCompare(b.title, "he");
+        });
+        chip.classList.toggle("has-events", list.length > 0);
+        if (list.length) {
+          var first = list[0];
+          label.textContent = "היום: " + first.title + (first.time ? " · " + first.time : "") + (list.length > 1 ? " ועוד " + (list.length - 1) : "");
+          chip.title = list.map(function (ev) {
+            return (ev.time ? ev.time + " " : "") + ev.title + (ev.place ? " · " + ev.place : "");
+          }).join("\n");
+        } else {
+          label.textContent = now.toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+          chip.removeAttribute("title");
+        }
+        chip.hidden = false;
+      }
+      function load() {
+        fetch("api/events", { cache: "no-store" }).then(function (res) {
+          return res.ok ? res.json() : null;
+        }).then(function (data) {
+          if (data && Array.isArray(data.events)) {
+            events = data.events.filter(function (ev) {
+              return ev && ev.title && /^\d{4}-\d{2}-\d{2}$/.test(ev.date || "");
+            });
+          }
+          render();
+        }).catch(render);
+      }
+      render();
+      load();
+      setInterval(load, 5 * 60 * 1000);
     })();
   </script>
 </body>

@@ -20,12 +20,13 @@ function Test-SkippedName([string]$name) {
   $leaf = $name.ToLowerInvariant()
   if ($leaf -like "hebet-data*") { return $true }
   if ($leaf -eq "hebet-server.log") { return $true }
+  if ($leaf -eq "permissions.json") { return $true }   # who sees which system: the client's own setting
   if ($leaf -like "*.tmp" -or $leaf -eq "thumbs.db" -or $leaf -eq "desktop.ini") { return $true }
   return $false
 }
 
 # Folders that hold customer data or local state and never go to a client.
-$skipFolders = @("backups", ".git", "system-data")
+$skipFolders = @("backups", ".git", "system-data", "logins")
 
 function Copy-TreeFiltered([string]$from, [string]$to) {
   if (-not (Test-Path -LiteralPath $to)) { New-Item -ItemType Directory -Path $to -Force | Out-Null }
@@ -58,7 +59,6 @@ New-Item -ItemType Directory -Path $bundle -Force | Out-Null
 try {
   Copy-Item -LiteralPath (Join-Path $root $launcherName) -Destination $bundle -Force
   Copy-Item -LiteralPath (Join-Path $root "עדכון את המערכת שלי.bat") -Destination $bundle -Force
-  Copy-Item -LiteralPath (Join-Path $root "איך מעדכנים.txt") -Destination $bundle -Force
   Copy-TreeFiltered $data (Join-Path $bundle "Data")
 
   # The package carries the date it was built, shown to the client by the update.
@@ -66,7 +66,7 @@ try {
   [System.IO.File]::WriteAllText((Join-Path $bundle "Data\version.json"), ($stamped | ConvertTo-Json -Compress), (New-Object System.Text.UTF8Encoding $false))
 
   $leaks = @(Get-ChildItem -LiteralPath $bundle -Recurse -Force -File | Where-Object {
-    $_.Name -like "hebet-data*" -or $_.Name -eq "hebet-server.log" -or $_.FullName -match '\\(backups|system-data)\\'
+    $_.Name -like "hebet-data*" -or $_.Name -eq "hebet-server.log" -or $_.FullName -match '\\(backups|system-data|logins)\\'
   })
   if ($leaks.Count -gt 0) { Fail "החבילה כוללת קבצי נתונים ולא נבנתה." }
 
@@ -80,12 +80,12 @@ try {
   } finally {
     $opened.Dispose()
   }
-  $bad = @($names | Where-Object { $_ -match '(^|/)hebet-data|(^|/)backups/|(^|/)system-data/|hebet-server\.log' })
+  $bad = @($names | Where-Object { $_ -match '(^|/)hebet-data|(^|/)backups/|(^|/)system-data/|(^|/)Data/logins/|hebet-server\.log' })
   if ($bad.Count -gt 0) {
     Remove-Item -LiteralPath $zipPath -Force
     Fail "ה-ZIP כולל נתונים של הלקוח ולכן נמחק."
   }
-  foreach ($need in @("Data/index.html", "Data/portal.html", "Data/system.html", "Data/matrix-storage.js", "Data/version.json", "Data/hebet-update.ps1", "Data/hebet-server.ps1", "איך מעדכנים.txt", $launcherName, "עדכון את המערכת שלי.bat")) {
+  foreach ($need in @("Data/index.html", "Data/portal.html", "Data/system.html", "Data/matrix-storage.js", "Data/matrix-user.js","Data/version.json", "Data/hebet-update.ps1", "Data/hebet-server.ps1", $launcherName, "עדכון את המערכת שלי.bat")) {
     if ($names -notcontains $need) { Fail "חסר בחבילה: $need" }
   }
   $systems = @($names | Where-Object { $_ -match '^Data/systems/sys-[^/]+/meta\.json$' }).Count

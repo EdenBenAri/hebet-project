@@ -43,11 +43,11 @@ $utf8 = New-Object System.Text.UTF8Encoding $false
 
 function Fail([string]$msg) {
   Write-Host ""
-  Write-Host "העדכון בוטל: $msg" -ForegroundColor Red
+  Write-Host "Update cancelled: $msg" -ForegroundColor Red
   if (-not $script:changed) {
-    Write-Host "המערכת והנתונים לא שונו."
+    Write-Host "The system and your data were not changed."
   } elseif ($script:backup) {
-    Write-Host "אם התוכנה נראית חלקית, אפשר להחזיר את הגרסה הקודמת מתוך: $($script:backup)"
+    Write-Host "If the app looks incomplete, restore the previous version from: $($script:backup)"
   }
   exit 1
 }
@@ -130,6 +130,32 @@ function Get-MatrixVersionText([string]$dataDir) {
   return $text
 }
 
+# Same facts as Get-MatrixVersionText, in English, for the CMD window.
+# Hebrew in cmd.exe is garbled; the dialog boxes stay in Hebrew.
+function Get-VersionEnglish([string]$dataDir) {
+  $info = Read-JsonFile (Join-Path $dataDir "version.json")
+  $ver = ""
+  $built = ""
+  if ($info) { $ver = [string]$info.version; $built = [string]$info.built }
+  $text = "previous version (" + (Get-AppVersion $dataDir) + ")"
+  if ($ver) { $text = "Matrix " + $ver }
+  if ($built) {
+    try { $text += " from " + ([DateTime]::Parse($built)).ToString("dd/MM/yyyy") } catch {}
+  }
+  return $text
+}
+
+# CMD cannot show Hebrew. Known titles become English; anything else stays only if it is plain ASCII.
+function Console-Name([string]$title, [string]$id) {
+  switch ($title) {
+    "תקן מצבה זרועי" { return "Soldier roster" }
+    "ניהול פרויקטים" { return "Project manager" }
+  }
+  if ($title -and $title -notmatch '[^\u0000-\u007F]') { return $title }
+  if ($id) { return $id }
+  return "System"
+}
+
 function Get-SoldierCount([string]$file) {
   if (-not (Test-Path -LiteralPath $file)) { return -1 }
   $text = [System.IO.File]::ReadAllText($file)
@@ -156,10 +182,12 @@ function Get-SystemList([string]$dataDir) {
 function Test-SkippedRelative([string]$rel) {
   if (-not $rel) { return $true }
   $parts = $rel.ToLowerInvariant().Split('\')
-  if ($parts[0] -eq "backups" -or $parts[0] -eq ".git" -or $parts[0] -eq "system-data") { return $true }
+  if ($parts[0] -eq "backups" -or $parts[0] -eq ".git" -or $parts[0] -eq "system-data" -or $parts[0] -eq "logins") { return $true }
   $name = $parts[$parts.Length - 1]
   if ($name -like "hebet-data*") { return $true }
   if ($name -eq "hebet-server.log") { return $true }
+  # The admin's choice of who sees which system belongs to the client.
+  if ($parts.Length -eq 1 -and $name -eq "permissions.json") { return $true }
   if ($name -like "*.tmp" -or $name -eq "thumbs.db" -or $name -eq "desktop.ini") { return $true }
   return $false
 }
@@ -167,11 +195,11 @@ function Test-SkippedRelative([string]$rel) {
 function Assert-SoftwareFile([string]$dest) {
   $name = [System.IO.Path]::GetFileName($dest).ToLowerInvariant()
   if ($name -like "hebet-data*" -or $name -eq "hebet-server.log") {
-    throw "סירוב לדרוס את $name"
+    throw "Refusing to overwrite $name"
   }
   $full = [System.IO.Path]::GetFullPath($dest).ToLowerInvariant()
-  if ($full.Contains("\system-data\") -or $full.Contains("\backups\")) {
-    throw "סירוב לכתוב לתיקיית נתונים: $dest"
+  if ($full.Contains("\system-data\") -or $full.Contains("\backups\") -or $full.Contains("\data\logins\")) {
+    throw "Refusing to write into a data folder: $dest"
   }
 }
 
@@ -474,7 +502,7 @@ function Stop-ProjectServer([string]$dataRoot) {
       if ($other -eq $wanted) { return $false }
     } catch {}
   }
-  Write-Host "השמירה שרצה ברקע נעצרה, כדי שהגרסה החדשה תיטען בפתיחה הבאה."
+  Write-Host "The background save was stopped, so the new version loads the next time you open the app."
   return $true
 }
 
@@ -554,7 +582,7 @@ if (-not $Source -and -not $PickTarget) {
     return ""
   }
 }
-if (-not $Source) { Cancel "לא נבחרה גרסה חדשה. שום קובץ לא שונה." }
+if (-not $Source) { Cancel "No new version was selected. Nothing was changed." }
 
 if ($PickTarget -and -not $Target) {
   $Target = Ask-FolderPath "עדכון המטריקס - איפה הוא מותקן" "הדביקו את כתובת התיקייה שבה המטריקס כבר מותקן אצלכם (זו שמכילה את «מטריקס» או «מערכות הבט», ואת תיקיית Data), או לחצו «עיון» ובחרו אותה." {
@@ -564,20 +592,20 @@ if ($PickTarget -and -not $Target) {
   }
 }
 if (-not $Target) { $Target = $scriptDir }
-if (-not $Target) { Cancel "לא נבחרה התיקייה הקיימת. שום קובץ לא שונה." }
+if (-not $Target) { Cancel "The existing folder was not selected. Nothing was changed." }
 
 $installData = Resolve-InstallData $Target
-if (-not $installData) { Fail "בתיקייה שנבחרה אין מטריקס מותקן. צריך תיקייה שמכילה Data\index.html." }
+if (-not $installData) { Fail "No Matrix installation was found in the selected folder. It must contain Data\index.html." }
 $installRoot = Split-Path -Parent $installData
 
-if (-not (Test-Path -LiteralPath $Source)) { Fail "לא נמצא: $Source" }
+if (-not (Test-Path -LiteralPath $Source)) { Fail "Not found: $Source" }
 
 $stamp = (Get-Date).ToString("yyyyMMdd-HHmmss")
 $src = Normalize $Source
 
 try {
   if ((Get-Item -LiteralPath $src).PSIsContainer -eq $false) {
-    if ([System.IO.Path]::GetExtension($src).ToLowerInvariant() -ne ".zip") { Fail "יש לבחור תיקייה או קובץ ZIP." }
+    if ([System.IO.Path]::GetExtension($src).ToLowerInvariant() -ne ".zip") { Fail "Choose a folder or a ZIP file." }
     $script:work = Join-Path $env:TEMP ("hebet-update-" + $stamp)
     New-Item -ItemType Directory -Path $script:work -Force | Out-Null
     Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -597,13 +625,13 @@ try {
   if ($srcOuter) { $srcOuter = Normalize $srcOuter }
 
   if (-not (Test-Path -LiteralPath (Join-Path $srcData "index.html"))) {
-    Fail "בתיקייה שנבחרה אין index.html - זו לא גרסה של המטריקס."
+    Fail "The selected folder has no index.html. This is not a Matrix version."
   }
   if ((Same-Folder $srcData $installData) -or ($srcOuter -and (Same-Folder $srcOuter $installRoot))) {
-    Fail "תיקיית המקור היא תיקיית המטריקס עצמה. בחרו את התיקייה הקיימת, לא את תיקיית העדכון."
+    Fail "The source folder is the Matrix folder itself. Choose the existing installation, not the update folder."
   }
   if ((Inside $installData $srcData) -or ($srcOuter -and (Inside $installData $srcOuter)) -or (Inside $srcData $installData)) {
-    Fail "תיקיית העדכון ותיקיית המטריקס נמצאות אחת בתוך השנייה. חלצו את העדכון למקום נפרד."
+    Fail "The update folder and the Matrix folder are inside each other. Extract the update to a separate place."
   }
 
   # ---- What is installed, what comes in the update, what is kept ---------------------
@@ -631,19 +659,26 @@ try {
   $retireSystems = @($clientSystems | Where-Object { $baselineSystems -contains $_.Id -and -not (@($packageSystems | ForEach-Object { $_.Id }) -contains $_.Id) })
 
   $names = New-Object System.Collections.ArrayList
+  $namesEn = New-Object System.Collections.ArrayList
   [void]$names.Add("תקן מצבה זרועי")
+  [void]$namesEn.Add("Soldier roster")
   foreach ($sys in $packageSystems) {
     if (-not $sys.Added -or $skipSystems.ContainsKey($sys.Id)) { continue }
     $label = $sys.Title
-    if ($clientIds -notcontains $sys.Id) { $label += " (חדשה)" }
+    $labelEn = Console-Name $sys.Title $sys.Id
+    if ($clientIds -notcontains $sys.Id) { $label += " (חדשה)"; $labelEn += " (new)" }
     [void]$names.Add($label)
+    [void]$namesEn.Add($labelEn)
   }
 
   $keptLines = New-Object System.Collections.ArrayList
+  $keptLinesEn = New-Object System.Collections.ArrayList
   if ($soldierCount -lt 0) {
     [void]$keptLines.Add("• תקן מצבה זרועי: אין עדיין נתונים בתיקייה הזו. אם יש לכם נתונים, זו לא התיקייה הנכונה.")
+    [void]$keptLinesEn.Add("- Soldier roster: no data in this folder yet. If you already have data, this is the wrong folder.")
   } else {
     [void]$keptLines.Add("• תקן מצבה זרועי: $soldierCount חיילים")
+    [void]$keptLinesEn.Add("- Soldier roster: $soldierCount soldiers")
   }
   foreach ($sys in $clientSystems) {
     if (-not $sys.Added) { continue }
@@ -651,21 +686,37 @@ try {
     if (Test-Path -LiteralPath $store) {
       $kb = [Math]::Max(1, [Math]::Round((Get-Item -LiteralPath $store).Length / 1KB))
       [void]$keptLines.Add("• " + $sys.Title + ": נתונים שמורים ($kb KB)")
+      [void]$keptLinesEn.Add("- " + (Console-Name $sys.Title $sys.Id) + ": saved data ($kb KB)")
     }
   }
   [void]$keptLines.Add("• אירועים, תמונות, הודעות מבזקון וקישורים שהוספתם")
+  [void]$keptLinesEn.Add("- Events, images, flash messages, and links you added")
 
+  $fromEn = Get-VersionEnglish $installData
+  $toEn = Get-VersionEnglish $srcData
   $question = "לעדכן את המטריקס?`r`n`r`n$installRoot`r`nמ: $fromText`r`nל: $toText`r`n`r`n" +
     "מה מתעדכן: " + ($names -join ", ") + "`r`n`r`n" +
     "הנתונים שלכם נשארים כמו שהם ולא יידרסו:`r`n" + ($keptLines -join "`r`n") + "`r`n`r`n" +
     "לפני העדכון נשמר עותק מלא של התיקייה בגיבויים."
-  Write-Host $question
+  Write-Host ""
+  Write-Host "Update Matrix?"
+  Write-Host ""
+  Write-Host $installRoot
+  Write-Host "From: $fromEn"
+  Write-Host "To:   $toEn"
+  Write-Host ""
+  Write-Host ("What will be updated: " + ($namesEn -join ", "))
+  Write-Host ""
+  Write-Host "Your data stays as it is and will not be overwritten:"
+  foreach ($line in $keptLinesEn) { Write-Host $line }
+  Write-Host ""
+  Write-Host "A full copy of the folder is saved to backups before the update."
   if (-not $Yes) {
-    if (-not (Ask-Yes $question)) { Cancel "העדכון בוטל. שום קובץ לא שונה." }
+    if (-not (Ask-Yes $question)) { Cancel "Update cancelled. Nothing was changed." }
   }
 
   if (-not (Stop-ProjectServer $installData)) {
-    Write-Host "השמירה ברקע עדיין רצה. קובצי הנתונים לא יוחלפו." -ForegroundColor Yellow
+    Write-Host "The background save is still running. Data files will not be replaced." -ForegroundColor Yellow
   }
 
   # ---- Backup of everything first ------------------------------------------------
@@ -694,13 +745,13 @@ try {
   if ($hadData) {
     $dataHash = (Get-FileHash -LiteralPath $dataFile -Algorithm SHA256).Hash
     $copyHash = (Get-FileHash -LiteralPath (Join-Path $script:backup "hebet-data.txt") -Algorithm SHA256).Hash
-    if ($dataHash -ne $copyHash) { Fail "הגיבוי של hebet-data.txt לא זהה למקור." }
+    if ($dataHash -ne $copyHash) { Fail "The backup of hebet-data.txt does not match the original." }
   }
   $backupSystemData = Get-FolderHashes (Join-Path $script:backup "system-data")
   foreach ($rel in @($systemDataBefore.Keys)) {
-    if ($backupSystemData[$rel] -ne $systemDataBefore[$rel]) { Fail "הגיבוי של נתוני המערכות לא זהה למקור ($rel)." }
+    if ($backupSystemData[$rel] -ne $systemDataBefore[$rel]) { Fail "The backup of system data does not match the original ($rel)." }
   }
-  Write-Host "גיבוי נשמר ב: $($script:backup)"
+  Write-Host "Backup saved to: $($script:backup)"
 
   # Home-screen content as the client has it now (before the update copies anything).
   $clientContent = @{}
@@ -744,7 +795,7 @@ try {
       if (-not (Test-Path -LiteralPath $dir)) { continue }
       if (-not (Test-Path -LiteralPath $removedDir)) { New-Item -ItemType Directory -Path $removedDir -Force | Out-Null }
       Move-Item -LiteralPath $dir -Destination (Join-Path $removedDir ($sys.Id + "-" + $stamp))
-      Write-Host ("המערכת «" + $sys.Title + "» הוסרה מהגרסה החדשה ועברה לגיבויים.")
+      Write-Host ("System """ + (Console-Name $sys.Title $sys.Id) + """ was removed from the new version and moved to backups.")
     }
 
     # Home-screen content: what came in the update together with what the client added.
@@ -766,8 +817,8 @@ try {
     $links = Merge-ById (Get-Items (Read-JsonFile (Join-Path $srcData "footer-links.json")) "links") (Get-Items $clientContent["footer-links.json"] "links") (Get-Items $baseline "links")
     Write-JsonFile (Join-Path $installData "footer-links.json") ([ordered]@{ links = @($links.Items) })
 
-    # ---- Files beside Data (the launcher and the instructions) ----------------------
-    $skipOuter = @("עדכון את המערכת שלי.bat", "hebet-pack.ps1", "הכנת עדכון ללקוח.bat", ".gitignore")
+    # ---- Files beside Data (the launcher) ------------------------------------------
+    $skipOuter = @("עדכון את המערכת שלי.bat", "hebet-pack.ps1", "הכנת עדכון ללקוח.bat", ".gitignore", "איך מעדכנים.txt")
     if ($srcOuter) {
       Get-ChildItem -LiteralPath $srcOuter -File -Force | ForEach-Object {
         if ($_.Name.StartsWith(".")) { return }
@@ -780,9 +831,11 @@ try {
         $count++
       }
     }
+    $instructions = Join-Path $installRoot "איך מעדכנים.txt"
+    if (Test-Path -LiteralPath $instructions) { Remove-Item -LiteralPath $instructions -Force }
   } catch {
     Restore-ClientData $dataFile $hadData
-    Fail ("ההעתקה נכשלה: " + $_.Exception.Message)
+    Fail ("Copy failed: " + $_.Exception.Message)
   }
 
   # The launcher was renamed. A file with an old name stays (hidden) and opens the
@@ -797,11 +850,11 @@ try {
         Copy-Item -LiteralPath $launcher -Destination $oldPath -Force
         (Get-Item -LiteralPath $oldPath -Force).Attributes = "Hidden"
       } catch {
-        Write-Host "לא הצלחנו לעדכן את «$old». אפשר לפתוח את «$launcherName»." -ForegroundColor Yellow
+        Write-Host "Could not update an old launcher file. Open Matrix from the regular folder." -ForegroundColor Yellow
       }
     }
     $fixedLinks = Update-Shortcuts $installRoot
-    if ($fixedLinks -gt 0) { Write-Host "קיצורי דרך שעודכנו לפתיחת «$launcherName»: $fixedLinks" }
+    if ($fixedLinks -gt 0) { Write-Host "Shortcuts updated to open Matrix: $fixedLinks" }
   }
 
   # ---- Proof that no data was touched ---------------------------------------------------
@@ -813,22 +866,22 @@ try {
   if ($hadData) {
     if (-not (Test-Path -LiteralPath $dataFile)) {
       Restore-ClientData $dataFile $true
-      Fail "hebet-data.txt נמחק במהלך העדכון ושוחזר מהגיבוי."
+      Fail "hebet-data.txt was deleted during the update and has been restored from the backup."
     }
     $afterHash = (Get-FileHash -LiteralPath $dataFile -Algorithm SHA256).Hash
     if ($packageHash -and $afterHash -eq $packageHash -and $afterHash -ne $dataHash) {
       Restore-ClientData $dataFile $true
-      Fail "קובץ הנתונים מהחבילה דרס את הנתונים שלכם, והקובץ שוחזר מהגיבוי."
+      Fail "The package data file overwrote your data. The file was restored from the backup."
     }
     if ($afterHash -ne $dataHash) {
       $soldierCount = Get-SoldierCount $dataFile
-      Write-Host "בזמן העדכון המערכת שמרה נתונים, והשמירה החדשה נשארה."
+      Write-Host "The app saved data during the update. The newer save was kept."
     }
   } elseif (Test-Path -LiteralPath $dataFile) {
     $afterHash = (Get-FileHash -LiteralPath $dataFile -Algorithm SHA256).Hash
     if (-not $packageHash -or $afterHash -eq $packageHash) {
       Restore-ClientData $dataFile $false
-      Fail "נוצר קובץ נתונים מתוך חבילת העדכון והוא הוסר."
+      Fail "A data file from the update package was created and has been removed."
     }
   }
 
@@ -840,17 +893,17 @@ try {
       $toDir = Split-Path -Parent $to
       if (-not (Test-Path -LiteralPath $toDir)) { New-Item -ItemType Directory -Path $toDir -Force | Out-Null }
       Copy-Item -LiteralPath $from -Destination $to -Force
-      Fail "נתוני מערכת השתנו במהלך העדכון ושוחזרו מהגיבוי: $rel"
+      Fail "System data changed during the update and was restored from the backup: $rel"
     }
   }
 
   foreach ($path in @($kept.Keys)) {
     if (-not (Test-Path -LiteralPath $path)) {
-      Fail "גיבוי קיים נמחק במהלך העדכון: $path"
+      Fail "An existing backup was deleted during the update: $path"
     }
     $hash = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
     if ($hash -ne $kept[$path]) {
-      Fail "גיבוי קיים השתנה במהלך העדכון: $path"
+      Fail "An existing backup was changed during the update: $path"
     }
   }
 
@@ -869,15 +922,16 @@ try {
       links = @(Get-Ids $pkgLinks)
     })
   } catch {
-    Write-Host "לא נשמר רישום העדכון (update-baseline.json). העדכון עצמו הושלם." -ForegroundColor Yellow
+    Write-Host "Could not save the update record (update-baseline.json). The update itself finished." -ForegroundColor Yellow
   }
 
   $keptText = if ($soldierCount -lt 0) { "לא היה קובץ נתונים של תקן מצבה זרועי, ולא נוצר אחד במקומו." } else { "הנתונים נשארו כמו שהיו ($soldierCount חיילים בתקן מצבה זרועי, וכל הנתונים של המערכות האחרות)." }
+  $keptTextEn = if ($soldierCount -lt 0) { "There was no soldier-roster data file, and none was created." } else { "Your data was kept ($soldierCount soldiers in the soldier roster, and all data in the other systems)." }
   Write-Host ""
-  Write-Host "העדכון הושלם. עודכנו $count קבצים." -ForegroundColor Green
-  Write-Host "המטריקס עודכן: $toText."
-  Write-Host $keptText
-  Write-Host "פתחו את «מטריקס» מהתיקייה הרגילה, לא מתיקיית העדכון."
+  Write-Host "Update complete. $count files updated." -ForegroundColor Green
+  Write-Host "Matrix updated to: $toEn."
+  Write-Host $keptTextEn
+  Write-Host "Open Matrix from the regular folder, not from the update folder."
   Show-Done "העדכון הושלם.`r`nהמטריקס עודכן: $toText.`r`n$keptText`r`n`r`nפתחו את «מטריקס» מהתיקייה הרגילה, לא מתיקיית העדכון."
 } finally {
   if ($script:work) {

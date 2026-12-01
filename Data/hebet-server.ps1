@@ -14,6 +14,20 @@ function ConvertTo-HebetRoot([string]$path) {
   return ([System.IO.Path]::GetFullPath($path).TrimEnd('\')).ToLowerInvariant()
 }
 
+# The Windows account this server runs under, and the version of this script it
+# was started from. Both go into /api/info, so a launch can tell whether the
+# server already running here belongs to the same person and is up to date.
+$scriptPath = $PSCommandPath
+if (-not $scriptPath) { $scriptPath = $MyInvocation.MyCommand.Path }
+function Get-ScriptStamp {
+  try { return [string](Get-Item -LiteralPath $scriptPath).LastWriteTimeUtc.Ticks } catch { return "" }
+}
+$myStamp = Get-ScriptStamp
+$myAccount = ""
+try { $myAccount = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name } catch {}
+if (-not $myAccount) { $myAccount = $env:USERDOMAIN + "\" + $env:USERNAME }
+$startedAt = (Get-Date).ToString("s")
+
 function Get-InfoJson {
   $exists = Test-Path -LiteralPath $dataFile
   $obj = [ordered]@{
@@ -22,8 +36,41 @@ function Get-InfoJson {
     dataFile = $dataFile
     exists = [bool]$exists
     pid = $PID
+    account = $myAccount
+    stamp = $myStamp
+    started = $startedAt
   }
   return ($obj | ConvertTo-Json -Compress)
+}
+
+# The account that owns a process on this computer ("" when it cannot be read,
+# for example a process of another user).
+function Get-ProcessAccount([int]$processId) {
+  try {
+    $p = Get-CimInstance Win32_Process -Filter ("ProcessId=" + $processId) -ErrorAction Stop
+    if (-not $p) { return "" }
+    $o = Invoke-CimMethod -InputObject $p -MethodName GetOwner -ErrorAction Stop
+    if ($o.ReturnValue -eq 0 -and $o.User) { return ([string]$o.Domain + "\" + [string]$o.User) }
+  } catch {}
+  return ""
+}
+
+function Request-OldServerStop([int]$candidatePort) {
+  try {
+    $req = [System.Net.HttpWebRequest]::Create("http://127.0.0.1:$candidatePort/api/shutdown")
+    $req.Method = "POST"
+    $req.Timeout = 2000
+    $req.ReadWriteTimeout = 2000
+    $req.ContentLength = 0
+    $req.Headers.Add("X-Hebet-Root", [System.Uri]::EscapeDataString($root))
+    $res = $req.GetResponse()
+    $res.Close()
+  } catch {}
+  # Wait until it has really let go of the port.
+  for ($i = 0; $i -lt 30; $i++) {
+    Start-Sleep -Milliseconds 150
+    try { $null = Read-HttpText ("http://127.0.0.1:$candidatePort/api/info") } catch { return }
+  }
 }
 
 function Read-HttpText([string]$url) {
@@ -78,6 +125,11 @@ function Open-Browser([string]$url) {
   Start-Process $url
 }
 
+# A server for this folder may already be running on this computer. It is used
+# only when it runs for the same Windows account (on a shared computer another
+# person's server would identify them instead) and from this same version of the
+# script (a server left running from before an update does not know the newer
+# features). An outdated server of the same account is stopped and replaced.
 $wantedRoot = ConvertTo-HebetRoot $root
 foreach ($candidate in @(18765, 18766, 18767)) {
   $base = "http://127.0.0.1:$candidate/"
@@ -87,10 +139,17 @@ foreach ($candidate in @(18765, 18766, 18767)) {
     $parsed = $info.Text | ConvertFrom-Json
     $other = ""
     if ($parsed.root) { $other = ConvertTo-HebetRoot ([string]$parsed.root) }
-    if ($other -and $other -eq $wantedRoot) {
+    if (-not $other -or $other -ne $wantedRoot) { continue }
+    $owner = [string]$parsed.account
+    if (-not $owner -and $parsed.pid) { $owner = Get-ProcessAccount ([int]$parsed.pid) }
+    # Another person's server: leave it alone. (The user name part is compared, so
+    # two spellings of the same domain never look like two people.)
+    if (-not $owner -or $owner.Split('\')[-1] -ine $myAccount.Split('\')[-1]) { continue }
+    if ([string]$parsed.stamp -and [string]$parsed.stamp -eq $myStamp) {
       Open-Browser $base
       exit 0
     }
+    Request-OldServerStop $candidate
   } catch {}
 }
 
@@ -147,7 +206,7 @@ function Add-HebetHeaders([System.Net.HttpListenerResponse]$res) {
   $res.Headers["X-Hebet-Project"] = "1"
   $res.Headers["Access-Control-Allow-Origin"] = "http://127.0.0.1:$port"
   $res.Headers["Access-Control-Allow-Methods"] = "GET, PUT, POST, DELETE, OPTIONS"
-  $res.Headers["Access-Control-Allow-Headers"] = "Content-Type, X-Hebet-Root, X-System-Name, X-System-Subtitle, X-File-Name, X-Admin-Token, X-Base-Revision, X-Matrix-Conflict"
+  $res.Headers["Access-Control-Allow-Headers"] = "Content-Type, X-Hebet-Root, X-System-Name, X-System-Subtitle, X-System-Version, X-File-Name, X-Admin-Token, X-Base-Revision, X-Matrix-Conflict"
   $res.Headers["Access-Control-Expose-Headers"] = "X-Hebet-Project"
   $res.Headers["Vary"] = "Origin"
   $res.Headers["Cache-Control"] = "no-store"
@@ -392,10 +451,12 @@ function Get-HeaderText([System.Net.HttpListenerRequest]$req, [string]$name) {
 
 function Test-SystemId([string]$id) { return ($id -match '^(sys-[a-z0-9-]{4,60}|builtin-[a-z0-9-]{2,30})$') }
 
-function Get-SystemsJson {
+# $blocked: ids of systems this user may not open; they are left out of the list.
+function Get-SystemsJson($blocked = @()) {
   $items = @()
   if (Test-Path -LiteralPath $systemsDir) {
     foreach ($dir in (Get-ChildItem -LiteralPath $systemsDir -Directory | Sort-Object Name)) {
+      if (@($blocked) -contains $dir.Name.ToLowerInvariant()) { continue }
       $metaPath = Join-Path $dir.FullName "meta.json"
       if (-not (Test-Path -LiteralPath $metaPath)) { continue }
       try {
@@ -428,6 +489,9 @@ function Expand-SystemZip([byte[]]$bytes, [string]$target) {
       if (-not $dest.StartsWith($targetFull, [System.StringComparison]::OrdinalIgnoreCase)) { throw "bad-zip" }
       $leaf = $entry.Name.ToLowerInvariant()
       if ($leaf -like "hebet-data*" -or $leaf -eq "thumbs.db" -or $leaf -eq "desktop.ini") { continue }
+      # A package must not plant a second copy of customer data inside the pages.
+      $lower = $name.ToLowerInvariant()
+      if ($lower -eq "system-data" -or $lower.StartsWith("system-data\") -or $lower.StartsWith("backups\")) { continue }
       $destDir = Split-Path -Parent $dest
       if (-not (Test-Path -LiteralPath $destDir)) { New-Item -ItemType Directory -Path $destDir -Force | Out-Null }
       $in = $entry.Open()
@@ -529,7 +593,8 @@ function Set-SystemIcon([System.Net.HttpListenerRequest]$req, [string]$id) {
   return @{ Status = 200; Text = ($meta | ConvertTo-Json -Compress) }
 }
 
-# Edits a card: name, description and (for added systems) the system's files.
+# Edits a card: name, description and picture. The system's pages are replaced
+# only by a version update (Update-SystemVersion), which leaves the saved data.
 # Built-in systems (id "builtin-<name>") keep only the card's look here; the
 # folder is created on the first edit, and removing it restores the defaults.
 function Update-System([System.Net.HttpListenerRequest]$req, [string]$id) {
@@ -538,7 +603,6 @@ function Update-System([System.Net.HttpListenerRequest]$req, [string]$id) {
   $isBuiltin = $id.StartsWith("builtin-")
   $title = Get-HeaderText $req "X-System-Name"
   $subtitle = Get-HeaderText $req "X-System-Subtitle"
-  $fileName = Get-HeaderText $req "X-File-Name"
   if (-not $title) { return @{ Status = 400; Text = "missing-name" } }
   if ($title.Length -gt 60) { $title = $title.Substring(0, 60) }
   if ($subtitle.Length -gt 90) { $subtitle = $subtitle.Substring(0, 90) }
@@ -552,48 +616,219 @@ function Update-System([System.Net.HttpListenerRequest]$req, [string]$id) {
     return @{ Status = 404; Text = "missing" }
   }
 
-  if ($fileName -and -not $isBuiltin) {
-    $ext = [System.IO.Path]::GetExtension($fileName).ToLowerInvariant()
-    if ($ext -ne ".zip" -and $ext -ne ".html" -and $ext -ne ".htm") { return @{ Status = 400; Text = "bad-type" } }
-    $bytes = Read-RequestBytes $req $systemMax
-    if ($bytes.Length -eq 0) { return @{ Status = 400; Text = "empty-file" } }
-    $files = Join-Path $dir "files"
-    $fresh = Join-Path $dir "files-new"
-    if (Test-Path -LiteralPath $fresh) { Remove-Item -LiteralPath $fresh -Recurse -Force }
-    New-Item -ItemType Directory -Path $fresh -Force | Out-Null
-    try {
-      if ($ext -eq ".zip") {
-        try { Expand-SystemZip $bytes $fresh } catch { throw "bad-zip" }
-      } else {
-        [System.IO.File]::WriteAllBytes((Join-Path $fresh "index.html"), $bytes)
-      }
-      $entry = Find-SystemEntry $fresh
-      if (-not $entry) { throw "no-entry" }
-    } catch {
-      $reason = [string]$_.Exception.Message
-      try { Remove-Item -LiteralPath $fresh -Recurse -Force } catch {}
-      if ($reason -eq "bad-zip" -or $reason -eq "no-entry") { return @{ Status = 400; Text = $reason } }
-      throw
-    }
-    # The previous version is kept in backups\replaced-systems.
-    if (Test-Path -LiteralPath $files) {
-      $bin = Join-Path $backupDir "replaced-systems"
-      if (-not (Test-Path -LiteralPath $bin)) { New-Item -ItemType Directory -Path $bin -Force | Out-Null }
-      Move-Item -LiteralPath $files -Destination (Join-Path $bin ($id + "-" + (Get-Date).ToString("yyyyMMdd-HHmmss")))
-    }
-    Rename-Item -LiteralPath $fresh -NewName "files"
-    $meta.entry = "files/" + $entry.Replace('\', '/')
-    if (-not ([string]$meta.icon).StartsWith("card-icon")) {
-      $icon = Find-SystemIcon $files
-      $meta.icon = $(if ($icon) { "files/" + $icon.Replace('\', '/') } else { "" })
-    }
-    Write-Log ("system files replaced: " + $id)
-  }
-
   $meta.title = $title
   $meta.subtitle = $subtitle
   Save-SystemMeta $dir $meta
   return @{ Status = 200; Text = ($meta | ConvertTo-Json -Compress) }
+}
+
+function Set-MetaField($meta, [string]$name, $value) {
+  if ($meta.PSObject.Properties.Name -contains $name) { $meta.$name = $value }
+  else { $meta | Add-Member -NotePropertyName $name -NotePropertyValue $value }
+}
+
+function Normalize-VersionText([string]$value) {
+  if (-not $value) { return "" }
+  $value = ($value -replace "[\r\n\t]", " ").Trim()
+  if ($value.Length -gt 40) { $value = $value.Substring(0, 40).Trim() }
+  return $value
+}
+
+# version.json in the package, or a version tag in the opening page.
+function Find-PackageVersion([string]$filesDir, [string]$entryRel) {
+  $found = @(Get-ChildItem -LiteralPath $filesDir -Recurse -File -Filter "version.json" -ErrorAction SilentlyContinue | Sort-Object { $_.FullName.Split('\').Length }, FullName)
+  foreach ($file in $found) {
+    try {
+      $text = [System.IO.File]::ReadAllText($file.FullName, $utf8)
+      if ($text.Length -gt 0 -and [int][char]$text[0] -eq 0xFEFF) { $text = $text.Substring(1) }
+      $obj = $text | ConvertFrom-Json
+      $ver = Normalize-VersionText ([string]$obj.version)
+      if ($ver) { return $ver }
+    } catch {}
+  }
+  if (-not $entryRel) { return "" }
+  $entryPath = Join-Path $filesDir ($entryRel.Replace('/', '\'))
+  if (-not (Test-Path -LiteralPath $entryPath -PathType Leaf)) { return "" }
+  try {
+    $fs = [System.IO.File]::Open($entryPath, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+    try {
+      $buf = New-Object byte[] 12000
+      $n = $fs.Read($buf, 0, $buf.Length)
+    } finally { $fs.Close() }
+    $head = $utf8.GetString($buf, 0, $n)
+    $patterns = @(
+      '<meta[^>]*name\s*=\s*"matrix-version"[^>]*content\s*=\s*"([^"]+)"',
+      '<meta[^>]*name\s*=\s*"application-version"[^>]*content\s*=\s*"([^"]+)"',
+      '<meta[^>]*content\s*=\s*"([^"]+)"[^>]*name\s*=\s*"matrix-version"',
+      '<meta[^>]*content\s*=\s*"([^"]+)"[^>]*name\s*=\s*"application-version"',
+      'var\s+APP_VERSION\s*=\s*"([^"]{1,40})"'
+    )
+    foreach ($pattern in $patterns) {
+      $m = [regex]::Match($head, $pattern, [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+      if ($m.Success) {
+        $ver = Normalize-VersionText $m.Groups[1].Value
+        if ($ver) { return $ver }
+      }
+    }
+  } catch {}
+  return ""
+}
+
+# A package may include starter data. It is kept beside the system as a seed for
+# a folder that has never saved anything, and it is never copied over saved data.
+function Import-InitialDataSeed([string]$id, [string]$filesDir) {
+  $found = @(Get-ChildItem -LiteralPath $filesDir -Recurse -File -Filter "initial-data.json" -ErrorAction SilentlyContinue | Sort-Object { $_.FullName.Split('\').Length }, FullName)
+  if ($found.Count -eq 0) { return }
+  $text = ""
+  try {
+    $text = [System.IO.File]::ReadAllText($found[0].FullName, $utf8)
+    if ($text.Length -gt 0 -and [int][char]$text[0] -eq 0xFEFF) { $text = $text.Substring(1) }
+  } catch { return }
+  # Only our own seed format is lifted out of the pages. Anything else stays in the project.
+  if (-not (Test-StoreText $text)) { return }
+  try {
+    [System.IO.File]::WriteAllText((Join-Path (Join-Path $systemsDir $id) "initial-data.json"), $text.Trim(), $utf8)
+  } catch { return }
+  foreach ($file in $found) { try { Remove-Item -LiteralPath $file.FullName -Force } catch {} }
+}
+
+function Get-SystemDataInfo([string]$id) {
+  $path = Get-StorePath $id
+  $bytes = 0L
+  $revision = 0L
+  $stamp = ""
+  if (Test-Path -LiteralPath $path -PathType Leaf) {
+    try { $bytes = (Get-Item -LiteralPath $path).Length } catch {}
+    $info = Get-SystemStoreRevision $id
+    if ($info.State -eq "ok") { $revision = [int64]$info.Revision }
+    try { $stamp = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash } catch {}
+  }
+  return @{ Bytes = $bytes; Revision = $revision; HasData = ($revision -gt 0); Stamp = $stamp }
+}
+
+function Get-SystemVersionInfo([string]$id) {
+  if ($id.StartsWith("builtin-")) { return @{ Status = 400; Text = "builtin" } }
+  $metaPath = Join-Path (Join-Path $systemsDir $id) "meta.json"
+  if (-not (Test-Path -LiteralPath $metaPath)) { return @{ Status = 404; Text = "missing" } }
+  $meta = [System.IO.File]::ReadAllText($metaPath, $utf8) | ConvertFrom-Json
+  $data = Get-SystemDataInfo $id
+  $version = ""
+  $updated = ""
+  $added = ""
+  if ($meta.PSObject.Properties.Name -contains "version") { $version = [string]$meta.version }
+  if ($meta.PSObject.Properties.Name -contains "updated") { $updated = [string]$meta.updated }
+  if ($meta.PSObject.Properties.Name -contains "added") { $added = [string]$meta.added }
+  $reply = [ordered]@{
+    id = $id
+    title = [string]$meta.title
+    version = $version
+    updated = $updated
+    added = $added
+    hasData = [bool]$data.HasData
+    dataBytes = [int64]$data.Bytes
+  }
+  return @{ Status = 200; Text = ($reply | ConvertTo-Json -Compress) }
+}
+
+# Replaces one system's pages. The saved data (system-data\<id>) is not opened
+# for writing: a new version of the software comes in, and the projects, lists
+# and details already stored stay.
+function Install-SystemVersion([string]$id, [string]$fileName, [string]$versionText, [byte[]]$bytes) {
+  $dir = Join-Path $systemsDir $id
+  $metaPath = Join-Path $dir "meta.json"
+  $ext = [System.IO.Path]::GetExtension($fileName).ToLowerInvariant()
+  $meta = [System.IO.File]::ReadAllText($metaPath, $utf8) | ConvertFrom-Json
+  $previous = ""
+  if ($meta.PSObject.Properties.Name -contains "version") { $previous = [string]$meta.version }
+  $before = Get-SystemDataInfo $id
+
+  $files = Join-Path $dir "files"
+  $fresh = Join-Path $dir "files-new"
+  if (Test-Path -LiteralPath $fresh) { Remove-Item -LiteralPath $fresh -Recurse -Force }
+  New-Item -ItemType Directory -Path $fresh -Force | Out-Null
+  try {
+    if ($ext -eq ".zip") {
+      try { Expand-SystemZip $bytes $fresh } catch { throw "bad-zip" }
+    } else {
+      [System.IO.File]::WriteAllBytes((Join-Path $fresh "index.html"), $bytes)
+    }
+    $entry = Find-SystemEntry $fresh
+    if (-not $entry) { throw "no-entry" }
+  } catch {
+    $reason = [string]$_.Exception.Message
+    try { Remove-Item -LiteralPath $fresh -Recurse -Force } catch {}
+    if ($reason -eq "bad-zip" -or $reason -eq "no-entry") { return @{ Status = 400; Text = $reason } }
+    throw
+  }
+
+  $backupPath = ""
+  try {
+    if (Test-Path -LiteralPath $files) {
+      $bin = Join-Path $backupDir "replaced-systems"
+      if (-not (Test-Path -LiteralPath $bin)) { New-Item -ItemType Directory -Path $bin -Force | Out-Null }
+      $backupPath = Join-Path $bin ($id + "-" + (Get-Date).ToString("yyyyMMdd-HHmmss"))
+      Move-Item -LiteralPath $files -Destination $backupPath
+    }
+    Rename-Item -LiteralPath $fresh -NewName "files"
+  } catch {
+    if ($backupPath -and (Test-Path -LiteralPath $backupPath) -and -not (Test-Path -LiteralPath $files)) {
+      try { Move-Item -LiteralPath $backupPath -Destination $files } catch {}
+    }
+    try { if (Test-Path -LiteralPath $fresh) { Remove-Item -LiteralPath $fresh -Recurse -Force } } catch {}
+    throw
+  }
+
+  Import-InitialDataSeed $id $files
+  $detected = Find-PackageVersion $files $entry
+  $typed = Normalize-VersionText $versionText
+  $version = $(if ($typed) { $typed } elseif ($detected) { $detected } else { $previous })
+  Set-MetaField $meta "entry" ("files/" + $entry.Replace('\', '/'))
+  Set-MetaField $meta "version" $version
+  Set-MetaField $meta "updated" ((Get-Date).ToString("s"))
+  if ($previous -and $previous -ne $version) { Set-MetaField $meta "previousVersion" $previous }
+  if (-not ([string]$meta.icon).StartsWith("card-icon")) {
+    $icon = Find-SystemIcon $files
+    $meta.icon = $(if ($icon) { "files/" + $icon.Replace('\', '/') } else { "" })
+  }
+  Save-SystemMeta $dir $meta
+
+  $after = Get-SystemDataInfo $id
+  if ($before.Stamp -and $after.Stamp -and $before.Stamp -ne $after.Stamp) {
+    # Someone saved while the pages were being replaced. That save is newer, so it stays.
+    Write-Log ("system data was saved during the version update and was kept: " + $id)
+  } elseif ($before.Stamp -and -not $after.Stamp) {
+    Write-Log ("system data file missing after a version update: " + $id)
+  }
+  Write-Log ("system version updated: " + $id + " '" + $previous + "' -> '" + $version + "', data kept (" + $after.Bytes + " bytes)")
+
+  $reply = [ordered]@{
+    id = $id
+    title = [string]$meta.title
+    subtitle = [string]$meta.subtitle
+    entry = [string]$meta.entry
+    icon = [string]$meta.icon
+    added = $(if ($meta.PSObject.Properties.Name -contains "added") { [string]$meta.added } else { "" })
+    version = $version
+    updated = [string]$meta.updated
+    previousVersion = $previous
+    dataKept = $true
+    hasData = [bool]$after.HasData
+    dataBytes = [int64]$after.Bytes
+  }
+  return @{ Status = 200; Text = ($reply | ConvertTo-Json -Compress) }
+}
+
+function Update-SystemVersion([System.Net.HttpListenerRequest]$req, [string]$id) {
+  if ($id.StartsWith("builtin-")) { return @{ Status = 400; Text = "builtin" } }
+  $metaPath = Join-Path (Join-Path $systemsDir $id) "meta.json"
+  if (-not (Test-Path -LiteralPath $metaPath)) { return @{ Status = 404; Text = "missing" } }
+  $fileName = Get-HeaderText $req "X-File-Name"
+  if (-not $fileName) { return @{ Status = 400; Text = "no-file" } }
+  $ext = [System.IO.Path]::GetExtension($fileName).ToLowerInvariant()
+  if ($ext -ne ".zip" -and $ext -ne ".html" -and $ext -ne ".htm") { return @{ Status = 400; Text = "bad-type" } }
+  $bytes = Read-RequestBytes $req $systemMax
+  if ($bytes.Length -eq 0) { return @{ Status = 400; Text = "empty-file" } }
+  return (Install-SystemVersion $id $fileName (Get-HeaderText $req "X-System-Version") $bytes)
 }
 
 # Drops a picture chosen for the card; the card goes back to the system's own icon.
@@ -1024,6 +1259,23 @@ function Test-AdminRequest([System.Net.HttpListenerRequest]$req) {
   return $true
 }
 
+# Opening a system page is a plain page load that cannot carry the X-Admin-Token
+# header, so admin mode also leaves the same token in a cookie. It is used only to
+# let the admin open systems hidden from other users, never to change anything.
+function Test-AdminViewer([System.Net.HttpListenerRequest]$req) {
+  if (Test-AdminRequest $req) { return $true }
+  $cookie = $req.Cookies["hebet-admin"]
+  if (-not $cookie -or -not $cookie.Value) { return $false }
+  $token = [string]$cookie.Value
+  if (-not $script:adminTokens.ContainsKey($token)) { return $false }
+  return ($script:adminTokens[$token] -ge (Get-Date))
+}
+
+function Get-AdminCookie([string]$token) {
+  if (-not $token) { return "hebet-admin=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict" }
+  return ("hebet-admin=" + $token + "; Path=/; HttpOnly; SameSite=Strict")
+}
+
 function Read-JsonBody([System.Net.HttpListenerRequest]$req) {
   try { return ((Read-RequestText $req) | ConvertFrom-Json) } catch { return $null }
 }
@@ -1046,7 +1298,8 @@ function Invoke-AdminApi([System.Net.HttpListenerRequest]$req, [string]$action) 
       if ($pw.Length -lt 4) { return @{ Status = 400; Text = "short-password" } }
       Save-AdminPassword $pw
       Write-Log "admin password set"
-      return @{ Status = 200; Text = (Get-JsonText @{ token = (New-AdminToken) }) }
+      $token = New-AdminToken
+      return @{ Status = 200; Text = (Get-JsonText @{ token = $token }); Cookie = (Get-AdminCookie $token) }
     }
     "login" {
       if (-not $configured) { return @{ Status = 409; Text = "not-set" } }
@@ -1055,12 +1308,15 @@ function Invoke-AdminApi([System.Net.HttpListenerRequest]$req, [string]$action) 
         Write-Log "admin login failed"
         return @{ Status = 401; Text = "wrong-password" }
       }
-      return @{ Status = 200; Text = (Get-JsonText @{ token = (New-AdminToken) }) }
+      $token = New-AdminToken
+      return @{ Status = 200; Text = (Get-JsonText @{ token = $token }); Cookie = (Get-AdminCookie $token) }
     }
     "logout" {
       $token = $req.Headers["X-Admin-Token"]
       if ($token) { $script:adminTokens.Remove($token) }
-      return @{ Status = 204; Text = "" }
+      $c = $req.Cookies["hebet-admin"]
+      if ($c -and $c.Value) { $script:adminTokens.Remove([string]$c.Value) }
+      return @{ Status = 204; Text = ""; Cookie = (Get-AdminCookie "") }
     }
     "password" {
       if (-not (Test-AdminRequest $req)) { return @{ Status = 401; Text = "admin-required" } }
@@ -1437,6 +1693,449 @@ function Invoke-LinksApi([System.Net.HttpListenerRequest]$req, [string]$rest) {
   return $null
 }
 
+# ---- Who opened the Matrix (the Windows sign-in) -----------------------------
+# This server runs on each person's own computer, under the Windows account they
+# signed in to that computer with, so it knows exactly which account is working.
+# Every visit is noted in Data\logins: one file per account and computer, written
+# only by that computer, so computers sharing the folder never write over each
+# other. Only the admin can read the list (GET /api/logins).
+$loginsDir = Join-Path $root "logins"
+$sessionGapMinutes = 30     # a visit after a longer break counts as a new login
+$sessionKeep = 40           # past logins kept per account and computer
+
+# Where the name comes from. On a domain network (signing in with a smart card
+# and its PIN) the name on the Windows sign-in screen is the account's
+# "displayName" in Active Directory, for example
+#   "ישראל ישראלי - ז"י/חטיבה/מחלקה/יחידה/תפקיד"
+# (SharePoint shows the same name: it copies it from Active Directory). The card
+# only proves who is signing in; the name comes from the account it belongs to.
+#   1) Windows keeps the sign-in screen's copy of that name in the registry:
+#      read at once, with no network.
+#   2) Active Directory itself is asked in the background (the server does not
+#      wait for it), and its answer replaces the copy when it arrives.
+#   3) Without a domain: the local account's full name, or else the user name.
+
+# What was found while working out the name: shown to the admin in "בדיקת זיהוי".
+$script:nameCheck = [ordered]@{ signin = @(); last = $null; directory = @(); tries = 0; state = "waiting" }
+
+# The user name part of "DOMAIN\user", "user@domain" or "user", lower case.
+function Get-UserPart([string]$text) {
+  $t = ([string]$text).Trim()
+  if ($t.Contains("\")) { $t = $t.Split('\')[-1] }
+  if ($t.Contains("@")) { $t = $t.Split('@')[0] }
+  return $t.ToLowerInvariant()
+}
+
+# The registry entry is this account when its SAM name or user name names it.
+# Only the user name part is compared: the same domain can be written as "IDF"
+# in one place and "idf.local" or "user@idf.local" in another.
+function Test-SameUser([string]$a, [string]$b) {
+  $x = Get-UserPart $a
+  return ($x -and $x -eq (Get-UserPart $b))
+}
+
+function Get-SignInScreenName([string]$account) {
+  $found = ""
+  $base = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Authentication\LogonUI"
+  $seen = @()
+  try {
+    foreach ($key in @(Get-ChildItem -LiteralPath (Join-Path $base "SessionData") -ErrorAction Stop)) {
+      $p = Get-ItemProperty -LiteralPath $key.PSPath -ErrorAction SilentlyContinue
+      if (-not $p) { continue }
+      $sam = [string]$p.LoggedOnSAMUser
+      $usr = [string]$p.LoggedOnUser
+      $disp = ([string]$p.LoggedOnDisplayName).Trim()
+      $mine = (Test-SameUser $sam $account) -or (Test-SameUser $usr $account)
+      $seen += [ordered]@{ session = $key.PSChildName; sam = $sam; user = $usr; name = $disp; mine = [bool]$mine }
+      if ($mine -and $disp -and -not $found) { $found = $disp }
+    }
+  } catch {}
+  $script:nameCheck.signin = @($seen)
+  try {
+    $last = Get-ItemProperty -LiteralPath $base -ErrorAction Stop
+    $lastMine = (Test-SameUser ([string]$last.LastLoggedOnSAMUser) $account) -or (Test-SameUser ([string]$last.LastLoggedOnUser) $account)
+    $script:nameCheck.last = [ordered]@{ sam = [string]$last.LastLoggedOnSAMUser; name = ([string]$last.LastLoggedOnDisplayName).Trim(); mine = [bool]$lastMine }
+    if (-not $found -and $lastMine -and ([string]$last.LastLoggedOnDisplayName).Trim()) { $found = ([string]$last.LastLoggedOnDisplayName).Trim() }
+  } catch {}
+  return $found
+}
+
+# "עדן בן ארי - ז"י/חטיבת ההפעלה/מחלקת ההדרכה/הבט/מנהל רשת" ->
+#   name: "עדן בן ארי", unit: "ז"י/חטיבת ההפעלה/מחלקת ההדרכה/הבט/מנהל רשת"
+function Set-DisplayName($me, [string]$full, [string]$source) {
+  $full = ($full -replace '\s+', ' ').Trim()
+  if (-not $full) { return }
+  $name = $full
+  $unit = ""
+  $m = [regex]::Match($full, '^(.+?)\s+[-–—]\s+(.+)$')
+  if ($m.Success) { $name = $m.Groups[1].Value.Trim(); $unit = $m.Groups[2].Value.Trim() }
+  $me.full = $full
+  $me.name = $name
+  $me.unit = $unit
+  $me.source = $source
+}
+
+function Get-CurrentWindowsUser {
+  $account = ""
+  try { $account = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name } catch {}
+  if (-not $account) { $account = $env:USERDOMAIN + "\" + $env:USERNAME }
+  $parts = $account.Split('\')
+  $domain = $env:USERDOMAIN
+  $user = $parts[$parts.Length - 1]
+  if ($parts.Length -gt 1) { $domain = $parts[0] }
+  $computer = $env:COMPUTERNAME
+  $me = [ordered]@{
+    account = $account; user = $user; domain = $domain; computer = $computer
+    name = $user; full = $user; unit = ""; title = ""; department = ""; source = "user"
+  }
+  $screen = Get-SignInScreenName $account
+  if ($screen) { Set-DisplayName $me $screen "signin" }
+  elseif ($domain -ieq $computer) {
+    try {
+      $local = [string]([ADSI]("WinNT://" + $computer + "/" + $user + ",user")).FullName
+      if ($local.Trim()) { Set-DisplayName $me $local "local" }
+    } catch {}
+  }
+  return $me
+}
+
+$script:me = Get-CurrentWindowsUser
+$script:adLookup = $null
+$script:adNextTry = [DateTime]::MinValue
+$retryMinutes = @(1, 3, 10, 30, 60, 120)   # waits between tries while the domain does not answer
+
+# Asks the domain for the account's name on a background thread, so a slow or
+# unreachable domain controller never holds up the Matrix. Three ways are tried,
+# because each one fails on some networks:
+#   a) an LDAP search for the account in Active Directory (name, title, department)
+#   b) .NET's UserPrincipal.Current
+#   c) Windows' own GetUserNameEx(NameDisplay)
+function Start-DirectoryLookup {
+  if ($script:me.domain -ieq $script:me.computer) { $script:nameCheck.state = "local-account"; return }
+  $script:nameCheck.tries = [int]$script:nameCheck.tries + 1
+  $script:nameCheck.state = "asking"
+  try {
+    $ps = [powershell]::Create()
+    [void]$ps.AddScript({
+      param([string]$user)
+      $out = @{ errors = @() }
+      try {
+        $safe = $user -replace '\\', '\5c' -replace '\*', '\2a' -replace '\(', '\28' -replace '\)', '\29'
+        $s = New-Object System.DirectoryServices.DirectorySearcher
+        $s.Filter = "(&(objectCategory=person)(objectClass=user)(sAMAccountName=$safe))"
+        $s.ClientTimeout = [TimeSpan]::FromSeconds(10)
+        $s.ServerTimeLimit = [TimeSpan]::FromSeconds(10)
+        $props = @("displayname", "title", "department")
+        foreach ($p in $props) { [void]$s.PropertiesToLoad.Add($p) }
+        $r = $s.FindOne()
+        if ($r) {
+          foreach ($p in $props) { if ($r.Properties[$p].Count) { $out[$p] = [string]$r.Properties[$p][0] } }
+          if ($out["displayname"]) { $out.via = "ldap"; return $out }
+          $out.errors += "ldap: the account has no display name"
+        } else { $out.errors += "ldap: account not found" }
+      } catch { $out.errors += ("ldap: " + $_.Exception.Message) }
+      try {
+        Add-Type -AssemblyName System.DirectoryServices.AccountManagement
+        $u = [System.DirectoryServices.AccountManagement.UserPrincipal]::Current
+        if ($u -and ([string]$u.DisplayName).Trim()) { $out["displayname"] = [string]$u.DisplayName; $out.via = "principal"; return $out }
+        $out.errors += "principal: no display name"
+      } catch { $out.errors += ("principal: " + $_.Exception.Message) }
+      try {
+        Add-Type -TypeDefinition 'using System; using System.Text; using System.Runtime.InteropServices; public static class HebetSecur { [DllImport("secur32.dll", CharSet = CharSet.Unicode)] public static extern bool GetUserNameEx(int f, StringBuilder n, ref uint size); }' -ErrorAction SilentlyContinue
+        $size = [uint32]512
+        $sb = New-Object System.Text.StringBuilder 512
+        if ([HebetSecur]::GetUserNameEx(3, $sb, [ref]$size) -and $sb.ToString().Trim()) { $out["displayname"] = $sb.ToString(); $out.via = "windows"; return $out }
+        $out.errors += ("windows: error " + [Runtime.InteropServices.Marshal]::GetLastWin32Error())
+      } catch { $out.errors += ("windows: " + $_.Exception.Message) }
+      return $out
+    }).AddArgument([string]$script:me.user)
+    $script:adLookup = @{ Ps = $ps; Handle = $ps.BeginInvoke() }
+  } catch {
+    $script:adLookup = $null
+    $script:nameCheck.directory = @("start: " + $_.Exception.Message)
+  }
+}
+
+# Takes the domain's answer once it has arrived (called on each request). When
+# the domain did not answer (no network yet, for example right after sign-in),
+# it is asked again later.
+function Update-FromDirectory {
+  $job = $script:adLookup
+  if (-not $job) {
+    $tries = [int]$script:nameCheck.tries
+    if ($script:nameCheck.state -eq "retry" -and (Get-Date) -ge $script:adNextTry -and $tries -le $retryMinutes.Count) { Start-DirectoryLookup }
+    return
+  }
+  if (-not $job.Handle.IsCompleted) { return }
+  $script:adLookup = $null
+  try {
+    $res = @($job.Ps.EndInvoke($job.Handle) | Where-Object { $_ })[0]
+    $script:nameCheck.directory = @($res.errors)
+    if ($res -and $res["displayname"]) {
+      Set-DisplayName $script:me ([string]$res["displayname"]) "ad"
+      if ($res["title"]) { $script:me.title = ([string]$res["title"]).Trim() }
+      if ($res["department"]) { $script:me.department = ([string]$res["department"]).Trim() }
+      $script:nameCheck.state = "ok:" + [string]$res.via
+      $script:loginWritten = [DateTime]::MinValue   # write the full name at the next visit
+    } else {
+      $tries = [int]$script:nameCheck.tries
+      if ($tries -le $retryMinutes.Count) {
+        $script:nameCheck.state = "retry"
+        $script:adNextTry = (Get-Date).AddMinutes($retryMinutes[[Math]::Min($tries, $retryMinutes.Count) - 1])
+      } else { $script:nameCheck.state = "failed" }
+      Write-Log ("name lookup: " + ($script:nameCheck.directory -join " | "))
+    }
+  } catch {
+    $script:nameCheck.state = "retry"
+    $script:adNextTry = (Get-Date).AddMinutes(3)
+    Write-Log ("name lookup: " + $_.Exception.Message)
+  } finally {
+    try { $job.Ps.Dispose() } catch {}
+  }
+}
+
+# Everything the admin needs to see why a computer shows the name it shows.
+function Get-NameCheckJson {
+  Update-FromDirectory
+  $file = Get-ScriptStamp
+  $out = [ordered]@{
+    me = $script:me
+    process = [ordered]@{ account = $myAccount; envUser = ($env:USERDOMAIN + "\" + $env:USERNAME); computer = $env:COMPUTERNAME; pid = $PID; started = $startedAt; upToDate = ($file -eq $myStamp) }
+    signin = @($script:nameCheck.signin)
+    last = $script:nameCheck.last
+    directory = [ordered]@{ state = $script:nameCheck.state; tries = $script:nameCheck.tries; errors = @($script:nameCheck.directory); next = $(if ($script:nameCheck.state -eq "retry") { $script:adNextTry.ToString("s") } else { "" }) }
+  }
+  return (ConvertTo-Json -InputObject $out -Depth 5 -Compress)
+}
+
+Start-DirectoryLookup
+$script:loginWritten = [DateTime]::MinValue
+$script:loginRecord = $null
+
+function Get-LoginFilePath {
+  $key = ($script:me.account + "@" + $script:me.computer).ToLowerInvariant()
+  $sha = [System.Security.Cryptography.SHA1]::Create()
+  try { $hash = ([BitConverter]::ToString($sha.ComputeHash($utf8.GetBytes($key)))).Replace("-", "").Substring(0, 10).ToLowerInvariant() } finally { $sha.Dispose() }
+  $safe = ($script:me.user + "-" + $script:me.computer) -replace '[^A-Za-z0-9._-]', '_'
+  if ($safe.Length -gt 60) { $safe = $safe.Substring(0, 60) }
+  return (Join-Path $loginsDir ($safe + "-" + $hash + ".json"))
+}
+
+# Notes that this account is using the Matrix now. $place: the screen it is on.
+function Register-Visit([string]$place) {
+  $now = Get-Date
+  $nowText = $now.ToString("s")
+  $place = Limit-Text $place 60
+  $rec = $script:loginRecord
+  $path = Get-LoginFilePath
+  if (-not $rec) {
+    if (Test-Path -LiteralPath $path) {
+      try { $rec = [System.IO.File]::ReadAllText($path, $utf8) | ConvertFrom-Json } catch { $rec = $null }
+    }
+    if (-not $rec) { $rec = [pscustomobject]@{ first = $nowText; last = ""; visits = 0; sessions = @() } }
+  }
+  $newSession = $true
+  $lastTime = [DateTime]::MinValue
+  if ($rec.last -and [DateTime]::TryParse([string]$rec.last, [ref]$lastTime)) {
+    $newSession = (($now - $lastTime).TotalMinutes -gt $sessionGapMinutes)
+  }
+  $sessions = @($rec.sessions | Where-Object { $_ })
+  if ($newSession) {
+    $sessions = @($sessions) + @([pscustomobject][ordered]@{ start = $nowText; end = $nowText; place = $place })
+    if ($sessions.Count -gt $sessionKeep) { $sessions = @($sessions | Select-Object -Last $sessionKeep) }
+    $visits = [int]$rec.visits + 1
+  } else {
+    $cur = $sessions[$sessions.Count - 1]
+    $sessions[$sessions.Count - 1] = [pscustomobject][ordered]@{ start = [string]$cur.start; end = $nowText; place = $(if ($place) { $place } else { [string]$cur.place }) }
+    $visits = [int]$rec.visits
+  }
+  $rec = [pscustomobject][ordered]@{
+    account = $script:me.account
+    user = $script:me.user
+    domain = $script:me.domain
+    computer = $script:me.computer
+    name = $script:me.name
+    full = $script:me.full
+    unit = $script:me.unit
+    title = $script:me.title
+    department = $script:me.department
+    source = $script:me.source
+    first =$(if ($rec.first) { [string]$rec.first } else { $nowText })
+    last = $nowText
+    place = $(if ($place) { $place } else { [string]$rec.place })
+    visits = $visits
+    sessions = @($sessions)
+  }
+  $script:loginRecord = $rec
+  # Within one login the file is refreshed at most once a minute.
+  if ($newSession -or ($now - $script:loginWritten).TotalSeconds -ge 60) {
+    try {
+      if (-not (Test-Path -LiteralPath $loginsDir)) { New-Item -ItemType Directory -Path $loginsDir -Force | Out-Null }
+      Write-FileSafely $path (ConvertTo-Json -InputObject $rec -Depth 5 -Compress)
+      $script:loginWritten = $now
+    } catch { Write-Log ("logins: " + $_.Exception.Message) }
+  }
+}
+
+function Get-LoginsJson {
+  $list = @()
+  if (Test-Path -LiteralPath $loginsDir) {
+    foreach ($f in @(Get-ChildItem -LiteralPath $loginsDir -Filter "*.json" -File)) {
+      try {
+        $r = [System.IO.File]::ReadAllText($f.FullName, $utf8) | ConvertFrom-Json
+        if ($r -and $r.account) { $list += $r }
+      } catch {}
+    }
+  }
+  $list = @($list | Sort-Object { [string]$_.last } -Descending)
+  $out = [ordered]@{ me = $script:me; now = (Get-Date).ToString("s"); gapMinutes = $sessionGapMinutes; logins = @($list) }
+  return (ConvertTo-Json -InputObject $out -Depth 6 -Compress)
+}
+
+# ---- Who may open which system -----------------------------------------------
+# Data\permissions.json, set by the admin. A system with no rule (or mode "all")
+# is open to everyone. A system in mode "only" is shown and opened only for the
+# people on its list; everyone else does not see its card, and its pages and data
+# are refused. An entry is whatever the admin typed, so a person can be added
+# before they ever opened the Matrix:
+#   a Windows user name     edenb
+#   a full account          DOMAIN\edenb
+#   a name                  עדן בן ארי   (as on the Windows sign-in screen, without the unit)
+# The admin (admin mode in this browser) can always open every system.
+# The file belongs to the client and never ships with an update.
+$permissionsFile = Join-Path $root "permissions.json"
+$script:permCache = $null
+$script:permStamp = [DateTime]::MinValue
+
+function ConvertTo-PersonKey([string]$text) {
+  return (($text -replace '\s+', ' ').Trim().Trim('"').Trim()).ToLowerInvariant()
+}
+
+# Returns a hashtable: system id -> @{ mode = "all"|"only"; users = @(...); changed; by }.
+function Get-Permissions {
+  $stamp = [DateTime]::MinValue
+  if (Test-Path -LiteralPath $permissionsFile) { $stamp = (Get-Item -LiteralPath $permissionsFile).LastWriteTimeUtc }
+  if ($script:permCache -and $stamp -eq $script:permStamp) { return $script:permCache }
+  $rules = @{}
+  if ($stamp -ne [DateTime]::MinValue) {
+    try {
+      $data = (Read-SharedText $permissionsFile) | ConvertFrom-Json
+      if ($data -and $data.systems) {
+        foreach ($p in $data.systems.PSObject.Properties) {
+          if (-not (Test-SystemId $p.Name)) { continue }
+          $mode = [string]$p.Value.mode
+          if ($mode -ne "only") { $mode = "all" }
+          $rules[$p.Name] = @{
+            mode = $mode
+            users = @($p.Value.users | ForEach-Object { [string]$_ } | Where-Object { $_.Trim() })
+            changed = [string]$p.Value.changed
+            by = [string]$p.Value.by
+          }
+        }
+      }
+    } catch {
+      # A damaged file must not lock everyone out, but it must not open hidden systems either:
+      # keep the last good rules.
+      Write-Log ("permissions: " + $_.Exception.Message)
+      if ($script:permCache) { return $script:permCache }
+    }
+  }
+  $script:permCache = $rules
+  $script:permStamp = $stamp
+  return $rules
+}
+
+function Get-PermissionsJson($rules) {
+  $out = [ordered]@{}
+  foreach ($id in @($rules.Keys | Sort-Object)) {
+    $r = $rules[$id]
+    $out[$id] = [ordered]@{ mode = $r.mode; users = @($r.users); changed = $r.changed; by = $r.by }
+  }
+  return (ConvertTo-Json -InputObject ([ordered]@{ systems = $out }) -Depth 5 -Compress)
+}
+
+function Save-Permissions($rules) {
+  Write-FileSafely $permissionsFile (Get-PermissionsJson $rules)
+  $script:permCache = $null
+}
+
+# True when a list entry names this person: by account, user name or name.
+function Test-PersonMatches([string]$entry, $who) {
+  $e = ConvertTo-PersonKey $entry
+  if (-not $e) { return $false }
+  if ($e.Contains("\")) { return ($e -eq (ConvertTo-PersonKey ([string]$who.account))) }
+  foreach ($v in @($who.user, $who.name, $who.full)) {
+    if ($v -and $e -eq (ConvertTo-PersonKey ([string]$v))) { return $true }
+  }
+  return $false
+}
+
+# Ids of the systems the person working on this computer may not open.
+function Get-BlockedSystems([System.Net.HttpListenerRequest]$req) {
+  if (Test-AdminViewer $req) { return @() }
+  Update-FromDirectory
+  $rules = Get-Permissions
+  $blocked = @()
+  foreach ($id in $rules.Keys) {
+    $r = $rules[$id]
+    if ($r.mode -ne "only") { continue }
+    $ok = $false
+    foreach ($u in $r.users) { if (Test-PersonMatches $u $script:me) { $ok = $true; break } }
+    if (-not $ok) { $blocked += $id.ToLowerInvariant() }
+  }
+  return $blocked
+}
+
+function Test-SystemBlocked([System.Net.HttpListenerRequest]$req, [string]$id) {
+  return (@(Get-BlockedSystems $req) -contains $id.ToLowerInvariant())
+}
+
+# The page shown instead of a system this person may not open.
+function Get-NoAccessPage([string]$title) {
+  $t = [System.Net.WebUtility]::HtmlEncode($title)
+  $who = [System.Net.WebUtility]::HtmlEncode([string]$script:me.name)
+  return @"
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>אין הרשאה · מטריקס</title>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f4f6f8;font-family:"Segoe UI",Arial,sans-serif;color:#050505}
+.box{max-width:420px;margin:24px;padding:32px 28px;background:#fff;border-radius:16px;box-shadow:0 14px 30px rgba(16,24,40,.12);text-align:center}
+h1{margin:0 0 8px;font-size:22px}p{margin:0 0 20px;color:#65676b;line-height:1.5}a{display:inline-block;padding:10px 18px;border-radius:8px;background:#0064e0;color:#fff;text-decoration:none;font-weight:700}</style></head>
+<body><div class="box"><h1>אין לך הרשאה ל$t</h1><p>המערכת הזו פתוחה רק למשתמשים שהמנהל בחר. נכנסת בתור $who. אם צריך גישה, פנה למנהל המטריקס.</p><a href="portal.html">חזרה לכל המערכות</a></div></body></html>
+"@
+}
+
+function Invoke-PermissionsApi([System.Net.HttpListenerRequest]$req, [string]$rest) {
+  $method = $req.HttpMethod
+  if (-not (Test-AdminRequest $req)) { return @{ Status = 401; Text = "admin-required" } }
+  if ($rest -eq "" -and $method -eq "GET") { return @{ Status = 200; Text = (Get-PermissionsJson (Get-Permissions)) } }
+  if (-not (Test-OwnPage $req)) { return @{ Status = 403; Text = "forbidden" } }
+  $m = [regex]::Match($rest, '^/([a-z0-9-]+)$')
+  if (-not $m.Success -or -not (Test-SystemId $m.Groups[1].Value) -or $method -ne "PUT") { return $null }
+  $id = $m.Groups[1].Value
+  $body = Read-JsonBody $req
+  if (-not $body) { return @{ Status = 400; Text = "invalid" } }
+  $mode = [string]$body.mode
+  if ($mode -ne "only" -and $mode -ne "all") { return @{ Status = 400; Text = "invalid" } }
+  $users = @()
+  $seen = @{}
+  foreach ($u in @($body.users | Select-Object -First 500)) {
+    $text = ([string]$u -replace '\s+', ' ').Trim().Trim('"').Trim()
+    if (-not $text) { continue }
+    if ($text.Length -gt 150) { return @{ Status = 400; Text = "too-long" } }
+    $key = ConvertTo-PersonKey $text
+    if ($seen.ContainsKey($key)) { continue }
+    $seen[$key] = 1
+    $users += $text
+  }
+  # Fresh from the file: another admin computer may have changed other systems meanwhile.
+  $script:permCache = $null
+  $rules = Get-Permissions
+  if ($mode -eq "all" -and $users.Count -eq 0) { $rules.Remove($id) }
+  else { $rules[$id] = @{ mode = $mode; users = @($users); changed = (Get-Date).ToString("s"); by = [string]$script:me.account } }
+  Save-Permissions $rules
+  Write-Log ("permissions: " + $id + " " + $mode + " (" + $users.Count + ")")
+  return @{ Status = 200; Text = (Get-PermissionsJson (Get-Permissions)) }
+}
+
 $stopRequested = $false
 try {
   while ($listener.IsListening -and -not $stopRequested) {
@@ -1479,9 +2178,73 @@ try {
         continue
       }
 
+      # The Windows account working on this computer, for the name in the top bars.
+      # Each call also notes the visit in Data\logins.
+      if ($path -eq "/api/whoami" -and $req.HttpMethod -eq "GET") {
+        Update-FromDirectory
+        if (Test-OwnPage $req) {
+          # Read from the raw address as UTF-8 (QueryString decodes Hebrew wrongly).
+          $place = ""
+          $pm = [regex]::Match([string]$req.Url.Query, '[?&]place=([^&]*)')
+          if ($pm.Success) { try { $place = [System.Uri]::UnescapeDataString($pm.Groups[1].Value.Replace("+", " ")) } catch {} }
+          try { Register-Visit $place } catch { Write-Log ("logins: " + $_.Exception.Message) }
+        }
+        Send-Text $res 200 "application/json; charset=utf-8" (ConvertTo-Json -InputObject $script:me -Compress)
+        continue
+      }
+
+      # How this computer worked out who is signed in. Admin only.
+      if ($path -eq "/api/whoami/check" -and $req.HttpMethod -eq "GET") {
+        if (-not (Test-AdminRequest $req)) { Send-Text $res 401 "text/plain; charset=utf-8" "admin-required"; continue }
+        try { Send-Text $res 200 "application/json; charset=utf-8" (Get-NameCheckJson) }
+        catch {
+          Write-Log ("name check: " + $_.Exception.Message)
+          try { Send-Text $res 500 "text/plain; charset=utf-8" "failed" } catch {}
+        }
+        continue
+      }
+
+      # Everyone who opened the Matrix from this folder. Admin only.
+      if ($path -eq "/api/logins" -and $req.HttpMethod -eq "GET") {
+        if (-not (Test-AdminRequest $req)) { Send-Text $res 401 "text/plain; charset=utf-8" "admin-required"; continue }
+        Update-FromDirectory
+        try { Send-Text $res 200 "application/json; charset=utf-8" (Get-LoginsJson) }
+        catch {
+          Write-Log ("logins: " + $_.Exception.Message)
+          try { Send-Text $res 500 "text/plain; charset=utf-8" "failed" } catch {}
+        }
+        continue
+      }
+
+      # Which systems are hidden from the person on this computer (empty for the admin).
+      if ($path -eq "/api/access" -and $req.HttpMethod -eq "GET") {
+        try {
+          $out = [ordered]@{ blocked = @(Get-BlockedSystems $req); admin = (Test-AdminViewer $req) }
+          Send-Text $res 200 "application/json; charset=utf-8" (ConvertTo-Json -InputObject $out -Compress)
+        } catch {
+          Write-Log ("access: " + $_.Exception.Message)
+          try { Send-Text $res 500 "text/plain; charset=utf-8" "failed" } catch {}
+        }
+        continue
+      }
+
+      if ($path -eq "/api/permissions" -or $path.StartsWith("/api/permissions/")) {
+        try {
+          $result = Invoke-PermissionsApi $req $path.Substring(16)
+          if (-not $result) { Send-Text $res 404 "text/plain; charset=utf-8" "missing" }
+          elseif ($result.Status -eq 200) { Send-Text $res 200 "application/json; charset=utf-8" $result.Text }
+          else { Send-Text $res $result.Status "text/plain; charset=utf-8" $result.Text }
+        } catch {
+          Write-Log ("permissions: " + $_.Exception.Message)
+          try { Send-Text $res 500 "text/plain; charset=utf-8" "failed" } catch {}
+        }
+        continue
+      }
+
       if ($path.StartsWith("/api/admin/")) {
         try {
           $result = Invoke-AdminApi $req $path.Substring(11)
+          if ($result -and $result.Cookie) { $res.Headers.Add("Set-Cookie", [string]$result.Cookie) }
           if (-not $result) { Send-Text $res 404 "text/plain; charset=utf-8" "missing" }
           elseif ($result.Status -eq 204) { Send-Bytes $res 204 "" $null }
           elseif ($result.Status -eq 200) { Send-Text $res 200 "application/json; charset=utf-8" $result.Text }
@@ -1537,6 +2300,10 @@ try {
       # The data of an added system. Open to every user of the home screen (not only the admin).
       $storageMatch = [regex]::Match($path, '^/api/systems/([^/]+)/storage(/revision|/rescue)?$')
       if ($storageMatch.Success) {
+        if (Test-SystemBlocked $req $storageMatch.Groups[1].Value) {
+          Send-Text $res 403 "application/json; charset=utf-8" '{"reason":"no-access"}'
+          continue
+        }
         try {
           $result = Invoke-StorageApi $req $storageMatch.Groups[1].Value $storageMatch.Groups[2].Value
           if (-not $result) { Send-Text $res 404 "application/json; charset=utf-8" '{"reason":"missing"}' }
@@ -1553,7 +2320,7 @@ try {
       if ($path -eq "/api/systems" -or $path.StartsWith("/api/systems/")) {
         try {
           if ($path -eq "/api/systems" -and $req.HttpMethod -eq "GET") {
-            Send-Text $res 200 "application/json; charset=utf-8" (Get-SystemsJson)
+            Send-Text $res 200 "application/json; charset=utf-8" (Get-SystemsJson (Get-BlockedSystems $req))
             continue
           }
           if (-not (Test-OwnPage $req)) {
@@ -1569,13 +2336,16 @@ try {
           if ($path -eq "/api/systems" -and $req.HttpMethod -eq "POST") {
             $result = Add-System $req
           } else {
-            $m = [regex]::Match($path, '^/api/systems/([^/]+)(/icon)?$')
+            $m = [regex]::Match($path, '^/api/systems/([^/]+)(/(icon|version))?$')
             if ($m.Success -and (Test-SystemId $m.Groups[1].Value)) {
               $sid = $m.Groups[1].Value
-              if ($m.Groups[2].Success -and $req.HttpMethod -eq "PUT") { $result = Set-SystemIcon $req $sid }
-              elseif ($m.Groups[2].Success -and $req.HttpMethod -eq "DELETE") { $result = Reset-SystemIcon $sid }
-              elseif (-not $m.Groups[2].Success -and $req.HttpMethod -eq "PUT") { $result = Update-System $req $sid }
-              elseif (-not $m.Groups[2].Success -and $req.HttpMethod -eq "DELETE") { $result = Remove-System $sid }
+              $sub = $m.Groups[3].Value
+              if ($sub -eq "icon" -and $req.HttpMethod -eq "PUT") { $result = Set-SystemIcon $req $sid }
+              elseif ($sub -eq "icon" -and $req.HttpMethod -eq "DELETE") { $result = Reset-SystemIcon $sid }
+              elseif ($sub -eq "version" -and $req.HttpMethod -eq "GET") { $result = Get-SystemVersionInfo $sid }
+              elseif ($sub -eq "version" -and $req.HttpMethod -eq "POST") { $result = Update-SystemVersion $req $sid }
+              elseif (-not $sub -and $req.HttpMethod -eq "PUT") { $result = Update-System $req $sid }
+              elseif (-not $sub -and $req.HttpMethod -eq "DELETE") { $result = Remove-System $sid }
             }
           }
           if (-not $result) { Send-Text $res 404 "text/plain; charset=utf-8" "missing"; continue }
@@ -1588,6 +2358,12 @@ try {
           if ($reason -eq "too large") { try { Send-Text $res 413 "text/plain; charset=utf-8" "too-large" } catch {} }
           else { try { Send-Text $res 500 "text/plain; charset=utf-8" "failed" } catch {} }
         }
+        continue
+      }
+
+      # The soldiers' data belongs to the built-in "תקן מצבה זרועי" system.
+      if ($path -eq "/api/data" -and (Test-SystemBlocked $req "builtin-tekken")) {
+        Send-Text $res 403 "text/plain; charset=utf-8" "no-access"
         continue
       }
 
@@ -1685,13 +2461,22 @@ try {
       # Data files are read only through the API, never as plain files.
       $relLower = $rel.ToLowerInvariant()
       $relLeaf = [System.IO.Path]::GetFileName($relLower)
-      if ($relLower.StartsWith("backups\") -or $relLower.StartsWith("system-data\") -or $relLeaf -like "hebet-data*" -or $relLeaf -eq "hebet-server.log" -or $relLower -eq "admin.json") {
+      if ($relLower.StartsWith("backups\") -or $relLower.StartsWith("system-data\") -or $relLower.StartsWith("logins\") -or $relLower -eq "permissions.json" -or $relLeaf -like "hebet-data*" -or $relLeaf -eq "hebet-server.log" -or $relLower -eq "admin.json") {
         Send-Text $res 403 "text/plain; charset=utf-8" "forbidden"
         continue
       }
       $full = [System.IO.Path]::GetFullPath((Join-Path $root $rel))
       if (-not $full.StartsWith($rootFull, [System.StringComparison]::OrdinalIgnoreCase)) {
         Send-Text $res 403 "text/plain; charset=utf-8" "forbidden"
+        continue
+      }
+      # Systems hidden from this person: their pages are not served.
+      $addedPage = [regex]::Match($relLower, '^systems\\(sys-[a-z0-9-]{4,60})\\files\\')
+      $blockedTitle = ""
+      if ($addedPage.Success -and (Test-SystemBlocked $req $addedPage.Groups[1].Value)) { $blockedTitle = "מערכת הזו" }
+      elseif ($relLower -eq "index.html" -and (Test-SystemBlocked $req "builtin-tekken")) { $blockedTitle = "תקן מצבה זרועי" }
+      if ($blockedTitle) {
+        Send-Text $res 403 "text/html; charset=utf-8" (Get-NoAccessPage $blockedTitle)
         continue
       }
       $type = Get-ContentType $full

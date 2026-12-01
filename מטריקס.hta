@@ -216,6 +216,10 @@
     });
   }
 
+  function myUser() {
+    try { return shell.ExpandEnvironmentStrings("%USERNAME%"); } catch (e) { return ""; }
+  }
+
   function startServer() {
     var ps = shell.ExpandEnvironmentStrings("%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe");
     var script = dataDir + "\\hebet-server.ps1";
@@ -243,9 +247,12 @@
       if (state === 4) {
         var ok = false;
         try {
+          // Ours only when it serves this folder for the Windows user of this window
+          // (on a shared computer another person's server would show their name).
           ok = req.status === 200 &&
             req.getResponseHeader("X-Hebet-Project") === "1" &&
-            norm(jsonField(req.responseText, "root")) === norm(dataDir);
+            norm(jsonField(req.responseText, "root")) === norm(dataDir) &&
+            norm(jsonField(req.responseText, "account")).split("\\").pop() === norm(myUser());
         } catch (e) {}
         done(ok);
         return;

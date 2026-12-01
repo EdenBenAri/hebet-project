@@ -151,6 +151,54 @@
     }
     .topbar-end img { height: 48px; width: auto; display: block; }
 
+    /* Who opened the Matrix (admin only) */
+    dialog.add-dialog.logins-dialog { width: min(860px, calc(100vw - 32px)); }
+    .logins-dialog .dlg-body { max-height: 68vh; overflow-y: auto; gap: 10px; }
+    .logins-me { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--blue-soft); color: var(--blue-deep); font-size: 14px; }
+    .logins-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .logins-tools input {
+      flex: 1;
+      min-width: 180px;
+      height: 38px;
+      padding: 0 12px;
+      border: 1px solid #ccd0d5;
+      border-radius: 8px;
+      font: inherit;
+      font-size: 14px;
+    }
+    .logins-tools input:focus { outline: 2px solid var(--blue); outline-offset: 0; border-color: var(--blue); }
+    .logins-count { color: var(--secondary); font-size: 13px; white-space: nowrap; }
+    .logins-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .logins-table th { position: sticky; top: 0; background: var(--surface); text-align: right; font-size: 12.5px; font-weight: 700; color: var(--secondary); padding: 8px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    .logins-table td { padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    .logins-table tr.is-row { cursor: pointer; }
+    .logins-table tr.is-row:hover td { background: #f7f8fa; }
+    .logins-table .acc { direction: ltr; unicode-bidi: isolate; font-family: Consolas, "Segoe UI", monospace; font-size: 13px; color: #1c1e21; overflow-wrap: anywhere; }
+    .logins-table .sub { display: block; color: var(--secondary); font-size: 12.5px; }
+    .logins-table .num { text-align: center; }
+    .online-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #c4c8ce; margin-inline-end: 6px; vertical-align: 1px; }
+    .online-dot.is-on { background: #12a150; box-shadow: 0 0 0 3px rgba(18, 161, 80, 0.18); }
+    .logins-history td { background: #f7f8fa; font-size: 13px; color: var(--secondary); }
+    .logins-history ol { margin: 0; padding-inline-start: 18px; columns: 2; column-gap: 24px; }
+    .logins-empty { color: var(--secondary); text-align: center; padding: 18px 0; }
+    .logins-table .sub.is-weak { color: #9a6700; }
+    .name-check { border: 1px solid var(--line); border-radius: 8px; font-size: 13.5px; }
+    .name-check summary { cursor: pointer; padding: 9px 12px; font-weight: 700; color: var(--blue-deep); }
+    .name-check-body { padding: 4px 12px 12px; display: flex; flex-direction: column; gap: 6px; }
+    .name-check-body .row { display: flex; gap: 8px; align-items: baseline; }
+    .name-check-body .row > b { flex: none; min-width: 150px; color: var(--secondary); font-weight: 600; }
+    .name-check-body .ok { color: #0a6b56; font-weight: 700; }
+    .name-check-body .bad { color: #b42318; font-weight: 700; }
+    .name-check-body code { direction: ltr; unicode-bidi: isolate; font-family: Consolas, monospace; font-size: 12.5px; overflow-wrap: anywhere; }
+    .name-check-body ul { margin: 0; padding-inline-start: 18px; }
+    .name-check-body .verdict { padding: 8px 10px; border-radius: 6px; background: #f5f6f8; }
+    .logins-table .hide-md { white-space: nowrap; }
+    @media (max-width: 900px) { .logins-table .hide-md { display: none; } }
+    @media (max-width: 640px) {
+      .logins-table .hide-sm { display: none; }
+      .logins-history ol { columns: 1; }
+    }
+
     /* Sections */
     main { padding: 0 0 64px; }
     main > section:not(.hero) { padding-top: 36px; }
@@ -573,7 +621,8 @@
     .card {
       direction: rtl;
       width: 168px;
-      height: 248px;
+      height: auto;
+      min-height: 248px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -610,6 +659,14 @@
       font-size: 12.5px;
       text-align: center;
     }
+    .card-ver {
+      display: block;
+      margin-top: 3px;
+      color: var(--secondary);
+      font-size: 11.5px;
+      font-weight: 600;
+      text-align: center;
+    }
 
     .empty-note { text-align: center; color: var(--secondary); margin: 0; }
 
@@ -618,7 +675,7 @@
       .topbar-end { display: none; }
       .band { padding: 28px 16px; }
       .cards { gap: 16px; }
-      .card { width: 150px; height: 220px; }
+      .card { width: 150px; min-height: 220px; }
     }
     @media (prefers-reduced-motion: reduce) {
       .card { transition: none; }
@@ -653,7 +710,180 @@
     }
     .card-remove:hover { color: #b42318; background: #fdecec; }
     .card-remove.card-edit:hover { color: var(--blue); background: var(--blue-soft); }
+    .card-remove.card-update:hover { color: #0a7c66; background: #e7f6ee; }
     .card-remove:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+    .card-remove.card-perm:hover { color: #7a3fc4; background: #f2ebfb; }
+    /* Admin mode: a system shown only to chosen users. */
+    .perm-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 99px;
+      background: #f2ebfb;
+      color: #5b2a9e;
+      font-size: 12px;
+      font-weight: 700;
+      pointer-events: none;
+    }
+
+    /* Permissions screen: systems on one side, the chosen system's settings on the other */
+    dialog.add-dialog.perm-dialog { width: min(940px, calc(100vw - 32px)); }
+    .perm-layout {
+      display: grid;
+      grid-template-columns: 230px minmax(0, 1fr);
+      gap: 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      margin-top: 14px;
+      height: min(560px, 64vh);
+    }
+    .perm-systems {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 12px;
+      border-inline-end: 1px solid var(--line);
+      background: #f7f8fa;
+      overflow-y: auto;
+    }
+    .perm-sys {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: none;
+      color: var(--ink);
+      font: inherit;
+      text-align: right;
+      cursor: pointer;
+    }
+    .perm-sys:hover { background: #eef0f3; }
+    .perm-sys[aria-current="true"] { background: var(--surface); border-color: var(--blue); box-shadow: 0 1px 3px rgba(16, 24, 40, 0.08); }
+    .perm-sys-title { font-weight: 700; font-size: 14.5px; }
+    .perm-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 22px;
+      padding: 0 8px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .perm-chip.is-all { background: #e7f3ee; color: #0a6b56; }
+    .perm-chip.is-only { background: #f2ebfb; color: #5b2a9e; }
+    .perm-chip.is-known { background: #e7f3ee; color: #0a6b56; }
+    .perm-chip.is-wait { background: #fff4dc; color: #8a5a00; }
+    .perm-panel { padding: 16px 22px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+    .perm-panel-head { display: flex; align-items: center; gap: 10px; }
+    .perm-panel-head h3 { margin: 0; font-size: 19px; font-weight: 800; }
+    .perm-saved { margin-inline-start: auto; color: var(--secondary); font-size: 13px; white-space: nowrap; }
+    .perm-saved.is-ok { color: #0a6b56; font-weight: 700; }
+    .perm-saved.is-bad { color: #b42318; font-weight: 700; }
+    .perm-seg { display: inline-flex; padding: 3px; border-radius: 10px; background: #eef0f3; align-self: flex-start; }
+    .perm-seg button {
+      height: 36px;
+      padding: 0 16px;
+      border: none;
+      border-radius: 8px;
+      background: none;
+      color: var(--secondary);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .perm-seg button[aria-checked="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(16, 24, 40, 0.14); }
+    .perm-mode-note { margin: -4px 0 0; color: var(--secondary); font-size: 13.5px; }
+    .perm-panel h4 { margin: 0 0 8px; font-size: 14.5px; font-weight: 800; }
+    .perm-panel h4 span { color: var(--secondary); font-weight: 500; }
+    .perm-add-box { padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: #fafbfc; }
+    .perm-tabs { display: flex; gap: 18px; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+    .perm-tabs button {
+      padding: 6px 2px 8px;
+      border: none;
+      border-bottom: 2px solid transparent;
+      background: none;
+      color: var(--secondary);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: -1px;
+    }
+    .perm-tabs button[aria-selected="true"] { color: var(--blue); border-bottom-color: var(--blue); }
+    .perm-kind { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 10px; font-size: 14px; }
+    .perm-kind label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+    .perm-known { list-style: none; margin: 8px 0 0; padding: 0; max-height: 210px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+    .perm-known li { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); }
+    .perm-known .btn { height: 32px; padding: 0 12px; font-size: 13px; }
+    .perm-known-empty { color: var(--secondary); font-size: 13.5px; padding: 8px 2px; border: 0 !important; background: none !important; }
+    #perm-known-search {
+      width: 100%;
+      height: 38px;
+      padding: 0 12px;
+      border: 1px solid #ccd0d5;
+      border-radius: 8px;
+      font: inherit;
+      font-size: 14px;
+    }
+    #perm-known-search:focus { outline: 2px solid var(--blue); outline-offset: 0; border-color: var(--blue); }
+    @media (max-width: 720px) {
+      .perm-layout { grid-template-columns: 1fr; height: auto; max-height: 70vh; overflow-y: auto; }
+      .perm-systems { flex-direction: row; flex-wrap: wrap; border-inline-end: 0; border-bottom: 1px solid var(--line); }
+      .perm-sys { width: auto; }
+      .perm-panel { overflow: visible; padding: 14px 16px; }
+    }
+    .perm-add { display: flex; gap: 8px; }
+    .perm-add input {
+      flex: 1;
+      min-width: 0;
+      height: 40px;
+      padding: 0 12px;
+      border: 1px solid #ccd0d5;
+      border-radius: 8px;
+      font: inherit;
+      font-size: 14px;
+    }
+    .perm-add input:focus { outline: 2px solid var(--blue); outline-offset: 0; border-color: var(--blue); }
+    .perm-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+    .perm-list li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px 8px 6px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fafbfc;
+    }
+    .perm-who { flex: 1; min-width: 0; }
+    .perm-who strong { display: block; font-size: 14px; overflow-wrap: anywhere; }
+    .perm-who small { display: block; color: var(--secondary); font-size: 12.5px; overflow-wrap: anywhere; }
+    .perm-who small.is-new { color: #9a6700; }
+    .perm-del {
+      flex: none;
+      width: 30px;
+      height: 30px;
+      border: none;
+      border-radius: 50%;
+      background: none;
+      color: var(--secondary);
+      cursor: pointer;
+      font-size: 18px;
+      line-height: 1;
+    }
+    .perm-del:hover { background: #fdecec; color: #b42318; }
+    .perm-empty { color: var(--secondary); font-size: 14px; padding: 12px; border: 1px dashed #ccd0d5 !important; background: none !important; justify-content: center; }
     .check { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; }
     .dlg-actions .btn-link {
       margin-inline-start: auto;
@@ -662,6 +892,16 @@
       padding: 0 8px;
     }
     .dlg-actions .btn-link:hover { text-decoration: underline; }
+    .update-keep {
+      margin: 0;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #eef8f2;
+      color: #085041;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .update-keep strong { display: block; margin-bottom: 2px; color: #0a7c66; }
 
     .letter-tile {
       width: 96px;
@@ -763,10 +1003,99 @@
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
       z-index: 20;
     }
+
+    body.boot-open { overflow: hidden; }
+
+    .boot-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 20px;
+      background-color: #07111f;
+      background-image:
+        radial-gradient(ellipse 560px 460px at 50% 42%, rgba(0, 100, 224, 0.34), transparent 68%),
+        linear-gradient(180deg, #10284a 0%, #07111f 52%, #04101c 100%);
+      transition: opacity 0.35s ease;
+    }
+
+    .boot-screen.is-done {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .boot-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .boot-loader {
+      display: block;
+      width: min(220px, 52vw);
+      height: auto;
+      border-radius: 28px;
+      background: #000;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    .boot-title {
+      margin: 22px 0 0;
+      color: #fff;
+      font-size: clamp(1.6rem, 3vw, 2rem);
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .boot-status {
+      margin: 8px 0 0;
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 1rem;
+      font-weight: 500;
+    }
+
+    .boot-bar {
+      width: 148px;
+      height: 3px;
+      margin-top: 22px;
+      overflow: hidden;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .boot-bar span {
+      display: block;
+      width: 42%;
+      height: 100%;
+      border-radius: inherit;
+      background: #4da3ff;
+      animation: boot-slide 1.15s ease-in-out infinite;
+    }
+
+    @keyframes boot-slide {
+      0% { transform: translateX(140%); }
+      100% { transform: translateX(-240%); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .boot-screen { transition: none; }
+      .boot-bar span { animation: none; width: 100%; }
+    }
     [hidden] { display: none !important; }
   </style>
 </head>
-<body>
+<body class="boot-open">
+  <div class="boot-screen" id="boot-screen" role="status" aria-live="polite" aria-label="טוען את המטריקס">
+    <div class="boot-card">
+      <img class="boot-loader" src="Heber_Loader.gif" alt="">
+      <p class="boot-title">מטריקס</p>
+      <p class="boot-status">רגע, נכנסים</p>
+      <div class="boot-bar" aria-hidden="true"><span></span></div>
+    </div>
+  </div>
   <header class="topbar">
     <img class="topbar-logo" src="hebet-logo-full.png" alt="הבט — מעצבים את המחר">
     <nav class="topbar-nav" aria-label="ניווט ראשי">
@@ -783,6 +1112,14 @@
         <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z"></path></svg>
         <span>מצב מנהל</span>
       </span>
+      <button class="mode-btn" type="button" id="admin-logins" title="מי נכנס למטריקס, מאיזה משתמש Windows ומאיזה מחשב" hidden>
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20a6.5 6.5 0 0 1 13 0"></path><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.5a6.5 6.5 0 0 1 3 5.5"></path></svg>
+        <span class="mode-label">משתמשים</span>
+      </button>
+      <button class="mode-btn" type="button" id="admin-perms" title="מי רואה איזו מערכת" hidden>
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+        <span class="mode-label">הרשאות</span>
+      </button>
       <button class="mode-btn" type="button" id="admin-password" hidden>
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"></circle><path d="M11 12l9-9M17 6l3 3"></path></svg>
         <span class="mode-label">שינוי סיסמה</span>
@@ -878,6 +1215,96 @@
     </div>
   </dialog>
 
+  <dialog class="add-dialog logins-dialog" id="logins-dialog" aria-labelledby="logins-title">
+    <div class="dlg-head">
+      <h2 id="logins-title">משתמשים שנכנסו למטריקס</h2>
+      <p>המשתמש מזוהה לבד לפי החשבון שאיתו נכנסו ל-Windows במחשב. לחיצה על שורה מציגה את הכניסות האחרונות.</p>
+    </div>
+    <div class="dlg-body">
+      <p class="logins-me" id="logins-me" hidden></p>
+      <details class="name-check" id="name-check">
+        <summary>בדיקת זיהוי במחשב הזה</summary>
+        <div id="name-check-body" class="name-check-body">טוען…</div>
+      </details>
+      <div class="logins-tools">
+        <input type="search" id="logins-search" placeholder="חיפוש לפי שם, משתמש או מחשב" autocomplete="off" aria-label="חיפוש משתמש">
+        <span class="logins-count" id="logins-count"></span>
+      </div>
+      <table class="logins-table">
+        <thead>
+          <tr>
+            <th>שם</th>
+            <th>משתמש Windows</th>
+            <th>מחשב</th>
+            <th>כניסה אחרונה</th>
+            <th class="num hide-sm">כניסות</th>
+            <th class="hide-md">כניסה ראשונה</th>
+          </tr>
+        </thead>
+        <tbody id="logins-rows"></tbody>
+      </table>
+      <p class="dlg-error" id="logins-error" role="alert" hidden></p>
+    </div>
+    <div class="dlg-actions">
+      <button class="btn btn-primary" type="button" id="logins-refresh">רענון</button>
+      <button class="btn btn-secondary" type="button" id="logins-close">סגירה</button>
+    </div>
+  </dialog>
+
+  <dialog class="add-dialog perm-dialog" id="perm-dialog" aria-labelledby="perm-title">
+    <div class="dlg-head">
+      <h2 id="perm-title">ניהול הרשאות</h2>
+      <p>בוחרים מערכת וקובעים מי רואה אותה. כל שינוי נשמר מיד. מנהל רואה תמיד את כל המערכות.</p>
+    </div>
+    <div class="perm-layout">
+      <nav class="perm-systems" id="perm-systems" aria-label="מערכות"></nav>
+      <section class="perm-panel" aria-labelledby="perm-sys-name">
+        <div class="perm-panel-head">
+          <h3 id="perm-sys-name"></h3>
+          <span class="perm-saved" id="perm-saved" role="status" aria-live="polite"></span>
+        </div>
+
+        <div class="perm-seg" role="radiogroup" aria-label="מי רואה את המערכת">
+          <button type="button" role="radio" data-mode="all" id="perm-mode-all">פתוחה לכולם</button>
+          <button type="button" role="radio" data-mode="only" id="perm-mode-only">רק למשתמשים שבחרתי</button>
+        </div>
+        <p class="perm-mode-note" id="perm-mode-note"></p>
+
+        <div id="perm-only-box">
+          <h4>משתמשים עם הרשאה <span id="perm-count"></span></h4>
+          <ul class="perm-list" id="perm-list"></ul>
+        </div>
+
+        <div class="perm-add-box" id="perm-add-box">
+          <h4>הוספת משתמש</h4>
+          <div class="perm-tabs" role="tablist">
+            <button type="button" role="tab" id="perm-tab-known" aria-selected="true" aria-controls="perm-pane-known">מתוך מי שכבר נכנס למטריקס</button>
+            <button type="button" role="tab" id="perm-tab-new" aria-selected="false" aria-controls="perm-pane-new">משתמש שעוד לא נכנס</button>
+          </div>
+          <div id="perm-pane-known" role="tabpanel">
+            <input type="search" id="perm-known-search" autocomplete="off" placeholder="חיפוש לפי שם, משתמש או מחשב" aria-label="חיפוש משתמש">
+            <ul class="perm-known" id="perm-known"></ul>
+          </div>
+          <form id="perm-pane-new" role="tabpanel" novalidate hidden>
+            <div class="perm-kind" role="radiogroup" aria-label="איך מזהים את המשתמש">
+              <label><input type="radio" name="perm-kind" value="user" checked> לפי שם משתמש Windows</label>
+              <label><input type="radio" name="perm-kind" value="name"> לפי שם מלא</label>
+            </div>
+            <div class="perm-add">
+              <input type="text" id="perm-new-input" autocomplete="off" aria-describedby="perm-new-hint">
+              <button class="btn btn-primary" type="submit">הוספה לרשימה</button>
+            </div>
+            <p class="ed-note" id="perm-new-hint" style="margin:8px 0 0"></p>
+          </form>
+        </div>
+        <p class="dlg-error" id="perm-error" role="alert" hidden></p>
+      </section>
+    </div>
+    <div class="dlg-actions">
+      <button class="btn btn-secondary" type="button" id="perm-close">סגירה</button>
+    </div>
+  </dialog>
+
   <dialog class="add-dialog" id="add-dialog" aria-labelledby="add-title">
     <form id="add-form" novalidate>
       <div class="dlg-head">
@@ -914,11 +1341,41 @@
     </form>
   </dialog>
 
+  <dialog class="add-dialog" id="update-dialog" aria-labelledby="update-title">
+    <form id="update-form" novalidate>
+      <div class="dlg-head">
+        <h2 id="update-title">עדכון גרסה</h2>
+        <p id="update-current"></p>
+      </div>
+      <div class="dlg-body">
+        <div class="field">
+          <label for="u-file">קובץ הגרסה החדשה <span class="req">*</span></label>
+          <input type="file" id="u-file" accept=".zip,.html,.htm">
+          <div class="hint">ZIP עם index.html, או קובץ HTML אחד — אותו סוג קובץ כמו בהוספת מערכת.</div>
+        </div>
+        <div class="field">
+          <label for="u-version">מספר הגרסה החדשה</label>
+          <input type="text" id="u-version" maxlength="40" autocomplete="off" placeholder="למשל 1.1">
+          <div class="hint">לא חובה. אם בקובץ יש version.json או תגית גרסה, המספר ייקרא ממנו.</div>
+        </div>
+        <div class="update-keep" id="update-keep">
+          <strong id="update-keep-title">הנתונים נשמרים</strong>
+          <span id="update-keep-text"></span>
+        </div>
+        <p class="dlg-error" id="update-error" role="alert" hidden></p>
+      </div>
+      <div class="dlg-actions">
+        <button class="btn btn-primary" type="submit" id="update-submit">עדכון הגרסה</button>
+        <button class="btn btn-secondary" type="button" id="update-cancel">ביטול</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog class="add-dialog" id="auth-dialog" aria-labelledby="auth-title">
     <form id="auth-form" novalidate>
       <div class="dlg-head">
         <h2 id="auth-title">כניסת מנהל</h2>
-        <p id="auth-lead">במצב מנהל אפשר להוסיף, לערוך ולהסיר מערכות במסך הראשי.</p>
+        <p id="auth-lead">במצב מנהל אפשר להוסיף מערכות, לעדכן להן גרסה, ולערוך או להסיר אותן.</p>
       </div>
       <div class="dlg-body">
         <div class="field" id="auth-current-field">
@@ -1045,6 +1502,7 @@
     (function () {
       var host = document.getElementById("cards");
       var dialog = document.getElementById("add-dialog");
+      var updateDialog = document.getElementById("update-dialog");
       var form = document.getElementById("add-form");
       var errorBox = document.getElementById("add-error");
       var submitBtn = document.getElementById("add-submit");
@@ -1052,6 +1510,7 @@
       var added = [];
       var builtins = SYSTEMS.map(function (sys) { return builtinCard(sys, null); });
       var editing = null;     // the card being edited, or null when adding
+      var updating = null;    // the card whose version is being updated
       var isAdmin = false;    // client mode by default: view only
       var adminConfigured = false;
       var TOKEN_KEY = "hebet-admin-token";
@@ -1091,7 +1550,9 @@
         "bad-zip": "לא הצלחנו לפתוח את קובץ ה-ZIP.",
         "no-entry": "לא נמצא index.html בתוך ה-ZIP. הוסיפו קובץ index.html שהוא דף הפתיחה של המערכת.",
         "too-large": "הקובץ גדול מדי (עד 150MB).",
-        "forbidden": "הפעולה נחסמה. פתחו את המערכת מהקיצור «מטריקס»."
+        "forbidden": "הפעולה נחסמה. פתחו את המערכת מהקיצור «מטריקס».",
+        "builtin": "את המערכת הזו מעדכנים יחד עם המטריקס, לא מכאן.",
+        "no-file": "צריך לבחור את קובץ הגרסה החדשה."
       };
 
       function esc(text) {
@@ -1107,12 +1568,12 @@
         for (var i = 0; i < text.length; i++) sum += text.charCodeAt(i);
         return TILE_COLORS[sum % TILE_COLORS.length];
       }
-      function toast(text) {
+      function toast(text, ms) {
         var el = document.getElementById("toast");
         el.textContent = text;
         el.hidden = false;
         clearTimeout(toast.timer);
-        toast.timer = setTimeout(function () { el.hidden = true; }, 3200);
+        toast.timer = setTimeout(function () { el.hidden = true; }, ms || 3200);
       }
 
       function cardHtml(sys) {
@@ -1123,19 +1584,35 @@
           '<span class="card-art">' + art + '</span>' +
           '<span><span class="card-label">' + esc(sys.title) + '</span>' +
           (sys.subtitle ? '<span class="card-sub" style="display:block">' + esc(sys.subtitle) + '</span>' : '') +
+          (sys.version ? '<span class="card-ver">גרסה ' + esc(sys.version) + '</span>' : '') +
           '</span></a>';
       }
 
       var EDIT_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"></path><path d="M13.5 6.5l4 4"></path></svg>';
       var TRASH_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"></path></svg>';
+      var LOCK_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>';
+      var LOCK_ICON_SM = '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>';
+      var UPDATE_ICON ='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.5 6.4"></path><path d="M3 12a9 9 0 0 1 15.5-6.4"></path><path d="M21 4v5h-5"></path><path d="M3 20v-5h5"></path></svg>';
+
+      // Systems hidden from this user (set by the admin in "הרשאות"); the server
+      // also refuses their pages and data. Ids are server ids ("builtin-tekken", "sys-...").
+      var blocked = [];
+      var perms = {};      // admin mode: the rules, by server id
+      function isVisible(sys) { return blocked.indexOf(String(sys.serverId).toLowerCase()) < 0; }
 
       function wrappedCard(sys) {
         if (!serverOk || !isAdmin) return cardHtml(sys);
         var key = esc(sys.kind + ":" + sys.id);
-        return '<div class="card-wrap">' + cardHtml(sys) + '<div class="card-tools">' +
+        var rule = perms[sys.serverId];
+        var limited = rule && rule.mode === "only";
+        return '<div class="card-wrap">' + cardHtml(sys) +
+          (limited ? '<span class="perm-badge" title="מוצג רק למשתמשים שברשימה">' + LOCK_ICON_SM + (rule.users || []).length + '</span>' : '') +
+          '<div class="card-tools">' +
+          '<button class="card-remove card-perm" type="button" data-perm="' + key + '" aria-label="' + esc("הרשאות של " + sys.title) + '" title="מי רואה את המערכת">' + LOCK_ICON + '</button>' +
           '<button class="card-remove card-edit" type="button" data-edit="' + key + '" aria-label="' + esc("עריכת " + sys.title) + '" title="עריכת הכרטיס">' + EDIT_ICON + '</button>' +
           (sys.kind === "added"
-            ? '<button class="card-remove" type="button" data-remove="' + esc(sys.id) + '" aria-label="' + esc("הסרת " + sys.title) + '" title="הסרת המערכת">' + TRASH_ICON + '</button>'
+            ? '<button class="card-remove card-update" type="button" data-update="' + esc(sys.id) + '" aria-label="' + esc("עדכון גרסה של " + sys.title) + '" title="עדכון גרסה">' + UPDATE_ICON + '</button>' +
+              '<button class="card-remove" type="button" data-remove="' + esc(sys.id) + '" aria-label="' + esc("הסרת " + sys.title) + '" title="הסרת המערכת">' + TRASH_ICON + '</button>'
             : '') +
           '</div></div>';
       }
@@ -1145,8 +1622,8 @@
       }
 
       function render() {
-        var html = builtins.map(wrappedCard);
-        added.forEach(function (sys) { html.push(wrappedCard(sys)); });
+        var html = builtins.filter(isVisible).map(wrappedCard);
+        added.filter(isVisible).forEach(function (sys) { html.push(wrappedCard(sys)); });
         if (serverOk && isAdmin) {
           html.push('<button class="card card-add" type="button" id="add-open">' +
             '<span class="card-art"><span class="plus"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></span></span>' +
@@ -1166,17 +1643,37 @@
           // Opened inside system.html, which adds the top bar with the way back here.
           href: "system.html?id=" + encodeURIComponent(meta.id),
           icon: meta.icon ? base + pathUrl(meta.icon) : "",
-          customIcon: String(meta.icon || "").indexOf("card-icon") === 0
+          customIcon: String(meta.icon || "").indexOf("card-icon") === 0,
+          version: String(meta.version || ""),
+          updated: String(meta.updated || "")
         };
       }
 
-      function load() {
-        if (location.protocol !== "http:") { render(); return; }
-        fetch("api/systems", { cache: "no-store" }).then(function (res) {
+      function adminHeaders() { return getToken() ? { "X-Admin-Token": getToken() } : {}; }
+
+      // Which systems this user may see. Asked before the cards are drawn, so a hidden card never flashes.
+      function loadAccess() {
+        return fetch("api/access", { cache: "no-store", headers: adminHeaders() }).then(function (res) {
+          return res.ok ? res.json() : null;
+        }).then(function (data) {
+          blocked = data && Array.isArray(data.blocked) ? data.blocked.map(function (id) { return String(id).toLowerCase(); }) : [];
+        }).catch(function () { blocked = []; });
+      }
+
+      function loadPerms() {
+        return fetch("api/permissions", { cache: "no-store", headers: adminHeaders() }).then(function (res) {
+          return res.ok ? res.json() : null;
+        }).then(function (data) {
+          perms = data && data.systems ? data.systems : {};
+        }).catch(function () { perms = {}; });
+      }
+
+      function fetchSystems() {
+        return Promise.all([fetch("api/systems", { cache: "no-store", headers: adminHeaders() }), loadAccess()]).then(function (all) {
+          var res = all[0];
           if (!res.ok) throw new Error("old-server");
           return res.json();
         }).then(function (list) {
-          serverOk = true;
           list = Array.isArray(list) ? list : [];
           builtins = SYSTEMS.map(function (sys) {
             return builtinCard(sys, list.filter(function (m) { return m && m.id === "builtin-" + sys.id; })[0] || null);
@@ -1184,12 +1681,45 @@
           added = list.filter(function (m) { return m && m.id && m.entry && !m.builtin; })
             .sort(function (a, b) { return String(a.added || "").localeCompare(String(b.added || "")); })
             .map(fromServer);
-          render();
-          return Promise.all([checkAdmin(), loadHero(), loadEvents(), loadLinks()]);
-        }).catch(function () { render(); });
+        });
       }
 
-      function errorText(code) { return ERRORS[code] || (editing ? "השמירה נכשלה. נסו שוב." : "ההוספה נכשלה. נסו שוב."); }
+      function refreshSystems() {
+        return Promise.all([fetchSystems(), isAdmin ? loadPerms() : null]).then(render, function () {});
+      }
+
+      var bootAt = Date.now();
+      function hideBootScreen() {
+        var screen = document.getElementById("boot-screen");
+        if (!screen || screen.classList.contains("is-done")) return;
+        screen.classList.add("is-done");
+        document.body.classList.remove("boot-open");
+        var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        window.setTimeout(function () { screen.hidden = true; }, reduce ? 0 : 360);
+      }
+      function finishBoot() {
+        var wait = 900 - (Date.now() - bootAt);
+        window.setTimeout(hideBootScreen, wait > 0 ? wait : 0);
+      }
+      window.setTimeout(hideBootScreen, 8000);
+
+      function load() {
+        if (location.protocol !== "http:") { render(); finishBoot(); return; }
+        fetchSystems().then(function () {
+          serverOk = true;
+          render();
+          finishBoot();
+          // Notes this visit (the Windows account on this computer) for the admin's user list.
+          fetch("api/whoami?place=" + encodeURIComponent("מסך המערכות"), { cache: "no-store" }).catch(function () {});
+          return Promise.all([checkAdmin(), loadHero(), loadEvents(), loadLinks()]);
+        }).catch(function () { render(); finishBoot(); });
+      }
+
+      function errorText(code) {
+        if (ERRORS[code]) return ERRORS[code];
+        if (updating) return "העדכון נכשל. נסו שוב.";
+        return editing ? "השמירה נכשלה. נסו שוב." : "ההוספה נכשלה. נסו שוב.";
+      }
       function showError(text) { errorBox.textContent = text; errorBox.hidden = !text; }
 
       function send(method, url, file, headers) {
@@ -1211,15 +1741,25 @@
         $("admin-login").hidden = isAdmin;
         $("admin-pill").hidden = !isAdmin;
         $("admin-password").hidden = !isAdmin;
+        $("admin-logins").hidden = !isAdmin;
+        $("admin-perms").hidden = !isAdmin;
         $("admin-logout").hidden = !isAdmin;
+        if (!isAdmin && loginsDialog.open) loginsDialog.close();
         if (!isAdmin && dialog.open) dialog.close();
+        if (!isAdmin && updateDialog.open) updateDialog.close();
         if (!isAdmin && heroDialog.open) heroDialog.close();
         if (!isAdmin && eventDialog.open) eventDialog.close();
         if (!isAdmin && linksDialog.open) linksDialog.close();
+        if (!isAdmin && permDialog.open) permDialog.close();
+        var changed = setAdmin.last !== isAdmin;
+        setAdmin.last = isAdmin;
+        if (!isAdmin) perms = {};
         render();
         renderHero();
         renderEvents();
         renderLinks();
+        // Admin mode sees every system (also the hidden ones); leaving it hides them again.
+        if (serverOk && changed) refreshSystems();
       }
 
       // ---- Events calendar ("יומן אירועים") ----------------------------------
@@ -1741,7 +2281,7 @@
           ? "עוד לא הוגדרה סיסמת מנהל. הסיסמה שתקבעו כאן תידרש כדי לערוך את המסך הראשי, והיא עוברת ללקוחות עם העדכון."
           : mode === "change"
             ? "הסיסמה החדשה תעבור ללקוחות בעדכון הבא."
-            : "במצב מנהל אפשר להוסיף, לערוך ולהסיר מערכות במסך הראשי.";
+            : "במצב מנהל אפשר להוסיף מערכות, לעדכן להן גרסה, ולערוך או להסיר אותן.";
         $("auth-current-field").hidden = mode === "setup";
         $("auth-current-label").textContent = mode === "change" ? "הסיסמה הנוכחית" : "סיסמה";
         $("auth-new-field").hidden = mode === "login";
@@ -1818,6 +2358,404 @@
         toast("חזרתם למצב לקוח.");
       });
 
+      // ---- Who opened the Matrix (admin only) --------------------------------
+      // The server knows the Windows account it runs under on each computer and
+      // notes every visit in Data\logins; api/logins returns them to the admin.
+      var loginsDialog = $("logins-dialog");
+      var loginsData = null;
+      var loginsOpenKey = "";
+
+      function fmtWhen(iso) {
+        var d = new Date(iso);
+        if (!iso || isNaN(d.getTime())) return "";
+        var now = new Date();
+        var time = d.toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" });
+        var y = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+        if (d.toDateString() === now.toDateString()) return "היום " + time;
+        if (d.toDateString() === y.toDateString()) return "אתמול " + time;
+        return d.toLocaleDateString("he-IL", { day: "numeric", month: "numeric", year: "2-digit" }) + " " + time;
+      }
+      function minutesBetween(a, b) {
+        var t1 = new Date(a).getTime(), t2 = new Date(b).getTime();
+        return isNaN(t1) || isNaN(t2) ? Infinity : Math.abs(t2 - t1) / 60000;
+      }
+      // Where the server found the person's name (see hebet-server.ps1).
+      var SOURCE_TEXT = {
+        ad: "Active Directory (השם מכרטיס המשתמש ברשת)",
+        signin: "מסך הכניסה של Windows",
+        local: "החשבון המקומי במחשב",
+        user: "שם המשתמש בלבד (לא נמצא שם מלא)"
+      };
+      function loginKey(r) { return String(r.account || "") + "@" + String(r.computer || ""); }
+
+      function renderLogins() {
+        var host = $("logins-rows");
+        if (!loginsData) { host.innerHTML = ""; return; }
+        var q = $("logins-search").value.trim().toLowerCase();
+        var all = loginsData.logins || [];
+        var list = all.filter(function (r) {
+          if (!q) return true;
+          return [r.full, r.name, r.title, r.department, r.account, r.user, r.computer, r.place].join(" ").toLowerCase().indexOf(q) >= 0;
+        });
+        var people = {};
+        all.forEach(function (r) { people[String(r.account || "").toLowerCase()] = 1; });
+        $("logins-count").textContent = Object.keys(people).length + " משתמשים · " + all.length + " שילובי משתמש ומחשב";
+        var me = loginsData.me || {};
+        var meBox = $("logins-me");
+        meBox.innerHTML = "את המסך הזה פתחתם בתור <strong>" + esc(me.full || me.name || me.user) + "</strong> · <bdi dir=\"ltr\">" + esc(me.account) + "</bdi> · מחשב <bdi dir=\"ltr\">" + esc(me.computer) + "</bdi>" +
+          "<br><small>מקור השם: " + esc(SOURCE_TEXT[me.source] || SOURCE_TEXT.user) + "</small>";
+        meBox.hidden = !me.account;
+        if (!list.length) {
+          host.innerHTML = '<tr><td colspan="6" class="logins-empty">' + (all.length ? "אין תוצאות לחיפוש." : "עוד לא נרשמו כניסות.") + "</td></tr>";
+          return;
+        }
+        var gap = Number(loginsData.gapMinutes) || 30;
+        host.innerHTML = list.map(function (r) {
+          var key = loginKey(r);
+          var on = minutesBetween(r.last, loginsData.now) <= gap;
+          var unit = r.unit || [r.title, r.department].filter(Boolean).join(" · ");
+          var row = '<tr class="is-row" data-key="' + esc(key) + '" title="' + esc((r.full || r.name || "") + "\nהצגת הכניסות האחרונות") + '">' +
+            '<td><span class="online-dot' + (on ? " is-on" : "") + '" title="' + (on ? "פעיל עכשיו" : "לא פעיל") + '"></span><strong>' + esc(r.name || r.user) + "</strong>" +
+              (unit ? '<span class="sub">' + esc(unit) + "</span>" : "") +
+              (!r.source || r.source === "user" ? '<span class="sub is-weak">לא נמצא שם מלא במחשב הזה</span>' : "") +
+              (r.place ? '<span class="sub">במסך: ' + esc(r.place) + "</span>" : "") + "</td>" +
+            '<td><span class="acc">' + esc(r.account) + "</span></td>" +
+            '<td><span class="acc">' + esc(r.computer) + "</span></td>" +
+            "<td>" + esc(on ? "עכשיו" : fmtWhen(r.last)) + "</td>" +
+            '<td class="num hide-sm">' + esc(r.visits || 0) + "</td>" +
+            '<td class="hide-md">' + esc(fmtWhen(r.first)) + "</td></tr>";
+          if (key === loginsOpenKey) {
+            var sessions = (r.sessions || []).slice().reverse();
+            row += '<tr class="logins-history"><td colspan="6"><ol>' + sessions.map(function (s) {
+              var mins = Math.round(minutesBetween(s.start, s.end));
+              return "<li>" + esc(fmtWhen(s.start)) + (mins >= 1 ? " · " + mins + " דק׳" : "") + (s.place ? " · " + esc(s.place) : "") + "</li>";
+            }).join("") + "</ol></td></tr>";
+          }
+          return row;
+        }).join("");
+      }
+
+      function loadLogins() {
+        $("logins-error").hidden = true;
+        $("logins-refresh").disabled = true;
+        return fetch("api/logins", { cache: "no-store", headers: { "X-Admin-Token": getToken() } }).then(function (res) {
+          if (res.ok) return res.json();
+          return res.text().then(function (code) { throw new Error(code); });
+        }).then(function (data) {
+          loginsData = data || { logins: [] };
+          renderLogins();
+        }).catch(function (err) {
+          if (err.message === "admin-required") { setToken(""); setAdmin(false); toast("יצאתם ממצב מנהל. היכנסו שוב."); return; }
+          $("logins-error").textContent = "לא הצלחנו לקרוא את רשימת המשתמשים. נסו שוב.";
+          $("logins-error").hidden = false;
+        }).then(function () { $("logins-refresh").disabled = false; });
+      }
+
+      // "בדיקת זיהוי": how the server on THIS computer worked out who is signed in.
+      var DIR_STATE = {
+        "asking": "שואל את הרשת עכשיו…",
+        "retry": "הרשת לא ענתה. ינסה שוב",
+        "failed": "הרשת לא ענתה גם אחרי כמה ניסיונות",
+        "local-account": "חשבון מקומי (לא בדומיין), אין את מי לשאול",
+        "waiting": "עוד לא נשאלה"
+      };
+      function loadNameCheck() {
+        var body = $("name-check-body");
+        body.textContent = "טוען…";
+        fetch("api/whoami/check", { cache: "no-store", headers: adminHeaders() }).then(function (res) {
+          if (res.status === 404) throw new Error("old-server");
+          if (!res.ok) throw new Error("failed");
+          return res.json();
+        }).then(function (c) {
+          var me = c.me || {}, p = c.process || {}, d = c.directory || {};
+          function row(label, html) { return '<div class="row"><b>' + esc(label) + "</b><span>" + html + "</span></div>"; }
+          var dirText = /^ok:/.test(d.state) ? '<span class="ok">ענתה ✓</span> (' + esc(d.state.slice(3)) + ")"
+            : esc(DIR_STATE[d.state] || d.state) + (d.next ? " ב-" + esc(fmtWhen(d.next)) : "");
+          var signin = (c.signin || []).map(function (s) {
+            return "<li>" + (s.mine ? '<span class="ok">✓ זה המשתמש הזה</span> · ' : "") + "<code>" + esc(s.sam || s.user || "?") + "</code> · " + esc(s.name || "(בלי שם)") + "</li>";
+          }).join("");
+          var verdict = me.source === "ad" ? '<span class="ok">השם נלקח מהרשת (Active Directory). הזיהוי תקין.</span>'
+            : me.source === "signin" ? '<span class="ok">השם נלקח ממסך הכניסה של Windows. הזיהוי תקין.</span>'
+            : me.source === "local" ? "השם נלקח מהחשבון המקומי של המחשב."
+            : '<span class="bad">לא נמצא שם מלא, מוצג רק שם המשתמש.</span> בדקו למטה אם הרשת ענתה ואם יש שם במסך הכניסה.';
+          $("name-check-body").innerHTML =
+            '<div class="verdict">' + verdict + "</div>" +
+            row("השם שמוצג", "<strong>" + esc(me.full || me.name) + "</strong>") +
+            row("חשבון Windows", "<code>" + esc(me.account) + "</code>" + (p.envUser && p.envUser.toLowerCase() !== String(me.account).toLowerCase() ? " · משתני סביבה: <code>" + esc(p.envUser) + "</code>" : "")) +
+            row("מחשב", "<code>" + esc(me.computer) + "</code>") +
+            row("גרסת השרת", p.upToDate ? '<span class="ok">מעודכנת</span> · פועל מ-' + esc(fmtWhen(p.started)) : '<span class="bad">ישנה</span>. סגרו את הדפדפן ופתחו שוב מהקיצור «מטריקס».') +
+            row("שאלה לרשת", dirText + (d.tries ? " · ניסיונות: " + esc(d.tries) : "")) +
+            ((d.errors || []).length && !/^ok:/.test(d.state) ? row("תשובות הרשת", "<ul>" + d.errors.map(function (e) { return "<li><code>" + esc(e) + "</code></li>"; }).join("") + "</ul>") : "") +
+            row("מסך הכניסה", signin ? "<ul>" + signin + "</ul>" : "לא נמצאו רשומות") +
+            (c.last ? row("כניסה אחרונה למחשב", "<code>" + esc(c.last.sam || "") + "</code> · " + esc(c.last.name || "(בלי שם)")) : "");
+        }).catch(function (err) {
+          $("name-check-body").innerHTML = err.message === "old-server"
+            ? '<span class="bad">במחשב הזה רץ שרת ישן של המטריקס.</span> סגרו את הדפדפן ופתחו שוב מהקיצור «מטריקס»: השרת יוחלף לבד.'
+            : "הבדיקה נכשלה. נסו שוב.";
+        });
+      }
+      $("name-check").addEventListener("toggle", function () { if ($("name-check").open) loadNameCheck(); });
+
+      $("admin-logins").addEventListener("click", function () {
+        $("logins-search").value = "";
+        $("name-check").open = false;
+        loginsOpenKey = "";
+        loginsDialog.showModal();
+        loadLogins();
+      });
+      $("logins-refresh").addEventListener("click", loadLogins);
+      $("logins-close").addEventListener("click", function () { loginsDialog.close(); });
+      $("logins-search").addEventListener("input", renderLogins);
+      $("logins-rows").addEventListener("click", function (e) {
+        var tr = e.target.closest("tr.is-row");
+        if (!tr) return;
+        var key = tr.getAttribute("data-key");
+        loginsOpenKey = loginsOpenKey === key ? "" : key;
+        renderLogins();
+      });
+
+      // ---- Permissions: who sees which system (admin only) ------------------
+      // One screen: the systems on one side, the chosen system's settings on the
+      // other. Saved by the server in Data\permissions.json at every change. An
+      // entry is a Windows account (picked from people who already opened the
+      // Matrix), or a Windows user name / full name typed for someone who has not
+      // opened it yet: they get access from their very first visit.
+      var permDialog = $("perm-dialog");
+      var permSel = null;        // the chosen card
+      var permMode = "all";      // what the screen shows for it
+      var permUsers = [];
+      var permTab = "known";
+      var knownPeople = [];      // one entry per account, from the user list
+      var permQueue = Promise.resolve();
+
+      function personKey(text) { return String(text || "").replace(/\s+/g, " ").trim().replace(/^"+|"+$/g, "").trim().toLowerCase(); }
+      // Same rule as Test-PersonMatches in hebet-server.ps1.
+      function entryMatches(entry, who) {
+        var e = personKey(entry);
+        if (!e) return false;
+        if (e.indexOf("\\") >= 0) return e === personKey(who.account);
+        return [who.user, who.name, who.full].some(function (v) { return v && e === personKey(v); });
+      }
+
+      function allCards() { return builtins.concat(added); }
+      function ruleOf(card) { return perms[card.serverId] || { mode: "all", users: [] }; }
+      function chipFor(card) {
+        var r = ruleOf(card);
+        return r.mode === "only"
+          ? '<span class="perm-chip is-only">' + LOCK_ICON_SM + " מוגבלת · " + (r.users || []).length + "</span>"
+          : '<span class="perm-chip is-all">פתוחה לכולם</span>';
+      }
+      // How an entry typed for someone who has not opened the Matrix yet is read.
+      function entryKind(entry) {
+        if (entry.indexOf("\\") >= 0) return "חשבון Windows";
+        if (/^[A-Za-z0-9._@-]+$/.test(entry)) return "שם משתמש Windows";
+        return "שם מלא";
+      }
+
+      function renderPermSystems() {
+        $("perm-systems").innerHTML = allCards().map(function (card) {
+          var key = card.kind + ":" + card.id;
+          return '<button class="perm-sys" type="button" data-sys="' + esc(key) + '" aria-current="' + (permSel && permSel.serverId === card.serverId ? "true" : "false") + '">' +
+            '<span class="perm-sys-title">' + esc(card.title) + "</span>" + chipFor(card) + "</button>";
+        }).join("");
+      }
+
+      function renderPermPanel() {
+        if (!permSel) return;
+        $("perm-sys-name").textContent = permSel.title;
+        $("perm-mode-all").setAttribute("aria-checked", String(permMode === "all"));
+        $("perm-mode-only").setAttribute("aria-checked", String(permMode === "only"));
+        var saved = ruleOf(permSel).mode;
+        $("perm-mode-note").textContent = permMode === "all"
+          ? "כל מי שפותח את המטריקס רואה את המערכת ויכול להיכנס אליה."
+          : (permUsers.length || saved === "only")
+            ? "רק המשתמשים ברשימה רואים את המערכת. לכל השאר היא מוסתרת, וגם קישור ישיר אליה חסום."
+            : "הוסיפו את המשתמשים שיקבלו הרשאה. עד שתוסיפו את הראשון, המערכת עדיין פתוחה לכולם.";
+        $("perm-only-box").hidden = permMode !== "only";
+        $("perm-add-box").hidden = permMode !== "only";
+        $("perm-count").textContent = "(" + permUsers.length + ")";
+
+        var host = $("perm-list");
+        if (!permUsers.length) {
+          host.innerHTML = '<li class="perm-empty">עוד אין משתמשים ברשימה.</li>';
+        } else {
+          host.innerHTML = permUsers.map(function (entry, i) {
+            var hits = knownPeople.filter(function (p) { return entryMatches(entry, p); });
+            var who, chip;
+            if (hits.length) {
+              var p = hits[0];
+              who = "<strong>" + esc(p.full || p.name || entry) + "</strong><small><bdi dir=\"ltr\">" + esc(p.account) + "</bdi>" +
+                (entry.indexOf("\\") < 0 ? " · נוסף לפי " + esc(entryKind(entry)) + ": <bdi>" + esc(entry) + "</bdi>" : "") + "</small>";
+              chip = '<span class="perm-chip is-known">נכנס בעבר</span>';
+            } else {
+              who = "<strong><bdi>" + esc(entry) + "</bdi></strong><small>" + esc(entryKind(entry)) + " · יזוהה לבד בכניסה הראשונה שלו</small>";
+              chip = '<span class="perm-chip is-wait">ממתין לכניסה ראשונה</span>';
+            }
+            return '<li><span class="perm-who">' + who + "</span>" + chip +
+              '<button class="perm-del" type="button" data-i="' + i + '" aria-label="' + esc("הסרת " + entry + " מהרשימה") + '" title="הסרת ההרשאה">×</button></li>';
+          }).join("");
+        }
+
+        $("perm-tab-known").setAttribute("aria-selected", String(permTab === "known"));
+        $("perm-tab-new").setAttribute("aria-selected", String(permTab === "new"));
+        $("perm-pane-known").hidden = permTab !== "known";
+        $("perm-pane-new").hidden = permTab !== "new";
+        renderKnown();
+        var kind = document.querySelector('input[name="perm-kind"]:checked').value;
+        $("perm-new-input").placeholder = kind === "user" ? "למשל s1234567 או DOMAIN\\s1234567" : "למשל ישראל ישראלי";
+        $("perm-new-input").dir = kind === "user" ? "ltr" : "rtl";
+        $("perm-new-hint").textContent = kind === "user"
+          ? "השם שאיתו נכנסים ל-Windows (לא השם המלא). אפשר לכתוב אותו עם הדומיין לפניו. זו הדרך המדויקת ביותר."
+          : "השם בדיוק כמו במסך הכניסה של Windows, בלי היחידה שאחרי המקף. שימו לב: אם יש שני אנשים באותו שם, שניהם יקבלו הרשאה.";
+      }
+
+      function renderKnown() {
+        var q = $("perm-known-search").value.trim().toLowerCase();
+        var list = knownPeople.filter(function (p) {
+          if (permUsers.some(function (u) { return entryMatches(u, p); })) return false;
+          return !q || [p.full, p.name, p.account, p.computer].join(" ").toLowerCase().indexOf(q) >= 0;
+        });
+        $("perm-known").innerHTML = list.length ? list.map(function (p) {
+          return '<li><span class="perm-who"><strong>' + esc(p.full || p.name || p.user) + "</strong><small><bdi dir=\"ltr\">" + esc(p.account) + "</bdi> · " + esc(p.computer) + "</small></span>" +
+            '<button class="btn btn-secondary" type="button" data-add="' + esc(p.account) + '">הוספה</button></li>';
+        }).join("") : '<li class="perm-known-empty">' + (knownPeople.length ? (q ? "אין תוצאות. אם הוא עוד לא נכנס, הוסיפו אותו בלשונית «משתמש שעוד לא נכנס»." : "כל מי שנכנס כבר ברשימה.") : "עוד אף אחד לא נכנס. הוסיפו בלשונית «משתמש שעוד לא נכנס».") + "</li>";
+      }
+
+      function selectPerm(card) {
+        permSel = card;
+        var r = ruleOf(card);
+        permMode = r.mode === "only" ? "only" : "all";
+        permUsers = (r.users || []).slice();
+        $("perm-error").hidden = true;
+        $("perm-saved").textContent = "";
+        $("perm-saved").className = "perm-saved";
+        $("perm-known-search").value = "";
+        $("perm-new-input").value = "";
+        renderPermSystems();
+        renderPermPanel();
+      }
+
+      // Saves the chosen system's rule. Saves run one after another, in order.
+      function savePerm() {
+        var card = permSel, mode = permMode, users = permUsers.slice();
+        var status = $("perm-saved");
+        status.textContent = "שומר…";
+        status.className = "perm-saved";
+        permQueue = permQueue.then(function () {
+          var headers = adminHeaders();
+          headers["Content-Type"] = "application/json";
+          return fetch("api/permissions/" + encodeURIComponent(card.serverId), {
+            method: "PUT", headers: headers, body: JSON.stringify({ mode: mode, users: users })
+          }).then(function (res) {
+            if (res.ok) return res.json();
+            return res.text().then(function (code) { throw new Error(code); });
+          }).then(function (data) {
+            perms = data && data.systems ? data.systems : {};
+            if (permSel && permSel.serverId === card.serverId) { status.textContent = "נשמר ✓"; status.className = "perm-saved is-ok"; }
+            renderPermSystems();
+            render();
+          }).catch(function (err) {
+            if (err.message === "admin-required") { setToken(""); setAdmin(false); toast("יצאתם ממצב מנהל. היכנסו שוב."); return; }
+            status.textContent = "השמירה נכשלה";
+            status.className = "perm-saved is-bad";
+            $("perm-error").textContent = err.message === "forbidden" ? ERRORS.forbidden : "השמירה נכשלה. בדקו שתיקיית המטריקס זמינה ונסו שוב.";
+            $("perm-error").hidden = false;
+          });
+        });
+      }
+
+      function addPermEntry(text) {
+        text = String(text || "").replace(/\s+/g, " ").trim().replace(/^"+|"+$/g, "").trim();
+        if (!text) return false;
+        if (text.length > 150) { $("perm-error").textContent = "השם ארוך מדי."; $("perm-error").hidden = false; return false; }
+        if (permUsers.some(function (u) { return personKey(u) === personKey(text); })) { toast("«" + text + "» כבר ברשימה."); return false; }
+        $("perm-error").hidden = true;
+        permUsers.push(text);
+        renderPermPanel();
+        savePerm();
+        return true;
+      }
+
+      function loadKnownPeople() {
+        return fetch("api/logins", { cache: "no-store", headers: adminHeaders() }).then(function (res) {
+          return res.ok ? res.json() : null;
+        }).then(function (data) {
+          var seen = {};
+          knownPeople = (data && Array.isArray(data.logins) ? data.logins : []).filter(function (p) {
+            var k = String(p.account || "").toLowerCase();
+            if (!k || seen[k]) return false;
+            seen[k] = 1;
+            return true;
+          });
+        }).catch(function () { knownPeople = []; });
+      }
+
+      // card: the system to show first (from a card's lock button), or nothing.
+      function openPerm(card) {
+        permTab = "known";
+        selectPerm(card || allCards()[0]);
+        permDialog.showModal();
+        Promise.all([loadPerms(), loadKnownPeople()]).then(function () {
+          if (permSel) selectPerm(permSel);
+        });
+      }
+
+      $("admin-perms").addEventListener("click", function () { openPerm(null); });
+      $("perm-close").addEventListener("click", function () { permDialog.close(); });
+      $("perm-systems").addEventListener("click", function (e) {
+        var btn = e.target.closest("button[data-sys]");
+        if (!btn) return;
+        var card = findCard(btn.getAttribute("data-sys"));
+        if (card) selectPerm(card);
+      });
+      $("perm-mode-all").addEventListener("click", function () {
+        if (permMode === "all") return;
+        permMode = "all";
+        renderPermPanel();
+        // The list is kept, so switching back restores it.
+        if (ruleOf(permSel).mode === "only") savePerm();
+      });
+      $("perm-mode-only").addEventListener("click", function () {
+        if (permMode === "only") return;
+        permMode = "only";
+        renderPermPanel();
+        // With nobody on the list yet, nothing changes until the first person is added.
+        if (permUsers.length) savePerm();
+      });
+      $("perm-tab-known").addEventListener("click", function () { permTab = "known"; renderPermPanel(); $("perm-known-search").focus(); });
+      $("perm-tab-new").addEventListener("click", function () { permTab = "new"; renderPermPanel(); $("perm-new-input").focus(); });
+      $("perm-known-search").addEventListener("input", renderKnown);
+      $("perm-known").addEventListener("click", function (e) {
+        var btn = e.target.closest("button[data-add]");
+        if (btn) addPermEntry(btn.getAttribute("data-add"));
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('input[name="perm-kind"]'), function (r) {
+        r.addEventListener("change", function () { renderPermPanel(); $("perm-new-input").focus(); });
+      });
+      $("perm-pane-new").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var input = $("perm-new-input");
+        var text = input.value.trim();
+        if (!text) { input.focus(); return; }
+        var kind = document.querySelector('input[name="perm-kind"]:checked').value;
+        if (kind === "user" && /\s/.test(text)) {
+          $("perm-error").textContent = "בשם משתמש Windows אין רווחים. אם זה שם מלא, בחרו «לפי שם מלא».";
+          $("perm-error").hidden = false;
+          return;
+        }
+        if (addPermEntry(text)) input.value = "";
+        input.focus();
+      });
+      $("perm-list").addEventListener("click", function (e) {
+        var btn = e.target.closest("button[data-i]");
+        if (!btn) return;
+        var i = Number(btn.getAttribute("data-i"));
+        if (permUsers.length === 1 && !window.confirm("זה המשתמש האחרון ברשימה. בלי אף משתמש, רק מנהל יראה את «" + permSel.title + "». להסיר?")) return;
+        permUsers.splice(i, 1);
+        renderPermPanel();
+        savePerm();
+      });
+
       function submitLabel() { return editing ? "שמירה" : "הוספה"; }
 
       // card: the card to edit, or nothing to add a new system.
@@ -1829,17 +2767,15 @@
         submitBtn.textContent = submitLabel();
         $("add-title").textContent = editing ? "עריכת מערכת" : "הוספת מערכת";
         $("add-lead").textContent = editing
-          ? "השינויים נשמרים בתיקיית המטריקס. הנתונים שכבר נשמרו במערכת נשארים גם כשמחליפים את הקובץ שלה."
+          ? "אפשר לשנות את השם, התיאור והתמונה. עדכון התוכן של המערכת, בלי לגעת בנתונים ששמורים בה, נעשה מכפתור עדכון הגרסה שעל הכרטיס."
           : "המערכת והנתונים שלה נשמרים בתיקיית המטריקס, והיא תופיע כאן לכל מי שפותח אותו.";
         $("f-name").value = editing ? editing.title : "";
         $("f-sub").value = editing ? editing.subtitle : "";
-        // A built-in system's files are part of the project and are not replaced from here.
-        $("file-field").hidden = !!(editing && editing.kind === "builtin");
-        $("file-label").textContent = editing ? "החלפת קובץ המערכת" : "קובץ המערכת";
-        $("file-req").hidden = !!editing;
-        $("file-hint").textContent = editing
-          ? "לא חובה. ZIP או HTML חדש מחליף את המערכת; הגרסה הקודמת נשמרת בגיבויים."
-          : "ZIP שבתוכו index.html, או קובץ HTML אחד.";
+        // Replacing the pages is a version update, not an edit of the card.
+        $("file-field").hidden = !!editing;
+        $("file-label").textContent = "קובץ המערכת";
+        $("file-req").hidden = false;
+        $("file-hint").textContent = "ZIP שבתוכו index.html, או קובץ HTML אחד.";
         $("icon-hint").textContent = editing
           ? "לא חובה. בחירת תמונה מחליפה את התמונה הנוכחית."
           : "לא חובה. בלי תמונה ייעשה שימוש ב-icon או logo מתוך ה-ZIP, או באות הראשונה של השם.";
@@ -1864,6 +2800,14 @@
         var target = event.target.closest ? event.target.closest("button") : null;
         if (!target) return;
         if (target.id === "add-open") { openDialog(null); return; }
+        var updateId = target.getAttribute("data-update");
+        if (updateId) {
+          var current = added.filter(function (s) { return s.id === updateId; })[0];
+          if (current) openUpdate(current);
+          return;
+        }
+        var permKey = target.getAttribute("data-perm");
+        if (permKey) { var pc = findCard(permKey); if (pc) openPerm(pc); return; }
         var editKey = target.getAttribute("data-edit");
         if (editKey) { var card = findCard(editKey); if (card) openDialog(card); return; }
         var id = target.getAttribute("data-remove");
@@ -1887,7 +2831,7 @@
         var file = document.getElementById("f-file").files[0];
         var icon = document.getElementById("f-icon").files[0];
         var iconReset = $("f-icon-reset").checked;
-        if (editing && editing.kind === "builtin") file = null;
+        if (editing) file = null;
         if (!name) { showError("צריך לתת שם למערכת."); document.getElementById("f-name").focus(); return; }
         if (!file && !editing) { showError("צריך לבחור קובץ ZIP או HTML."); return; }
         if (file && !/\.(zip|html?)$/i.test(file.name)) { showError(errorText("bad-type")); return; }
@@ -1947,6 +2891,91 @@
           showError(errorText(err.message));
           submitBtn.disabled = false;
           submitBtn.textContent = "הוספה";
+        });
+      });
+
+      // ---- Version update of one system (pages change, saved data stays) ----
+      function updateError(text) {
+        var box = $("update-error");
+        box.textContent = text || "";
+        box.hidden = !text;
+      }
+
+      function formatSize(n) {
+        n = Number(n) || 0;
+        if (n < 1024) return n + " בתים";
+        if (n < 1048576) return Math.max(1, Math.round(n / 1024)) + " KB";
+        return (n / 1048576).toFixed(1) + " MB";
+      }
+
+      function formatWhen(iso) {
+        var d = new Date(iso);
+        if (isNaN(d.getTime())) return "";
+        return "\u200e" + d.toLocaleDateString("he-IL") + " " + d.toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" }) + "\u200e";
+      }
+
+      function fillUpdateInfo(card, info) {
+        info = info || {};
+        var ver = info.version ? ("גרסה נוכחית: " + info.version) : "עדיין לא צוינה גרסה";
+        var when = info.updated ? formatWhen(info.updated) : (card && card.updated ? formatWhen(card.updated) : "");
+        var addedAt = !when && info.added ? formatWhen(info.added) : "";
+        $("update-current").textContent = ver + (when ? " · עודכנה ב-" + when : (addedAt ? " · נוספה ב-" + addedAt : ""));
+        $("update-keep-title").textContent = "הנתונים נשמרים";
+        $("update-keep-text").textContent = info.hasData
+          ? "יש נתונים שמורים במערכת" + (info.dataBytes ? " (" + formatSize(info.dataBytes) + ")" : "") + ". העדכון מחליף רק את דפי המערכת. הרשימות, הפרויקטים והפרטים שהוזנו נשארים. הגרסה הקודמת נשמרת בגיבויים."
+          : "עדיין אין נתונים שמורים במערכת. העדכון מחליף רק את הדפים, וכל מה שיוזן בה אחר כך נשמר כרגיל.";
+      }
+
+      function openUpdate(card) {
+        updating = card;
+        $("update-form").reset();
+        updateError("");
+        $("update-submit").disabled = false;
+        $("update-submit").textContent = "עדכון הגרסה";
+        $("update-title").textContent = "עדכון גרסה — " + card.title;
+        $("update-current").textContent = "טוען…";
+        $("update-keep-text").textContent = "";
+        updateDialog.showModal();
+        send("GET", "api/systems/" + encodeURIComponent(card.id) + "/version", null, {}).then(function (info) {
+          if (updating !== card) return;
+          fillUpdateInfo(card, info);
+        }).catch(function () {
+          if (updating !== card) return;
+          fillUpdateInfo(card, { version: card.version, updated: card.updated, hasData: true, dataBytes: 0 });
+        });
+      }
+
+      $("update-cancel").addEventListener("click", function () { updateDialog.close(); });
+      updateDialog.addEventListener("close", function () { updating = null; });
+
+      $("update-form").addEventListener("submit", function (event) {
+        event.preventDefault();
+        var card = updating;
+        if (!card) return;
+        var file = $("u-file").files[0];
+        var version = $("u-version").value.trim();
+        if (!file) { updateError("צריך לבחור את קובץ הגרסה החדשה."); return; }
+        if (!/\.(zip|html?)$/i.test(file.name)) { updateError(errorText("bad-type")); return; }
+        if (version.length > 40) { updateError("מספר הגרסה ארוך מדי."); return; }
+        updateError("");
+        $("update-submit").disabled = true;
+        $("update-submit").textContent = "מעדכן…";
+        var headers = {
+          "X-File-Name": encodeURIComponent(file.name),
+          "Content-Type": "application/octet-stream"
+        };
+        if (version) headers["X-System-Version"] = encodeURIComponent(version);
+        send("POST", "api/systems/" + encodeURIComponent(card.id) + "/version", file, headers).then(function (meta) {
+          updateDialog.close();
+          load();
+          var msg = "«" + (meta && meta.title ? meta.title : card.title) + "» עודכנה";
+          if (meta && meta.version) msg += " לגרסה " + meta.version;
+          msg += ". הנתונים שנשמרו בה נשארו.";
+          toast(msg, 5200);
+        }).catch(function (err) {
+          updateError(errorText(err.message));
+          $("update-submit").disabled = false;
+          $("update-submit").textContent = "עדכון הגרסה";
         });
       });
 

@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "hebet-static",
+      "runtimeExecutable": "powershell.exe",
+      "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "C:\\Users\\mitkan\\AppData\\Local\\Temp\\claude\\333bbe6126639375\\1843c8be-428d-453a-9784-df890402276f\\scratchpad\\serve.ps1", "-Root", "C:\\Users\\mitkan\\Desktop\\Hebet Project\\hebet-project\\Data"],
+      "port": 8765
+    }
+  ]
+}

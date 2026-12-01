@@ -5,3 +5,5 @@ backups/
 hebet-server.log
 *.tmp
 system-data/
+logins/
+permissions.json
