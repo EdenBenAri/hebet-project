@@ -878,6 +878,129 @@
 
     .arm-gap-ratio b { color: var(--ink); }
 
+    .prof-miss {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+      padding: 10px 12px;
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .prof-miss-total {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      flex: 0 0 auto;
+      min-width: 0;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #eef1f5;
+    }
+
+    .home-stats-panel .prof-miss {
+      flex-direction: row;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .home-stats-panel .prof-miss-total {
+      min-width: 112px;
+      padding-bottom: 0;
+      padding-inline-end: 12px;
+      border-bottom: 0;
+      border-inline-end: 1px solid #eef1f5;
+    }
+
+    .home-stats-panel .prof-miss-list {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-start;
+    }
+
+    .prof-miss-kicker {
+      color: var(--secondary);
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+
+    .prof-miss-total strong {
+      margin-top: 2px;
+      font-size: 1.85rem;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .prof-miss-total.is-short strong { color: #9a5b12; }
+    .prof-miss-total.is-full strong { color: #087443; }
+
+    .prof-miss-sub {
+      margin-top: 4px;
+      color: #98a2b3;
+      font-size: 0.72rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .prof-miss-sub b { color: var(--ink); }
+
+    .prof-miss-list {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 8px;
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .prof-miss-list li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 0 1 auto;
+      min-width: 0;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: #f8fafc;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .prof-miss-list i {
+      flex: 0 0 auto;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .prof-miss-name {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .prof-miss-status { white-space: nowrap; }
+    .prof-miss-status.is-short { color: #9a5b12; }
+    .prof-miss-status.is-full { color: #087443; }
+    .prof-miss-status.is-over { color: #6941c6; }
+    .prof-miss-status.is-empty { color: #98a2b3; }
+
+    .prof-miss-ratio {
+      color: #98a2b3;
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .prof-miss-ratio b { color: var(--ink); }
+
     .pie-mode {
       position: relative;
       display: grid;
@@ -916,11 +1039,11 @@
 
     .pie-mode button[aria-pressed="true"] { color: var(--ink); }
 
-    .pie-role { grid-template-columns: repeat(4, 1fr); }
+    .pie-role { grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); }
     .pie-role .pie-mode-thumb {
       width: auto;
-      inset-inline-start: calc(3px + (100% - 6px) / 4 * var(--i, 0));
-      inset-inline-end: calc(3px + (100% - 6px) / 4 * (3 - var(--i, 0)));
+      inset-inline-start: calc(3px + (100% - 6px) / var(--n, 5) * var(--i, 0));
+      inset-inline-end: calc(3px + (100% - 6px) / var(--n, 5) * (var(--n, 5) - 1 - var(--i, 0)));
       transition:
         inset-inline-start 520ms cubic-bezier(0.22, 1, 0.36, 1),
         inset-inline-end 520ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -940,8 +1063,12 @@
     }
 
     .pie-role button {
+      min-width: 0;
       font-size: 0.72rem;
-      padding-inline: 2px;
+      padding-inline: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
       transition: color 260ms ease;
     }
 
@@ -2058,6 +2185,53 @@
       font-weight: 800;
     }
 
+    .quota-pill.tone-edit,
+    :is(.unit-grid, .unit-picker) .unit-quota-part.tone-edit,
+    .unit-chip.tone-edit { background: #e7f3ff; color: #0064e0; }
+    .quota-pill.tone-photo,
+    :is(.unit-grid, .unit-picker) .unit-quota-part.tone-photo,
+    .unit-chip.tone-photo { background: #ffe4e6; color: #be123c; }
+    .quota-pill.tone-design,
+    :is(.unit-grid, .unit-picker) .unit-quota-part.tone-design,
+    .unit-chip.tone-design { background: #f3e8ff; color: #6d28d9; }
+    .quota-pill.tone-none,
+    :is(.unit-grid, .unit-picker) .unit-quota-part.tone-none,
+    .unit-chip.tone-none { background: #f2f4f7; color: #475467; }
+
+    .quota-pill {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 3px;
+      margin: 0 4px 4px 0;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--chip);
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .quota-pill b,
+    .prof-dot { font-variant-numeric: tabular-nums; }
+
+    .prof-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      margin-inline-end: 5px;
+      border-radius: 50%;
+      background: #98a2b3;
+      vertical-align: 1px;
+    }
+
+    .prof-dot.tone-edit { background: #0064e0; }
+    .prof-dot.tone-photo { background: #e11d2e; }
+    .prof-dot.tone-design { background: #7c3aed; }
+    .prof-dot.tone-none { background: #667085; }
+
+    .quota-fields .field-label { display: inline-flex; align-items: center; }
+    .prio-grid thead th .prof-dot { margin-inline-end: 4px; }
+    .quota-pills { display: flex; flex-wrap: wrap; align-items: center; }
+
     :is(.unit-grid, .unit-picker) .unit-quota-part b {
       font-variant-numeric: tabular-nums;
     }
@@ -2685,9 +2859,138 @@
       display: flex;
       flex-wrap: nowrap;
       align-items: center;
+      gap: 14px;
       overflow-x: auto;
       padding: 10px 0 12px;
       scrollbar-width: thin;
+    }
+
+    .home-tabs-parents {
+      position: relative;
+      display: inline-flex;
+      flex: none;
+      align-items: center;
+      gap: 4px;
+      padding: 5px;
+      border-radius: 16px;
+      background: #f7f8fa;
+      border: 1px solid #e6e9ee;
+    }
+
+    .home-group {
+      position: relative;
+      z-index: 1;
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      height: 40px;
+      padding: 0 16px;
+      border: none;
+      border-radius: 12px;
+      background: transparent;
+      color: #667085;
+      font: inherit;
+      font-size: 0.92rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: color 260ms ease, background 260ms ease, box-shadow 260ms ease;
+    }
+
+    .home-group:hover { color: var(--ink); }
+
+    .home-group.is-on,
+    .home-group.is-on:hover {
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .home-group[data-home-group="video"] { color: #a34141; }
+    .home-group[data-home-group="video"]:hover { color: #7d2828; }
+
+    .home-group[data-home-group="video"].is-on,
+    .home-group[data-home-group="video"].is-on:hover {
+      color: #7d2828;
+    }
+
+    .home-group[data-home-group="lomda"] { color: #1a7a4c; }
+    .home-group[data-home-group="lomda"]:hover { color: #0a5a39; }
+
+    .home-group[data-home-group="lomda"].is-on,
+    .home-group[data-home-group="lomda"].is-on:hover {
+      color: #0a5a39;
+    }
+
+    .home-tabs-parent-thumb {
+      position: absolute;
+      z-index: 0;
+      top: 5px;
+      bottom: 5px;
+      inset-inline-start: var(--parent-start, 5px);
+      inset-inline-end: var(--parent-end, 5px);
+      border-radius: 12px;
+      background: #f8eeee;
+      box-shadow:
+        0 1px 2px rgba(140, 42, 42, 0.08),
+        0 4px 14px rgba(140, 42, 42, 0.1);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .home-tabs-parents.is-ready .home-tabs-parent-thumb {
+      opacity: 1;
+      transition:
+        inset-inline-start 520ms cubic-bezier(0.22, 1, 0.36, 1),
+        inset-inline-end 520ms cubic-bezier(0.22, 1, 0.36, 1),
+        background 420ms ease,
+        box-shadow 420ms ease,
+        opacity 180ms ease;
+    }
+
+    .home-tabs-parents.is-fwd .home-tabs-parent-thumb {
+      transition:
+        inset-inline-end 380ms cubic-bezier(0.3, 0.9, 0.3, 1),
+        inset-inline-start 560ms cubic-bezier(0.5, 0, 0.2, 1) 90ms,
+        background 420ms ease,
+        box-shadow 420ms ease;
+    }
+
+    .home-tabs-parents.is-back .home-tabs-parent-thumb {
+      transition:
+        inset-inline-start 380ms cubic-bezier(0.3, 0.9, 0.3, 1),
+        inset-inline-end 560ms cubic-bezier(0.5, 0, 0.2, 1) 90ms,
+        background 420ms ease,
+        box-shadow 420ms ease;
+    }
+
+    .home-tabs-parents.is-settling .home-tabs-parent-thumb { transition: none; }
+
+    .home-tabs.is-lomda .home-tabs-parent-thumb {
+      background: #eaf7f0;
+      box-shadow:
+        0 1px 2px rgba(15, 107, 69, 0.08),
+        0 4px 14px rgba(15, 107, 69, 0.1);
+    }
+
+    .home-group:focus-visible,
+    .home-group[data-home-group="video"]:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 2px #fff, 0 0 0 4px #c45c5c;
+    }
+
+    .home-group[data-home-group="lomda"]:focus-visible {
+      box-shadow: 0 0 0 2px #fff, 0 0 0 4px #2f9e6c;
+    }
+
+    .home-tabs-rule {
+      flex: none;
+      width: 1px;
+      height: 28px;
+      background: #d5dbe3;
+      border-radius: 1px;
     }
 
     .home-tabs-main {
@@ -2736,14 +3039,54 @@
         inset-inline-end 560ms cubic-bezier(0.5, 0, 0.2, 1) 90ms;
     }
 
-    .home-tabs-sep {
-      flex: none;
-      align-self: center;
-      width: 1px;
-      height: 16px;
-      margin-inline: 6px;
-      background: #c5ccd6;
-      border-radius: 1px;
+    .home-tabs-main.is-fresh {
+      animation: home-kids-in 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .home-tabs-main.is-fresh.is-from-fwd {
+      animation-name: home-kids-fwd;
+    }
+
+    .home-tabs-main.is-fresh.is-from-back {
+      animation-name: home-kids-back;
+    }
+
+    .home-tabs-main.is-fresh .home-tabs-thumb {
+      transition: none;
+    }
+
+    @keyframes home-kids-in {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    @keyframes home-kids-fwd {
+      from { opacity: 0; transform: translateX(-18px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    @keyframes home-kids-back {
+      from { opacity: 0; transform: translateX(18px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    .home-tab-count {
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: #e4e7ec;
+      color: #344054;
+      display: inline-grid;
+      place-items: center;
+      font-size: 0.72rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .home-tab.is-on .home-tab-count {
+      background: var(--blue-soft);
+      color: var(--blue-deep);
     }
 
     .home-tab {
@@ -2793,24 +3136,45 @@
       box-shadow: 0 0 0 2px #fff;
     }
 
-    .home-tab[data-home-tab="lomda"] {
-      color: #0f6b45;
+    .home-tabs.is-video .home-tab.is-on,
+    .home-tabs.is-video .home-tab.is-on:hover {
+      color: #7d2828;
     }
 
-    .home-tab[data-home-tab="lomda"]:hover,
-    .home-tab[data-home-tab="lomda"].is-on,
-    .home-tab[data-home-tab="lomda"].is-on:hover {
+    .home-tabs.is-video .home-tabs-thumb {
+      background: #f8eeee;
+      box-shadow:
+        0 1px 2px rgba(140, 42, 42, 0.08),
+        0 4px 14px rgba(140, 42, 42, 0.1);
+    }
+
+    .home-tabs.is-video .home-tab.is-on .home-tab-count {
+      background: #f8dede;
+      color: #7d2828;
+    }
+
+    .home-tabs.is-video .home-tab:focus-visible {
+      box-shadow: 0 0 0 2px #fff, 0 0 0 4px #c45c5c;
+    }
+
+    .home-tabs.is-lomda .home-tab.is-on,
+    .home-tabs.is-lomda .home-tab.is-on:hover {
       color: #0a5a39;
     }
 
-    .home-tabs-main:has(.home-tab[data-home-tab="lomda"].is-on) .home-tabs-thumb {
+    .home-tabs.is-lomda .home-tabs-thumb {
       background: #eaf7f0;
       box-shadow:
         0 1px 2px rgba(15, 107, 69, 0.08),
         0 4px 14px rgba(15, 107, 69, 0.1);
     }
 
-    .home-tab[data-home-tab="lomda"]:focus-visible {
+    .home-tabs.is-lomda .home-tab.is-on .home-tab-count {
+      background: #d7f0e4;
+      color: #0a5a39;
+    }
+
+    .home-tabs.is-lomda .home-tab:focus-visible {
       box-shadow: 0 0 0 2px #fff, 0 0 0 4px #2f9e6c;
     }
 
@@ -3280,8 +3644,13 @@
 
     @media (prefers-reduced-motion: reduce) {
       .home-tabs-thumb,
+      .home-tabs-parent-thumb,
       .home-tabs-main.is-fwd .home-tabs-thumb,
-      .home-tabs-main.is-back .home-tabs-thumb { transition: none; }
+      .home-tabs-main.is-back .home-tabs-thumb,
+      .home-tabs-parents.is-ready .home-tabs-parent-thumb,
+      .home-tabs-parents.is-fwd .home-tabs-parent-thumb,
+      .home-tabs-parents.is-back .home-tabs-parent-thumb,
+      .home-tabs-main.is-fresh { transition: none; animation: none; }
     }
 
     .home-stats-panel {
@@ -3536,6 +3905,64 @@
       align-content: start;
     }
 
+    .prio-fresh-row {
+      gap: 0;
+      padding: 0;
+      cursor: default;
+    }
+
+    .prio-fresh-row:hover { background: #f7f9fc; }
+    .prio-fresh-row:active { cursor: default; }
+
+    .prio-fresh-row .fresh-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 56px;
+      padding: 8px 12px;
+      border: 0;
+      background: transparent;
+      text-align: start;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    .prio-fresh-row .fresh-copy { flex: 1; }
+
+    .fresh-edit {
+      flex: none;
+      align-self: center;
+      width: 32px;
+      height: 32px;
+      margin-inline-end: 8px;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: #667085;
+      cursor: pointer;
+    }
+
+    .fresh-edit:hover,
+    .prio-fresh-row.is-editing .fresh-edit {
+      background: #e8f1ff;
+      color: #0064e0;
+    }
+
+    .prio-fresh-row.is-editing {
+      border-color: #b9d4fb;
+      box-shadow: 0 0 0 3px rgba(0, 100, 224, 0.12);
+    }
+
+    .prio-edit-title {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
     .prio-setup .fresh-row {
       min-height: 46px;
       box-shadow: none;
@@ -3565,6 +3992,90 @@
     .prio-plan-grid .btn {
       height: 44px;
       white-space: nowrap;
+    }
+
+    .prio-quota { margin-top: 12px; }
+
+    .prio-quota-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+      gap: 10px 12px;
+      align-items: end;
+      margin-top: 14px;
+    }
+
+    .prio-quota-grid label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+      color: #6d727a;
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+
+    .prio-quota-grid .btn {
+      height: 44px;
+      white-space: nowrap;
+    }
+
+    .prio-quota-status {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin: 12px 0 0;
+    }
+
+    .prio-quota-chip {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin: 0;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--chip);
+      color: var(--ink);
+    }
+
+    .prio-quota-chip-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.84rem;
+      font-weight: 800;
+    }
+
+    .prio-quota-count { font-variant-numeric: tabular-nums; }
+
+    .prio-quota-chip-mark {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .prio-quota-chip.is-full {
+      background: #e7f6ee;
+      color: #087443;
+    }
+
+    .prio-quota-chip.is-over {
+      background: #fef3e8;
+      color: #8c4a1a;
+    }
+
+    @media (max-width: 1100px) {
+      .prio-quota-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .prio-quota-grid .btn { grid-column: 1 / -1; justify-self: start; }
+      .prio-quota-status { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 800px) {
+      .prio-quota-grid,
+      .prio-quota-status { grid-template-columns: 1fr; }
     }
 
     /* טופס החיילים בהקמת מחזור: רוחב מלא, רשת של 10 עמודות.
@@ -3865,6 +4376,102 @@
       line-height: 1;
     }
 
+    .prio-seat {
+      direction: ltr;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      min-width: 36px;
+      height: 34px;
+      padding: 0 10px;
+      border: none;
+      border-radius: 10px;
+      background: #ffe14a;
+      color: #1a1d21;
+      font: inherit;
+      cursor: pointer;
+      box-shadow: inset 0 -1px 0 rgba(120, 90, 0, 0.14);
+    }
+
+    .prio-seat:hover {
+      background: #ffd91a;
+      box-shadow: 0 4px 12px rgba(176, 132, 0, 0.22), inset 0 -1px 0 rgba(120, 90, 0, 0.14);
+    }
+
+    .prio-seat:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 2px;
+    }
+
+    .prio-seat-num,
+    .prio-seat-input {
+      font-size: 1.12rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .prio-seat.is-custom {
+      padding-inline: 8px 6px;
+      background: linear-gradient(180deg, #fff6bf 0%, #ffe14a 100%);
+      box-shadow: inset 0 0 0 1px rgba(122, 86, 0, 0.18);
+    }
+
+    .prio-seat.is-custom:hover {
+      background: linear-gradient(180deg, #fff8cc 0%, #ffd91a 100%);
+    }
+
+    .prio-seat-of {
+      display: inline-flex;
+      align-items: center;
+      height: 18px;
+      margin-inline-start: 5px;
+      padding: 0 5px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.62);
+      color: rgba(26, 29, 33, 0.62);
+      font-size: 0.72rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .prio-seat-of::before { content: "/"; margin-inline-end: 1px; opacity: 0.7; }
+
+    .prio-seat.is-zero {
+      background: #fff;
+      color: #8a6d12;
+      box-shadow: inset 0 0 0 1.5px #e7c84d;
+    }
+
+    .prio-seat.is-zero:hover { background: #fffdf4; }
+
+    .prio-seat.is-zero .prio-seat-of {
+      background: #fff6d4;
+      color: rgba(138, 109, 18, 0.8);
+    }
+
+    .prio-seat.is-editing,
+    .prio-seat.is-editing:hover {
+      background: #fff8cc;
+      box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--blue);
+      cursor: text;
+    }
+
+    .prio-seat-input {
+      width: 2.4ch;
+      padding: 0;
+      border: none;
+      background: transparent;
+      color: inherit;
+      font-family: inherit;
+      font-size: 1.12rem;
+      font-weight: 900;
+      text-align: center;
+      outline: none;
+    }
+
     .prio-cell.is-short .prio-mark {
       min-width: 36px;
       height: 32px;
@@ -3909,6 +4516,7 @@
     }
 
     .prio-legend .is-short { color: #1a1d21; }
+    .prio-legend .is-ratio { color: #1a1d21; }
     .prio-legend .is-full { color: #1c1f24; }
     .prio-legend .is-none { color: #98a2b3; }
     .prio-legend .is-aside { color: #8b919a; }
@@ -3919,12 +4527,19 @@
     }
 
     .prio-grid tbody tr.is-aside .prio-name-inner,
-    .prio-grid tbody tr.is-aside .prio-mark {
+    .prio-grid tbody tr.is-aside .prio-cell.is-full .prio-mark,
+    .prio-grid tbody tr.is-aside .prio-cell.is-none .prio-mark {
       opacity: 0.48;
     }
 
+    .prio-grid tbody tr.is-aside .prio-cell.is-short .prio-mark,
+    .prio-grid tbody tr.is-aside .prio-seat {
+      opacity: 1;
+    }
+
     .prio-grid tbody tr.is-aside .prio-cell.is-short .prio-mark {
-      background: rgba(255, 225, 74, 0.45);
+      background: #ffe14a;
+      color: #1a1d21;
     }
 
     .prio-grid tbody tr.is-aside:hover .prio-name,
@@ -4012,7 +4627,8 @@
     .prio-grid tbody tr.is-dragging.is-aside td { background: #e7eaee; }
 
     .prio-grid tbody tr.is-dragging .prio-name-inner,
-    .prio-grid tbody tr.is-dragging .prio-mark { opacity: 1; }
+    .prio-grid tbody tr.is-dragging .prio-mark,
+    .prio-grid tbody tr.is-dragging .prio-seat { opacity: 1; }
 
     @media (max-width: 720px) {
       .prio-one { padding: 14px 12px 12px; }
@@ -4145,6 +4761,16 @@
       .home-stats-panel .pie-chart { margin: 2px auto 4px; }
       .home-stats-panel .pie-legend { grid-template-columns: 1fr; }
 
+      .home-stats-panel .prof-miss { flex-direction: column; }
+      .home-stats-panel .prof-miss-total {
+        min-width: 0;
+        padding-inline-end: 0;
+        padding-bottom: 8px;
+        border-inline-end: 0;
+        border-bottom: 1px solid #eef1f5;
+      }
+      .home-stats-panel .prof-miss-list { flex-direction: column; }
+
       .home-prio-panel.prio-dock {
         grid-template-columns: 1fr;
       }
@@ -4161,15 +4787,27 @@
 
     @media (max-width: 720px) {
       .home-tabs-bar { padding: 0 12px; }
-      .home-tabs { padding: 8px 0 10px; }
-      .home-tabs-main { gap: 4px; }
+      .home-tabs {
+        flex-wrap: wrap;
+        gap: 8px 10px;
+        overflow: visible;
+        padding: 8px 0 10px;
+      }
+      .home-tabs-parents { gap: 2px; }
+      .home-tabs-rule { display: none; }
+      .home-tabs-main {
+        flex: 1 1 100%;
+        max-width: 100%;
+        gap: 4px;
+        overflow-x: auto;
+      }
+      .home-group,
       .home-tab {
         min-height: 36px;
         height: 36px;
         padding: 0 14px;
         font-size: 0.84rem;
       }
-      .home-tabs-sep { margin-inline: 4px; }
     }
 
     .finder .label-row {
@@ -5576,6 +6214,8 @@
     .dir-row.tone-design .dir-prof i { background: #7c3aed; }
     .dir-row.tone-photo .dir-prof { background: #ffe4e6; color: #be123c; }
     .dir-row.tone-photo .dir-prof i { background: #e11d2e; }
+    .dir-row.tone-none .dir-prof { background: #f2f4f7; color: #475467; }
+    .dir-row.tone-none .dir-prof i { background: #667085; }
 
     .dir-study .dir-v {
       flex-direction: column;
@@ -6237,10 +6877,12 @@
     .tone-edit .cover { background-color: #0064e0; }
     .tone-design .cover { background-color: #7c3aed; }
     .tone-photo .cover { background-color: #e11d2e; }
+    .tone-none .cover { background-color: #667085; }
 
     .tone-edit .profession-value { color: #0064e0; }
     .tone-design .profession-value { color: #6d28d9; }
     .tone-photo .profession-value { color: #d0122a; }
+    .tone-none .profession-value { color: #475467; }
 
     .profession-value {
       font-size: 1.45rem;
@@ -6262,6 +6904,7 @@
     .group.tone-edit .group-label { color: #0064e0; }
     .group.tone-design .group-label { color: #6d28d9; }
     .group.tone-photo .group-label { color: #d0122a; }
+    .group.tone-none .group-label { color: #475467; }
 
     .identity-row {
       display: flex;
@@ -7851,7 +8494,7 @@
       box-shadow: 0 0 0 2px #b42318;
     }
 
-    .quota-parts .editor-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .quota-parts .editor-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
     .sidebar .quota-parts .editor-grid { grid-template-columns: 1fr; }
 
@@ -8247,9 +8890,114 @@
     @media (max-width: 860px) { .app-actions .btn-secondary.home-btn { padding-inline: 9px; } .home-btn-label { display: none; } }
     @media print { .home-btn { display: none !important; } }
     @media print { .tour-root { display: none !important; } }
+
+    body.boot-open { overflow: hidden; }
+    .boot-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 20px;
+      background-color: #07111f;
+      background-image:
+        radial-gradient(ellipse 560px 460px at 50% 42%, rgba(0, 100, 224, 0.34), transparent 68%),
+        linear-gradient(180deg, #10284a 0%, #07111f 52%, #04101c 100%);
+      transition: opacity 0.35s ease;
+    }
+    .boot-screen.is-done { opacity: 0; pointer-events: none; }
+    .boot-back {
+      position: absolute;
+      top: 16px;
+      inset-inline-start: 16px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 40px;
+      padding: 0 14px 0 12px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.95rem;
+      text-decoration: none;
+    }
+    .boot-back:hover { background: rgba(255, 255, 255, 0.16); }
+    .boot-back:focus-visible { outline: 3px solid #4da3ff; outline-offset: 2px; }
+    .boot-back svg { flex: none; }
+    .boot-card { display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .boot-loader {
+      display: block;
+      width: min(220px, 52vw);
+      height: auto;
+      border-radius: 28px;
+      background: #000;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+    .boot-title {
+      margin: 22px 0 0;
+      color: #fff;
+      font-size: clamp(1.6rem, 3vw, 2rem);
+      font-weight: 800;
+      line-height: 1.2;
+    }
+    .boot-status { margin: 8px 0 0; color: rgba(255, 255, 255, 0.78); font-size: 1rem; font-weight: 500; }
+    .boot-status:empty { display: none; }
+    .boot-status.is-denied { max-width: 22rem; color: #fff; font-size: 1.2rem; font-weight: 800; line-height: 1.45; }
+    .boot-version { margin: 16px 0 0; color: rgba(255, 255, 255, 0.62); font-size: 0.95rem; font-weight: 700; letter-spacing: 0.03em; }
+    .boot-bar {
+      width: 148px;
+      height: 3px;
+      margin-top: 22px;
+      overflow: hidden;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+    .boot-bar span {
+      display: block;
+      width: 42%;
+      height: 100%;
+      border-radius: inherit;
+      background: #4da3ff;
+      animation: boot-slide 1.15s ease-in-out infinite;
+    }
+    @keyframes boot-slide {
+      0% { transform: translateX(140%); }
+      100% { transform: translateX(-240%); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .boot-screen { transition: none; }
+      .boot-bar span { animation: none; width: 100%; }
+    }
+    @media print { .boot-screen { display: none !important; } }
   </style>
 </head>
-<body>
+<body class="boot-open">
+  <div class="boot-screen" id="boot-screen" role="status" aria-live="polite" aria-label="טוען את המערכת">
+    <a class="boot-back" href="portal.html"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path></svg>כל המערכות</a>
+    <div class="boot-card">
+      <img class="boot-loader" src="Heber_Loader.gif" alt="">
+      <p class="boot-title">תקן מצבה זרועי</p>
+      <p class="boot-status" id="boot-status"></p>
+      <div class="boot-bar" aria-hidden="true"><span></span></div>
+      <p class="boot-version" id="boot-version">גרסה 1.1</p>
+    </div>
+  </div>
+  <script>
+    window.__matrixBootAt = Date.now();
+    (function () {
+      var el = document.getElementById("boot-version");
+      if (!el) return;
+      fetch("version.json", { cache: "no-store" }).then(function (res) {
+        return res.ok ? res.json() : null;
+      }).then(function (info) {
+        var v = info && info.version ? String(info.version).replace(/^\s+|\s+$/g, "") : "";
+        if (v) el.textContent = "גרסה " + v;
+      }).catch(function () {});
+    })();
+  </script>
   <a class="skip" href="#search">דילוג לחיפוש</a>
   <p class="sr-only" id="live" aria-live="polite"></p>
   <header class="appbar">
@@ -8340,7 +9088,7 @@
   <script>
     /*
       מוסיפים חייל אחד = אובייקט אחד במערך.
-      profession   מקצוע          (עריכה, צילום, גרפיקה)
+      profession   מקצוע          (עריכה, צילום, גרפיקה, כללי)
       unit         יחידה          (מזהה מתוך UNITS)
       name         שם
       personalId   מ״א
@@ -8402,12 +9150,37 @@
       note: '<path d="M21 15a2 2 0 0 1-2 2H8l-4 3V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z"></path>'
     };
 
-    var PROFESSIONS = ["עריכה", "צילום", "גרפיקה"];
+    var GENERAL_PROFESSION = "כללי";
+    var PROFESSIONS = ["עריכה", "צילום", "גרפיקה", GENERAL_PROFESSION];
     var QUOTA_PARTS = [
       { profession: "עריכה", field: "quotaEdit" },
       { profession: "צילום", field: "quotaPhoto" },
-      { profession: "גרפיקה", field: "quotaDesign" }
+      { profession: "גרפיקה", field: "quotaDesign" },
+      { profession: GENERAL_PROFESSION, field: "quotaNone" }
     ];
+    // מכסת הקמת המחזור: רק מספרים, לפני שמות החיילים.
+    var INTAKE_ROLES = [
+      { profession: "צילום", field: "quotaPhoto", fk: "quota-photo", plural: "צלמים", mark: "הגעתם למכסת הצלמים למחזור הזה", over: "עברתם את מכסת הצלמים למחזור הזה" },
+      { profession: "עריכה", field: "quotaEdit", fk: "quota-edit", plural: "עורכים", mark: "הגעתם למכסת העורכים למחזור הזה", over: "עברתם את מכסת העורכים למחזור הזה" },
+      { profession: "גרפיקה", field: "quotaDesign", fk: "quota-design", plural: "גרפיקאים", mark: "הגעתם למכסת הגרפיקאים למחזור הזה", over: "עברתם את מכסת הגרפיקאים למחזור הזה" },
+      { profession: GENERAL_PROFESSION, field: "quotaNone", fk: "quota-none", plural: "כללי", mark: "הגעתם למכסת «כללי» למחזור הזה", over: "עברתם את מכסת «כללי» למחזור הזה" }
+    ];
+    function joinHe(items) {
+      if (!items.length) return "";
+      if (items.length === 1) return items[0];
+      return items.slice(0, -1).join(", ") + " ו" + items[items.length - 1];
+    }
+    function intakeHowManyPhrase() {
+      return joinHe(INTAKE_ROLES.map(function (role) { return "כמה " + role.plural; }));
+    }
+    function canonicalProfession(value) {
+      var name = clean(value);
+      if (!name || name === "סטוריטאי וידאו" || name === "ללא מקצוע") return GENERAL_PROFESSION;
+      return name;
+    }
+    function soldierProfession(soldier) {
+      return canonicalProfession(soldier && soldier.profession);
+    }
     var PIE_TOTAL_ROLE = "סך הכל";
     function pieRoleParts() {
       return QUOTA_PARTS.concat([{ profession: PIE_TOTAL_ROLE }]);
@@ -8647,10 +9420,12 @@
     // PRIORITIES = העדפות ידניות לשיבוץ ({ id, unit, profession, count }).
     // שיבוץ שמתאים להעדפה מוריד אחד מהכמות.
     var PRIORITIES = [];
-    // מיקום קו ההפרדה בכל מחזור: { cycle, cut } כש-cut הוא כמה יחידות נשארות מעל הקו.
+    // מיקום קו ההפרדה בכל מחזור: { cycle, cut, order, seats }.
+    // seats הוא כמה לשבץ במחזור הזה בלבד: { unitId: { מקצוע: מספר } }. התקן של היחידה לא משתנה.
     var PRIO_CUTS = [];
     var PRIO_CUT_KEY = "hebet-matrix-prio-cuts-v1";
-    // מחזור שהוקם מסדר העדיפויות: { cycle, scatter, nextTrain }.
+    // מחזור שהוקם מסדר העדיפויות: { cycle, scatter, nextTrain, intake }.
+    // intake הוא המכסה שנקבעה למחזור: { עריכה, צילום, גרפיקה, כללי } כמספרים.
     var PRIO_PLANS = [];
     var PRIO_PLANS_KEY = "hebet-matrix-prio-plans-v1";
     // יחידות וחיילות של מסך «מפתחות לומדה» — נפרדים משיבוץ התקן.
@@ -8683,8 +9458,8 @@
     //   2: function (data) {
     //     data.soldiers.forEach(function (s) { if (s.rank == null) s.rank = ""; });
     //   }
-    var APP_VERSION = "1.1.0";
-    var DATA_VERSION = 4;
+    var APP_VERSION = "1.2.0";
+    var DATA_VERSION = 7;
     var MIGRATIONS = {
       2: function (data) {
         if (!Array.isArray(data.lomdaUnits)) data.lomdaUnits = [];
@@ -8694,6 +9469,60 @@
       },
       4: function (data) {
         if (!Array.isArray(data.prioPlans)) data.prioPlans = [];
+      },
+      5: function (data) {
+        if (!Array.isArray(data.prioPlans)) data.prioPlans = [];
+        data.prioPlans.forEach(function (plan) {
+          if (plan && typeof plan === "object" && plan.intake == null) plan.intake = null;
+        });
+      },
+      6: function (data) {
+        if (Array.isArray(data.soldiers)) {
+          data.soldiers.forEach(function (soldier) {
+            if (!soldier || typeof soldier !== "object") return;
+            soldier.profession = canonicalProfession(soldier.profession);
+          });
+        }
+        if (!Array.isArray(data.prioPlans)) data.prioPlans = [];
+        data.prioPlans.forEach(function (plan) {
+          if (!plan || typeof plan !== "object" || !plan.intake || typeof plan.intake !== "object" || Array.isArray(plan.intake)) return;
+          if (plan.intake[GENERAL_PROFESSION] == null || plan.intake[GENERAL_PROFESSION] === "") plan.intake[GENERAL_PROFESSION] = 0;
+        });
+      },
+      7: function (data) {
+        if (Array.isArray(data.soldiers)) {
+          data.soldiers.forEach(function (soldier) {
+            if (!soldier || typeof soldier !== "object") return;
+            soldier.profession = canonicalProfession(soldier.profession);
+          });
+        }
+        if (Array.isArray(data.units)) {
+          data.units.forEach(function (unit) {
+            if (!unit || typeof unit !== "object" || !unit.quotaBy || typeof unit.quotaBy !== "object" || Array.isArray(unit.quotaBy)) return;
+            var legacy = unit.quotaBy["ללא מקצוע"];
+            if ((unit.quotaBy[GENERAL_PROFESSION] == null || unit.quotaBy[GENERAL_PROFESSION] === "") && legacy != null) {
+              unit.quotaBy[GENERAL_PROFESSION] = legacy;
+            }
+            delete unit.quotaBy["ללא מקצוע"];
+          });
+        }
+        if (Array.isArray(data.priorities)) {
+          data.priorities.forEach(function (item) {
+            if (item && item.profession === "ללא מקצוע") item.profession = GENERAL_PROFESSION;
+          });
+        }
+        if (!Array.isArray(data.prioPlans)) data.prioPlans = [];
+        data.prioPlans.forEach(function (plan) {
+          if (!plan || typeof plan !== "object" || !plan.intake || typeof plan.intake !== "object" || Array.isArray(plan.intake)) return;
+          var legacy = plan.intake["ללא מקצוע"];
+          var current = plan.intake[GENERAL_PROFESSION];
+          if ((current == null || current === "" || current === 0) && legacy != null && legacy !== "" && legacy !== 0) {
+            plan.intake[GENERAL_PROFESSION] = legacy;
+          } else if (current == null || current === "") {
+            plan.intake[GENERAL_PROFESSION] = 0;
+          }
+          delete plan.intake["ללא מקצוע"];
+        });
       }
     };
     // כשיש סיבה כלשהי לחשוש לנתונים - השמירה לקובץ נחסמת והמשתמש רואה הודעה.
@@ -8811,6 +9640,10 @@
       intake: { name: "", profession: "", unit: "", personalId: "", phone: "" },
       intakeError: "",
       intakeNote: "",
+      cycleEditKey: "",
+      cycleEditIndex: -1,
+      cycleEdit: null,
+      cycleEditError: "",
       intakeLand: null,
       releasedOpen: false,
       rosterTab: "active",
@@ -8932,6 +9765,12 @@
 
     function valuesOf(list, key) {
       return list.map(function (item) { return clean(item[key]); }).filter(Boolean);
+    }
+
+    function professionValues(list) {
+      var values = list.map(function (item) { return soldierProfession(item); });
+      PROFESSIONS.forEach(function (name) { values.push(name); });
+      return values;
     }
 
     function parseDate(value) {
@@ -9405,14 +10244,17 @@
       logTab.setAttribute("aria-label", "יומן");
     }
 
-    // טאבי הווידאו ואחריהם מפתחות לומדה (מופרד בקו בלבד).
+    // שני הורים: וידאו ומפתחות לומדה. הילדים של ההורה השני לא מצוירים.
+    var HOME_PARENT_TABS = [
+      { id: "video", label: "וידאו" },
+      { id: "lomda", label: "מפתחות לומדה" }
+    ];
     var HOME_VIDEO_TABS = [
       { id: "units", label: "מבט על" },
       { id: "prio", label: "הקמת מחזור חדש" },
       { id: "stats", label: "סטטיסטיקות" },
       { id: "archive", label: "מחוץ לשיבוץ" }
     ];
-    var HOME_ALL_TABS = HOME_VIDEO_TABS.concat([{ id: "lomda", label: "מפתחות לומדה" }]);
     var homeTabAnimPrev = null;
 
     function currentHomeTab() {
@@ -9423,9 +10265,40 @@
       return tab;
     }
 
+    function currentHomeGroup() {
+      return currentHomeTab() === "lomda" ? "lomda" : "video";
+    }
+
+    function currentChildTabId() {
+      if (currentHomeTab() === "lomda") return state.lomdaView === "released" ? "lomda-released" : "lomda-active";
+      return currentHomeTab();
+    }
+
+    function lomdaChildCounts() {
+      var active = 0;
+      var released = 0;
+      LOMDA_UNITS.forEach(function (unit) {
+        (unit.soldiers || []).forEach(function (soldier) {
+          if (isReleased(soldier)) released += 1;
+          else active += 1;
+        });
+      });
+      return { active: active, released: released };
+    }
+
+    function visibleChildTabs() {
+      if (currentHomeGroup() !== "lomda") return HOME_VIDEO_TABS;
+      var counts = lomdaChildCounts();
+      return [
+        { id: "lomda-active", label: "יחידות וחיילות", lomdaView: "active", count: counts.active },
+        { id: "lomda-released", label: "משוחררות", lomdaView: "released", count: counts.released }
+      ];
+    }
+
     function homeTabIndex(id) {
-      for (var i = 0; i < HOME_ALL_TABS.length; i++) {
-        if (HOME_ALL_TABS[i].id === id) return i;
+      var tabs = visibleChildTabs();
+      for (var i = 0; i < tabs.length; i++) {
+        if (tabs[i].id === id) return i;
       }
       return 0;
     }
@@ -9434,7 +10307,7 @@
       var main = document.querySelector(".home-tabs-main");
       var on = main && main.querySelector(".home-tab.is-on");
       if (!main || !on) return;
-      var current = homeTabIndex(on.getAttribute("data-home-tab"));
+      var current = homeTabIndex(on.getAttribute("data-child-tab") || on.getAttribute("data-home-tab"));
       if (animate && prevIndex != null && prevIndex !== current && motionOk()) {
         main.classList.toggle("is-fwd", current > prevIndex);
         main.classList.toggle("is-back", current < prevIndex);
@@ -9451,6 +10324,38 @@
       main.classList.add("is-ready");
     }
 
+    function parentGroupIndex(id) {
+      return id === "lomda" ? 1 : 0;
+    }
+
+    function syncHomeParentThumb(animate, prevIndex) {
+      var parents = document.querySelector(".home-tabs-parents");
+      var on = parents && parents.querySelector(".home-group.is-on");
+      if (!parents || !on) return;
+      var current = parentGroupIndex(on.getAttribute("data-home-group"));
+      if (animate && prevIndex != null && prevIndex !== current && motionOk()) {
+        parents.classList.toggle("is-fwd", current > prevIndex);
+        parents.classList.toggle("is-back", current < prevIndex);
+      } else {
+        parents.classList.remove("is-fwd", "is-back");
+      }
+      var box = parents.getBoundingClientRect();
+      var onRect = on.getBoundingClientRect();
+      var rtl = getComputedStyle(parents).direction !== "ltr";
+      var start = rtl ? (box.right - onRect.right) : (onRect.left - box.left);
+      var end = rtl ? (onRect.left - box.left) : (box.right - onRect.right);
+      var first = !parents.classList.contains("is-ready");
+      if (first) parents.classList.add("is-settling");
+      parents.style.setProperty("--parent-start", Math.max(0, Math.round(start * 100) / 100) + "px");
+      parents.style.setProperty("--parent-end", Math.max(0, Math.round(end * 100) / 100) + "px");
+      parents.classList.add("is-ready");
+      if (first) {
+        window.requestAnimationFrame(function () {
+          if (parents.isConnected) parents.classList.remove("is-settling");
+        });
+      }
+    }
+
     function setHomeTab(tab, opts) {
       opts = opts || {};
       var allowed = { units: 1, stats: 1, prio: 1, archive: 1, lomda: 1 };
@@ -9460,8 +10365,9 @@
         state.lomdaView = "released";
       }
       if (!allowed[tab]) tab = "units";
-      if (tab !== "lomda" && !opts.keepLomda) state.lomdaView = "active";
-      homeTabAnimPrev = homeTabIndex(currentHomeTab());
+      var leavingTab = currentHomeTab();
+      if (leavingTab !== "lomda" && leavingTab !== "log") state.videoTab = leavingTab;
+      homeTabAnimPrev = homeTabIndex(currentChildTabId());
       if (state.unitsHome && document.querySelector(".intake-form")) captureIntake();
       state.homeTab = tab === "log" || tab === "archive" ? "units" : tab;
       state.logOpen = tab === "log";
@@ -9500,14 +10406,33 @@
       render(focus);
     }
 
+    function homeGroupButtonHtml(group, currentGroup) {
+      var on = group.id === currentGroup;
+      var id = group.id === "lomda" ? "home-tab-lomda" : "home-tab-video";
+      return '<button class="home-group' + (on ? " is-on" : "") +
+        '" type="button" role="tab" id="' + id +
+        '" data-home-group="' + group.id + '" aria-selected="' + (on ? "true" : "false") + '">' +
+        esc(group.label) + "</button>";
+    }
+
     function homeTabButtonHtml(tab, current) {
       var on = tab.id === current;
-      var notice = tab.id === "log" ? '<span class="notice-dot" hidden aria-hidden="true"></span>' : "";
+      var attrs = ' data-child-tab="' + tab.id + '"';
+      if (tab.lomdaView) attrs += ' data-lomda-view="' + tab.lomdaView + '"';
+      else attrs += ' data-home-tab="' + tab.id + '"';
+      var count = tab.count != null ? '<span class="home-tab-count">' + tab.count + "</span>" : "";
       return '<button class="home-tab' + (on ? " is-on" : "") +
-        '" type="button" role="tab" id="home-tab-' + tab.id +
-        '" data-home-tab="' + tab.id + '" aria-selected="' + (on ? "true" : "false") + '"' +
+        '" type="button" role="tab" id="home-tab-' + tab.id + '"' + attrs +
+        ' aria-selected="' + (on ? "true" : "false") + '"' +
         (on ? ' aria-current="page"' : "") + ">" +
-        notice + esc(tab.label) + "</button>";
+        esc(tab.label) + count + "</button>";
+    }
+
+    function paintHomeTabButton(btn, on) {
+      btn.classList.toggle("is-on", on);
+      btn.setAttribute("aria-selected", on ? "true" : "false");
+      if (on) btn.setAttribute("aria-current", "page");
+      else btn.removeAttribute("aria-current");
     }
 
     function syncHomeTabsBar() {
@@ -9522,36 +10447,79 @@
       }
       var prevIndex = homeTabAnimPrev;
       homeTabAnimPrev = null;
-      var current = currentHomeTab();
-      var existing = bar.querySelector(".home-tabs-main");
+      var group = currentHomeGroup();
+      var childId = currentChildTabId();
+      var kids = visibleChildTabs();
+      var existing = bar.querySelector(".home-tabs");
+      var sameGroup = existing && bar.getAttribute("data-open-group") === group;
+      var parentAnimate = false;
+      var prevParentIndex = null;
+      if (!sameGroup) prevIndex = null;
       if (!existing) {
-        var buttons = "";
-        HOME_ALL_TABS.forEach(function (tab, index) {
-          if (index === HOME_VIDEO_TABS.length) buttons += '<span class="home-tabs-sep" aria-hidden="true"></span>';
-          buttons += homeTabButtonHtml(tab, current);
+        var parents = "";
+        HOME_PARENT_TABS.forEach(function (parent) {
+          parents += homeGroupButtonHtml(parent, group);
         });
+        var buttons = "";
+        kids.forEach(function (tab) { buttons += homeTabButtonHtml(tab, childId); });
         bar.hidden = false;
+        bar.setAttribute("data-open-group", group);
         bar.innerHTML =
-          '<div class="home-tabs">' +
-            '<div class="home-tabs-main" role="tablist" aria-label="מסכי הבית">' +
+          '<div class="home-tabs' + (group === "lomda" ? " is-lomda" : " is-video") + '">' +
+            '<div class="home-tabs-parents" role="tablist" aria-label="קבוצות">' +
+              '<i class="home-tabs-parent-thumb" aria-hidden="true"></i>' + parents +
+            "</div>" +
+            '<span class="home-tabs-rule" aria-hidden="true"></span>' +
+            '<div class="home-tabs-main is-fresh" role="tablist" aria-label="' +
+              (group === "lomda" ? "מסכי מפתחות לומדה" : "מסכי וידאו") + '">' +
               '<i class="home-tabs-thumb" aria-hidden="true"></i>' + buttons +
             "</div>" +
           "</div>";
+      } else if (!sameGroup) {
+        prevParentIndex = parentGroupIndex(bar.getAttribute("data-open-group"));
+        parentAnimate = true;
+        bar.hidden = false;
+        bar.setAttribute("data-open-group", group);
+        existing.classList.toggle("is-lomda", group === "lomda");
+        existing.classList.toggle("is-video", group !== "lomda");
+        var parentBtns = existing.querySelectorAll(".home-group[data-home-group]");
+        for (var g = 0; g < parentBtns.length; g++) {
+          paintHomeTabButton(parentBtns[g], parentBtns[g].getAttribute("data-home-group") === group);
+        }
+        var buttons = "";
+        kids.forEach(function (tab) { buttons += homeTabButtonHtml(tab, childId); });
+        var main = existing.querySelector(".home-tabs-main");
+        var dir = parentGroupIndex(group) > prevParentIndex ? "is-from-fwd" : "is-from-back";
+        var freshStamp = String(Date.now());
+        main.className = "home-tabs-main is-fresh " + dir;
+        main.setAttribute("aria-label", group === "lomda" ? "מסכי מפתחות לומדה" : "מסכי וידאו");
+        main.setAttribute("data-fresh", freshStamp);
+        main.innerHTML = '<i class="home-tabs-thumb" aria-hidden="true"></i>' + buttons;
+        window.setTimeout(function () {
+          if (main.getAttribute("data-fresh") === freshStamp) main.classList.remove("is-fresh", "is-from-fwd", "is-from-back");
+        }, 460);
       } else {
         bar.hidden = false;
-        var tabs = bar.querySelectorAll(".home-tab[data-home-tab]");
+        var parentBtns = bar.querySelectorAll(".home-group[data-home-group]");
+        for (var p = 0; p < parentBtns.length; p++) {
+          paintHomeTabButton(parentBtns[p], parentBtns[p].getAttribute("data-home-group") === group);
+        }
+        var tabs = bar.querySelectorAll(".home-tab[data-child-tab]");
         for (var i = 0; i < tabs.length; i++) {
-          var btn = tabs[i];
-          var on = btn.getAttribute("data-home-tab") === current;
-          btn.classList.toggle("is-on", on);
-          btn.setAttribute("aria-selected", on ? "true" : "false");
-          if (on) btn.setAttribute("aria-current", "page");
-          else btn.removeAttribute("aria-current");
+          paintHomeTabButton(tabs[i], tabs[i].getAttribute("data-child-tab") === childId);
+        }
+        if (group === "lomda") {
+          var counts = lomdaChildCounts();
+          var activeCount = bar.querySelector('[data-lomda-view="active"] .home-tab-count');
+          var releasedCount = bar.querySelector('[data-lomda-view="released"] .home-tab-count');
+          if (activeCount) activeCount.textContent = String(counts.active);
+          if (releasedCount) releasedCount.textContent = String(counts.released);
         }
       }
       syncStudyNotice();
       window.requestAnimationFrame(function () {
         syncHomeTabThumb(prevIndex != null, prevIndex);
+        syncHomeParentThumb(parentAnimate, prevParentIndex);
       });
     }
 
@@ -9840,7 +10808,6 @@
 
     function renderLomdaKeysPanel() {
       var editingNew = state.lomdaEditUnit === "new";
-      var releasedN = lomdaReleasedEntries().length;
       var activeN = 0;
       LOMDA_UNITS.forEach(function (unit) {
         (unit.soldiers || []).forEach(function (soldier) {
@@ -9849,15 +10816,7 @@
       });
       var summary = '<span class="lomda-keys-summary"><b>' + LOMDA_UNITS.length + "</b> יחידות · <b>" + activeN + "</b> חיילות</span>";
       var view = state.lomdaView === "released" ? "released" : "active";
-      var subTab = function (id, label, count) {
-        var on = view === id;
-        return '<button class="log-tab' + (on ? " is-on" : "") + '" type="button" role="tab" data-action="lomda-view" data-view="' + id + '" aria-selected="' + (on ? "true" : "false") + '">' +
-          esc(label) + '<span class="log-tab-count">' + count + "</span></button>";
-      };
-      var tabs = '<div class="log-tabs lomda-view-tabs" role="tablist" aria-label="תצוגת מפתחות לומדה">' +
-        subTab("active", "יחידות וחיילות", activeN) + subTab("released", "משוחררות", releasedN) +
-        "</div>";
-      var head = '<div class="lomda-keys-head"><div><h2>מפתחות לומדה</h2>' + summary + "</div></div>" + tabs;
+      var head = '<div class="lomda-keys-head"><div><h2>מפתחות לומדה</h2>' + summary + "</div></div>";
       if (view === "released") {
         return '<section class="lomda-keys-panel" id="lomda-keys-panel" aria-label="מפתחות לומדה · משוחררות">' +
           head + renderLomdaReleasedList() +
@@ -10057,6 +11016,7 @@
       if (name === "גרפיקה") return "tone-design";
       if (name === "צילום") return "tone-photo";
       if (name === "עריכה") return "tone-edit";
+      if (name === GENERAL_PROFESSION) return "tone-none";
       return "";
     }
 
@@ -10127,7 +11087,7 @@
     function renderDossier(soldier, opts) {
       opts = opts || {};
       var name = clean(soldier.name) || (opts.preview ? "שם מלא" : "ללא שם");
-      var profession = clean(soldier.profession) || "ללא מקצוע";
+      var profession = soldierProfession(soldier);
       var tone = professionTone(profession);
       var id = present(soldier.personalId) ? clean(soldier.personalId) : "";
       var phone = clean(soldier.phone);
@@ -10398,8 +11358,8 @@
     function renderDirectoryRow(soldier, index, opts) {
       var query = opts.query || "";
       var name = clean(soldier.name) || "ללא שם";
-      var profession = clean(soldier.profession) || "ללא מקצוע";
-      var tone = professionTone(clean(soldier.profession));
+      var profession = soldierProfession(soldier);
+      var tone = professionTone(profession);
       var key = keyOf(soldier);
       var selected = !!opts.interactive && key === state.selectedKey;
       var id = present(soldier.personalId) ? clean(soldier.personalId) : "";
@@ -10598,14 +11558,14 @@
     }
 
     function matches(soldier, query, filters) {
-      if (filters.profession && clean(soldier.profession) !== filters.profession) return false;
+      if (filters.profession && soldierProfession(soldier) !== filters.profession) return false;
       if (filters.cycle && clean(soldier.cycle) !== filters.cycle) return false;
       if (filters.grade && clean(soldier.grade) !== filters.grade) return false;
       if (filters.date && effectiveStudyStamp(soldier) !== filters.date) return false;
       if (filters.tatash && releaseKey(soldier.tatash) !== filters.tatash) return false;
       if (!query) return true;
       var blob = [
-        soldier.profession, soldier.name, soldier.personalId, soldier.phone, soldier.tatash,
+        soldierProfession(soldier), soldier.name, soldier.personalId, soldier.phone, soldier.tatash,
         soldier.cycle, soldier.detail, soldier.residence, soldier.grade, effectiveStudyStamp(soldier), soldier.trainStart, soldier.notes,
         soldier.external
       ].concat((soldier.transfers || []).reduce(function (parts, move) {
@@ -10782,6 +11742,7 @@
         }
         soldier[field.key] = clean(item && item[field.key]);
       });
+      soldier.profession = canonicalProfession(soldier.profession);
       soldier.photo = safePhoto(item && item.photo);
       soldier.studyDone = clean(item && item.studyDone);
       if (isUntrained(soldier)) {
@@ -10898,6 +11859,13 @@
         state.intake.photo = url;
         state.intakeOpen = true;
         render({ keepProfileScroll: true });
+        return;
+      }
+      if (key === "cycle-edit") {
+        captureCycleEdit();
+        if (!state.cycleEdit) state.cycleEdit = blankIntake();
+        state.cycleEdit.photo = url;
+        render();
         return;
       }
       if (state.creating || state.editingIndex >= 0) {
@@ -11234,7 +12202,8 @@
       if (index >= urls.length) return Promise.resolve(false);
       var url = urls[index];
       var ctrl = typeof AbortController === "function" ? new AbortController() : null;
-      var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 600);
+      // תיקייה משותפת עמוסה יכולה לענות אחרי כמה שניות. ויתור מהיר גרם לכל המחשבים לנסות שוב יחד, והכניסה נראתה תקועה.
+      var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 12000);
       var opts = { cache: "no-store" };
       if (ctrl) opts.signal = ctrl.signal;
       return fetch(url, opts).then(function (res) {
@@ -11482,11 +12451,17 @@
     function loadStored() {
       var defaults = SOLDIERS.map(blankSoldier);
       var added = false;
+      var professionTouched = false;
       try {
         var raw = storedRaw("soldiers", STORAGE_KEY);
         if (raw) {
           var parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) SOLDIERS = parsed.map(blankSoldier);
+          if (Array.isArray(parsed)) {
+            parsed.forEach(function (item) {
+              if (item && canonicalProfession(item.profession) !== clean(item.profession)) professionTouched = true;
+            });
+            SOLDIERS = parsed.map(blankSoldier);
+          }
         }
       } catch (err) {}
       defaults.forEach(function (soldier) {
@@ -11499,13 +12474,7 @@
         SOLDIERS.push(soldier);
         added = true;
       });
-      SOLDIERS.forEach(function (soldier) {
-        if (clean(soldier.profession) === "סטוריטאי וידאו") {
-          soldier.profession = "";
-          added = true;
-        }
-      });
-      if (added) persist();
+      if (added || professionTouched) persist();
     }
 
     function persist() {
@@ -11547,11 +12516,20 @@
       if (added) saveUnits();
     }
 
+    function quotaByValue(quotaBy, profession) {
+      if (!quotaBy) return "";
+      var value = quotaBy[profession];
+      if ((value == null || value === "") && profession === GENERAL_PROFESSION && quotaBy["ללא מקצוע"] != null) {
+        return quotaBy["ללא מקצוע"];
+      }
+      return value == null ? "" : value;
+    }
+
     function quotaPartsFrom(source) {
       var raw = source && source.quotaBy;
       var parts = {};
       QUOTA_PARTS.forEach(function (part) {
-        parts[part.profession] = digits(raw && raw[part.profession]);
+        parts[part.profession] = digits(quotaByValue(raw, part.profession));
       });
       return parts;
     }
@@ -11565,7 +12543,7 @@
     function quotaBits(unit) {
       var bits = [];
       QUOTA_PARTS.forEach(function (part) {
-        var count = digits(unit.quotaBy && unit.quotaBy[part.profession]);
+        var count = digits(quotaByValue(unit.quotaBy, part.profession));
         if (count === "" || Number(count) === 0) return;
         bits.push({ name: part.profession, count: String(Number(count)) });
       });
@@ -11802,11 +12780,21 @@
       return '<div class="person-cell"><span class="fact-label">' + esc(role.label) + '</span><div class="person-line">' + person + "</div></div>";
     }
 
-    function shalishutField(name, label, value, extra, wide) {
+    function professionDot(name) {
+      var tone = professionTone(name);
+      return '<i class="prof-dot' + (tone ? " " + tone : "") + '" aria-hidden="true"></i>';
+    }
+
+    function quotaPill(name, count) {
+      var tone = professionTone(name);
+      return '<span class="quota-pill' + (tone ? " " + tone : "") + '"><b>' + esc(count) + "</b> " + esc(name) + "</span>";
+    }
+
+    function shalishutField(name, label, value, extra, wide, prefixHtml) {
       var numeric = extra && extra.indexOf("data-digits") !== -1;
       var hint = numeric ? '<span class="field-hint">רק ספרות</span>' : "";
       var invalid = numeric && digitsInvalid(value) ? ' class="is-invalid"' : "";
-      return '<label' + (wide ? ' class="editor-wide"' : "") + '><span class="field-label">' + esc(label) + '</span><input name="' + name + '"' + invalid + ' value="' + esc(value || "") + '"' + (extra || "") + ">" + hint + "</label>";
+      return '<label' + (wide ? ' class="editor-wide"' : "") + '><span class="field-label">' + (prefixHtml || "") + esc(label) + '</span><input name="' + name + '"' + invalid + ' value="' + esc(value || "") + '"' + (extra || "") + ">" + hint + "</label>";
     }
 
     function contactDigitsMessage(data) {
@@ -11826,11 +12814,12 @@
     function quotaFields(data) {
       var parts = quotaPartsFrom(data);
       var partInputs = QUOTA_PARTS.map(function (part) {
-        var shown = data.quotaBy && data.quotaBy[part.profession] != null ? data.quotaBy[part.profession] : parts[part.profession];
-        return shalishutField(part.field, part.profession, shown, ' inputmode="numeric" autocomplete="off" maxlength="4" data-digits="1" pattern="[0-9]*"');
+        var shown = quotaByValue(data.quotaBy, part.profession);
+        if (shown === "") shown = parts[part.profession];
+        return shalishutField(part.field, part.profession, shown, ' inputmode="numeric" autocomplete="off" maxlength="4" data-digits="1" pattern="[0-9]*"', false, professionDot(part.profession));
       }).join("");
       return '<fieldset class="role-fields quota-fields"><legend>תקן</legend>' +
-        '<div class="quota-parts"><p class="quota-note">חובה מספר. תו שאינו ספרה לא מתקבל, ואי אפשר לשמור כל עוד הוא נשאר בשדה. מקצוע ריק או 0 לא מופיע בכרטיס.</p><div class="editor-grid">' +
+        '<div class="quota-parts"><p class="quota-note">חובה מספר. תו שאינו ספרה לא מתקבל, ואי אפשר לשמור כל עוד הוא נשאר בשדה. מקצוע ריק או 0 לא מופיע בכרטיס. כללי כולל את כל המקצועות: כל משובץ ביחידה תופס מקום מהתקן הזה.</p><div class="editor-grid">' +
         partInputs +
         "</div></div></fieldset>";
     }
@@ -11838,8 +12827,8 @@
     function quotaMetric(unit) {
       var bits = quotaBits(unit);
       if (bits.length) {
-        var text = bits.map(function (bit) { return bit.count + " " + bit.name; }).join(", ");
-        return '<div class="shalishut-metric is-wide"><span class="fact-label">תקן</span><span class="fact-value">' + esc(text) + "</span></div>";
+        var pills = bits.map(function (bit) { return quotaPill(bit.name, bit.count); }).join("");
+        return '<div class="shalishut-metric is-wide"><span class="fact-label">תקן</span><span class="fact-value quota-pills">' + pills + "</span></div>";
       }
       return metricCell("תקן", "");
     }
@@ -11850,30 +12839,40 @@
       unitSoldiers(id).forEach(function (soldier) {
         if (isReleased(soldier)) return;
         total += 1;
-        var name = clean(soldier.profession);
-        if (!name) return;
+        var name = soldierProfession(soldier);
         counts[name] = (counts[name] || 0) + 1;
       });
       return { total: total, counts: counts };
     }
 
-    function quotaGap(unit) {
+    // כללי הוא תקן כולל: כל משובץ ביחידה תופס ממנו מקום, מכל מקצוע.
+    function quotaFilledCount(staff, profession) {
+      if (!staff) return 0;
+      if (profession === GENERAL_PROFESSION) return staff.total || 0;
+      return (staff.counts && staff.counts[profession]) || 0;
+    }
+
+    function quotaGap(unit, staff) {
       var bits = quotaBits(unit);
       if (!bits.length) return null;
-      var staff = unitStaffCounts(unit.id);
+      if (!staff) staff = unitStaffCounts(unit.id);
       var missing = [];
       var extra = [];
       var target = 0;
       var filled = 0;
       bits.forEach(function (bit) {
         var need = Number(bit.count);
-        var have = staff.counts[bit.name] || 0;
+        var have = quotaFilledCount(staff, bit.name);
         target += need;
         filled += Math.min(have, need);
         if (have < need) missing.push({ name: bit.name, count: String(need - have) });
         else if (have > need) extra.push({ name: bit.name, count: String(have - need) });
       });
-      return { kind: "profession", missing: missing, extra: extra, target: target, filled: filled };
+      var headMissing = 0;
+      var headExtra = 0;
+      missing.forEach(function (bit) { headMissing += Number(bit.count) || 0; });
+      extra.forEach(function (bit) { headExtra += Number(bit.count) || 0; });
+      return { kind: "profession", missing: missing, extra: extra, target: target, filled: filled, headMissing: headMissing, headExtra: headExtra };
     }
 
     function quotaGapTitle(gap) {
@@ -11896,7 +12895,7 @@
       if (gap.missing.length) {
         stateClass = "is-short";
         body = '<span class="unit-gap-kicker">מקום פנוי</span>' + gap.missing.map(function (bit) {
-          return '<span class="unit-gap-bit"><b>' + esc(bit.count) + "</b> " + esc(bit.name) + "</span>";
+          return '<span class="unit-gap-bit">' + professionDot(bit.name) + "<b>" + esc(bit.count) + "</b> " + esc(bit.name) + "</span>";
         }).join("");
         if (gap.extra.length) {
           body += '<span class="unit-gap-extra">עודף ' + esc(gap.extra.map(function (bit) {
@@ -11906,7 +12905,7 @@
       } else if (gap.extra.length) {
         stateClass = "is-over";
         body = '<span class="unit-gap-kicker">עודף</span>' + gap.extra.map(function (bit) {
-          return '<span class="unit-gap-bit"><b>' + esc(bit.count) + "</b> " + esc(bit.name) + "</span>";
+          return '<span class="unit-gap-bit">' + professionDot(bit.name) + "<b>" + esc(bit.count) + "</b> " + esc(bit.name) + "</span>";
         }).join("");
       }
       var title = quotaGapTitle(gap);
@@ -11925,7 +12924,8 @@
       }
       var title = quotaSentence(unit);
       var parts = bits.map(function (bit) {
-        return '<span class="unit-quota-part"><b>' + esc(bit.count) + "</b> " + esc(bit.name) + "</span>";
+        var tone = professionTone(bit.name);
+        return '<span class="unit-quota-part' + (tone ? " " + tone : "") + '"><b>' + esc(bit.count) + "</b> " + esc(bit.name) + "</span>";
       }).join("");
       return {
         split: true,
@@ -12736,6 +13736,10 @@
     function captureIntake() {
       var form = document.querySelector(".intake-form");
       if (!form) return;
+      if (form.hasAttribute("data-cycle-edit")) {
+        captureCycleEdit();
+        return;
+      }
       var data = {};
       FIELDS.forEach(function (field) {
         data[field.key] = field.cycles ? cycleStored(form) : fieldStored(field, form.elements[field.key]);
@@ -12776,12 +13780,25 @@
       var queryRaw = clean(document.getElementById("search").value);
       var rows = people.map(function (soldier) {
         var name = clean(soldier.name) || "ללא שם";
-        var meta = [clean(soldier.profession), clean(soldier.personalId), (opts.waiting && !clean(soldier.cycle) ? "בלי מחזור" : "")].filter(Boolean).join(" · ");
-        return '<button class="fresh-row" type="button"' + (embedded ? "" : ' draggable="true"') + ' data-action="open-fresh" data-key="' + esc(keyOf(soldier)) + '" title="' + (embedded ? "פתיחת החייל" : "גרירה אל כרטיס יחידה") + '">' +
-          avatarMarkup(name, soldier.photo) +
+        var meta = [soldierProfession(soldier), clean(soldier.personalId), (opts.waiting && !clean(soldier.cycle) ? "בלי מחזור" : "")].filter(Boolean).join(" · ");
+        var soldierKey = keyOf(soldier);
+        var body = avatarMarkup(name, soldier.photo) +
           '<span class="fresh-copy"><span class="fresh-name">' + highlight(name, queryRaw) + "</span>" +
           (meta ? '<span class="fresh-meta">' + highlight(meta, queryRaw) + "</span>" : "") +
-          "</span></button>";
+          "</span>";
+        if (opts.bare) {
+          var editingRow = state.cycleEditKey && state.cycleEditKey === soldierKey;
+          return '<div class="fresh-row prio-fresh-row' + (editingRow ? " is-editing" : "") + '" data-key="' + esc(soldierKey) + '">' +
+            '<button class="fresh-main" type="button" data-action="open-fresh" data-key="' + esc(soldierKey) + '" title="פתיחת החייל">' +
+              body +
+            "</button>" +
+            '<button class="fresh-edit" type="button" data-action="edit-cycle-soldier" data-key="' + esc(soldierKey) + '" title="עריכה" aria-label="' + esc("עריכת " + name) + '"' + (editingRow ? ' aria-pressed="true"' : "") + ">" +
+              svg("pencil", 15) +
+            "</button></div>";
+        }
+        return '<button class="fresh-row" type="button"' + (embedded ? "" : ' draggable="true"') + ' data-action="open-fresh" data-key="' + esc(soldierKey) + '" title="' + (embedded ? "פתיחת החייל" : "גרירה אל כרטיס יחידה") + '">' +
+          body +
+          "</button>";
       }).join("");
       if (opts.bare) {
         return '<div class="fresh-board prio-fresh' + (rows ? "" : " is-empty") + '">' +
@@ -12851,6 +13868,13 @@
         render();
         return;
       }
+      if (!plan.intake) {
+        captureIntake();
+        state.intakeError = "קודם קובעים את המספרים בשלב 2";
+        state.intakeNote = "";
+        render();
+        return;
+      }
       unit = "";
       soldier.cycle = plan.cycle;
       soldier.unit = unit;
@@ -12871,7 +13895,8 @@
       state.intakeOpen = true;
       state.intakeError = "";
       state.intake = next;
-      state.intakeNote = name + " נוסף למחזור " + plan.cycle + " וממתין לשיבוץ";
+      var reached = intakeQuotaSentence(plan, profession);
+      state.intakeNote = name + " נוסף למחזור " + plan.cycle + (reached ? ". " + reached : " וממתין לשיבוץ");
       state.intakeLand = {
         kind: unit ? "unit" : "fresh",
         id: unit,
@@ -12881,8 +13906,130 @@
       render({ focusIntake: "profession" });
     }
 
+    function findSoldierByKey(key) {
+      key = clean(key);
+      var fallback = -1;
+      for (var i = 0; i < SOLDIERS.length; i++) {
+        if (keyOf(SOLDIERS[i]) !== key) continue;
+        if (freshUnassigned(SOLDIERS[i])) return { soldier: SOLDIERS[i], index: i };
+        if (fallback < 0) fallback = i;
+      }
+      if (fallback < 0) return null;
+      return { soldier: SOLDIERS[fallback], index: fallback };
+    }
+
+    function captureCycleEdit() {
+      var form = document.querySelector(".intake-form[data-cycle-edit]");
+      if (!form) return;
+      var prev = state.cycleEdit || {};
+      var data = {};
+      FIELDS.forEach(function (field) {
+        if (field.unit || field.cycles) {
+          data[field.key] = prev[field.key] || "";
+          return;
+        }
+        data[field.key] = fieldStored(field, form.elements[field.key]);
+      });
+      data.unit = prev.unit || "";
+      data.cycle = prev.cycle || "";
+      var photoInput = form.elements.photo;
+      data.photo = safePhoto(photoInput ? photoInput.value : "");
+      state.cycleEdit = data;
+    }
+
+    function beginCycleEdit(key) {
+      var found = findSoldierByKey(key);
+      if (!found) return;
+      var nextKey = keyOf(found.soldier);
+      if (state.cycleEditKey && state.cycleEditKey === nextKey) {
+        cancelCycleEdit();
+        return;
+      }
+      if (!state.cycleEditKey) captureIntake();
+      state.cycleEditKey = nextKey;
+      state.cycleEditIndex = found.index;
+      state.cycleEdit = draftFromSoldier(found.soldier);
+      state.cycleEditError = "";
+      state.intakeError = "";
+      state.intakeNote = "";
+      render({ focusIntake: "name" });
+    }
+
+    function cancelCycleEdit() {
+      state.cycleEditKey = "";
+      state.cycleEditIndex = -1;
+      state.cycleEdit = null;
+      state.cycleEditError = "";
+      render();
+    }
+
+    function failCycleEdit(message, focus) {
+      captureCycleEdit();
+      state.cycleEditError = message;
+      render({ focusIntake: focus || "name" });
+    }
+
+    function commitCycleEdit(form) {
+      var digitsMessage = digitsFieldMessage(form);
+      if (digitsMessage) {
+        failCycleEdit(digitsMessage, "phone");
+        return;
+      }
+      var index = state.cycleEditIndex;
+      if (index < 0 || index >= SOLDIERS.length || keyOf(SOLDIERS[index]) !== state.cycleEditKey) {
+        var again = findSoldierByKey(state.cycleEditKey);
+        if (!again) {
+          failCycleEdit("החייל לא נמצא", "name");
+          return;
+        }
+        index = again.index;
+      }
+      var previous = SOLDIERS[index];
+      var soldier = soldierFromForm(form);
+      var name = clean(soldier.name);
+      var profession = clean(soldier.profession);
+      var personalId = clean(soldier.personalId);
+      if (!name) {
+        failCycleEdit("צריך שם", "name");
+        return;
+      }
+      if (!profession) {
+        failCycleEdit("בחרו מקצוע", "profession");
+        return;
+      }
+      if (personalId && SOLDIERS.some(function (existing, existingIndex) {
+        return existingIndex !== index && clean(existing.personalId) === personalId;
+      })) {
+        failCycleEdit("כבר יש חייל עם המ״א הזה", "personalId");
+        return;
+      }
+      soldier.unit = clean(previous.external) ? "" : (unitId(previous.unit) || "");
+      soldier.external = clean(previous.external);
+      soldier.cycle = clean(previous.cycle);
+      soldier.transfers = previous.transfers || [];
+      soldier.studyDone = clean(previous.studyDone);
+      if (soldier.studyDone !== effectiveStudyStamp(soldier)) soldier.studyDone = "";
+      SOLDIERS[index] = soldier;
+      try {
+        persist();
+      } catch (err) {
+        SOLDIERS[index] = previous;
+        failCycleEdit("אין מספיק מקום לשמור", "name");
+        return;
+      }
+      state.cycleEditKey = "";
+      state.cycleEditIndex = -1;
+      state.cycleEdit = null;
+      state.cycleEditError = "";
+      var editedPlan = prioPlanByCycle(soldier.cycle);
+      var editedReached = intakeQuotaSentence(editedPlan, profession);
+      state.intakeNote = name + " עודכן" + (editedReached ? ". " + editedReached : "");
+      render();
+      showPrioToast({ text: "<b>" + esc(name) + "</b> עודכן" });
+    }
+
     // ===== סדר עדיפויות לשיבוץ =====
-    var prioUi = { adding: false, draft: null, dragId: "", flash: "", cycle: "", qty: true, plan: { cycle: "", scatter: "", nextTrain: "" }, planError: "", planNote: "" };
+    var prioUi = { adding: false, draft: null, dragId: "", flash: "", cycle: "", qty: true, plan: { cycle: "", scatter: "", nextTrain: "" }, planError: "", planNote: "", intakeFor: null, intakeDraft: null, intakeError: "", intakeNote: "", seatEdit: null };
 
     function normalizePriorities(list) {
       var out = [];
@@ -12892,6 +14039,7 @@
         var unit = clean(item.unit);
         if (!unit) return;
         var profession = clean(item.profession);
+        if (profession === "ללא מקצוע") profession = GENERAL_PROFESSION;
         var count = Math.max(1, Math.min(99, Math.round(Number(item.count)) || 1));
         var id = clean(item.id) || ("p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
         if (seen[id]) id += "x" + out.length;
@@ -12915,6 +14063,25 @@
       queueProjectSave();
     }
 
+    function normalizeSeatMap(raw) {
+      var seats = {};
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) return seats;
+      Object.keys(raw).forEach(function (unitKey) {
+        var unitId = clean(unitKey);
+        var bag = raw[unitKey];
+        if (!unitId || !bag || typeof bag !== "object" || Array.isArray(bag)) return;
+        var next = {};
+        PROFESSIONS.forEach(function (profession) {
+          if (bag[profession] == null || bag[profession] === "") return;
+          var n = Math.round(Number(bag[profession]));
+          if (!isFinite(n) || n < 0) return;
+          next[profession] = Math.min(99, n);
+        });
+        if (Object.keys(next).length) seats[unitId] = next;
+      });
+      return seats;
+    }
+
     function normalizePrioCuts(list) {
       var out = [];
       var seen = {};
@@ -12933,7 +14100,7 @@
           seenUnits[known] = true;
           order.push(known);
         });
-        out.push({ cycle: cycle, cut: cut, order: order });
+        out.push({ cycle: cycle, cut: cut, order: order, seats: normalizeSeatMap(item.seats) });
       });
       return out;
     }
@@ -12964,7 +14131,8 @@
         out.push({
           cycle: cycle,
           scatter: normalizeStamp(item.scatter) || clean(item.scatter),
-          nextTrain: normalizeStamp(item.nextTrain) || clean(item.nextTrain)
+          nextTrain: normalizeStamp(item.nextTrain) || clean(item.nextTrain),
+          intake: normalizeIntakeQuota(item.intake)
         });
       });
       return out;
@@ -12994,15 +14162,113 @@
     }
 
     function upsertPrioPlan(plan) {
-      var found = false;
+      var found = null;
       PRIO_PLANS.forEach(function (item) {
-        if (!item || item.cycle !== plan.cycle) return;
-        item.scatter = plan.scatter;
-        item.nextTrain = plan.nextTrain;
-        found = true;
+        if (item && item.cycle === plan.cycle) found = item;
       });
-      if (!found) PRIO_PLANS.push({ cycle: plan.cycle, scatter: plan.scatter, nextTrain: plan.nextTrain });
+      if (!found) {
+        found = {
+          cycle: plan.cycle,
+          scatter: plan.scatter || "",
+          nextTrain: plan.nextTrain || "",
+          intake: plan.intake || null
+        };
+        PRIO_PLANS.push(found);
+      } else {
+        if (plan.scatter != null) found.scatter = plan.scatter;
+        if (plan.nextTrain != null) found.nextTrain = plan.nextTrain;
+        if (plan.intake) found.intake = plan.intake;
+      }
       savePrioPlans();
+    }
+
+    function intakeRole(profession) {
+      for (var i = 0; i < INTAKE_ROLES.length; i++) {
+        if (INTAKE_ROLES[i].profession === profession) return INTAKE_ROLES[i];
+      }
+      return null;
+    }
+
+    function normalizeIntakeQuota(raw) {
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+      var out = {};
+      var seen = 0;
+      for (var i = 0; i < INTAKE_ROLES.length; i++) {
+        var profession = INTAKE_ROLES[i].profession;
+        var rawCount = raw[profession];
+        if ((rawCount == null || rawCount === "") && profession === GENERAL_PROFESSION) rawCount = raw["ללא מקצוע"];
+        if (rawCount == null || rawCount === "") {
+          out[profession] = 0;
+          continue;
+        }
+        var count = Math.round(Number(rawCount));
+        if (!isFinite(count) || count < 0) return null;
+        out[profession] = Math.min(999, count);
+        seen += 1;
+      }
+      if (!seen) return null;
+      return out;
+    }
+
+    function intakeDraftFrom(plan) {
+      var draft = {};
+      INTAKE_ROLES.forEach(function (role) {
+        var value = plan && plan.intake && plan.intake[role.profession];
+        draft[role.field] = value == null ? "" : String(value);
+      });
+      return draft;
+    }
+
+    function readIntakeDraft(form) {
+      var draft = {};
+      INTAKE_ROLES.forEach(function (role) {
+        var input = form.elements[role.field];
+        draft[role.field] = input ? input.value : "";
+      });
+      return draft;
+    }
+
+    // כל חייל פעיל במחזור, גם אחרי ששובץ ליחידה.
+    function cycleProfessionCounts(cycle) {
+      var counts = {};
+      PROFESSIONS.forEach(function (profession) { counts[profession] = 0; });
+      if (!cycle) return counts;
+      SOLDIERS.forEach(function (soldier) {
+        if (clean(soldier.cycle) !== cycle) return;
+        if (isReleased(soldier) || clean(soldier.external)) return;
+        var profession = soldierProfession(soldier);
+        if (counts[profession] == null) return;
+        counts[profession] += 1;
+      });
+      return counts;
+    }
+
+    function intakeQuotaSentence(plan, profession) {
+      if (!plan || !plan.intake || plan.intake[profession] == null) return "";
+      var role = intakeRole(profession);
+      if (!role) return "";
+      var have = cycleProfessionCounts(plan.cycle)[profession] || 0;
+      var quota = plan.intake[profession];
+      if (have > quota) return role.over;
+      if (have === quota) return role.mark;
+      return "";
+    }
+
+    function intakeQuotaStatusHtml(plan) {
+      if (!plan || !plan.intake) return "";
+      var counts = cycleProfessionCounts(plan.cycle);
+      return '<div class="prio-quota-status">' + INTAKE_ROLES.map(function (role) {
+        var quota = plan.intake[role.profession];
+        var have = counts[role.profession] || 0;
+        var over = have > quota;
+        var full = have === quota;
+        var left = quota - have;
+        var line = over ? role.over : (full ? role.mark : (left === 1 ? "נותר 1" : "נותרו " + left));
+        return '<p class="prio-quota-chip' + (over ? " is-over" : (full ? " is-full" : "")) + '" role="status">' +
+          '<span class="prio-quota-chip-top"><b>' + professionDot(role.profession) + esc(role.plural) + '</b><span class="prio-quota-count">' + have + "/" + quota + "</span></span>" +
+          '<span class="prio-quota-chip-mark">' + (full ? svg("check", 14) : "") + esc(line) + "</span>" +
+        "</p>";
+      }).join("") + "</div>";
     }
 
     // חייל נספר בתקן בתאריך הפיזור רק אם הוא עדיין ביחידה באותו יום.
@@ -13019,8 +14285,7 @@
       unitSoldiers(id).forEach(function (soldier) {
         if (!soldierPresentOn(soldier, asOf)) return;
         total += 1;
-        var name = clean(soldier.profession);
-        if (!name) return;
+        var name = soldierProfession(soldier);
         counts[name] = (counts[name] || 0) + 1;
       });
       return { total: total, counts: counts };
@@ -13029,14 +14294,8 @@
     function rankUnitsForScatter(asOf) {
       var ranked = UNITS.map(function (unit) {
         var staff = unitStaffCountsAsOf(unit.id, asOf);
-        var missing = 0;
-        PROFESSIONS.forEach(function (profession) {
-          var quota = professionQuotaCount(unit, profession);
-          if (quota <= 0) return;
-          var actual = staff.counts[profession] || 0;
-          if (actual < quota) missing += quota - actual;
-        });
-        return { id: unit.id, missing: missing, name: unit.name };
+        var gap = quotaGap(unit, staff);
+        return { id: unit.id, missing: gap ? gap.headMissing : 0, name: unit.name };
       });
       ranked.sort(function (a, b) {
         if (b.missing !== a.missing) return b.missing - a.missing;
@@ -13077,7 +14336,8 @@
         order.splice(cut, 0, id);
         cut += 1;
       });
-      return { order: order, cut: cut };
+      var seats = found && found.seats && typeof found.seats === "object" ? found.seats : {};
+      return { order: order, cut: cut, seats: seats };
     }
 
     function savePrioBoard(cycle, order, cut) {
@@ -13103,8 +14363,54 @@
           found = true;
         }
       });
-      if (!found) PRIO_CUTS.push({ cycle: key, cut: nextCut, order: nextOrder });
+      if (!found) PRIO_CUTS.push({ cycle: key, cut: nextCut, order: nextOrder, seats: {} });
       savePrioCuts();
+    }
+
+    // כמה מהתקן הפתוח לשבץ במחזור הזה. null מחזיר את המספר המלא. התקן של היחידה נשאר.
+    function prioSeatWant(seats, unitId, profession, missing) {
+      var bag = seats && seats[unitId];
+      if (!bag || bag[profession] == null || missing <= 0) return { want: missing, custom: false };
+      var n = Math.round(Number(bag[profession]));
+      if (!isFinite(n)) return { want: missing, custom: false };
+      n = Math.max(0, Math.min(missing, n));
+      if (n === missing) return { want: missing, custom: false };
+      return { want: n, custom: true };
+    }
+
+    function savePrioSeat(cycle, unit, profession, want) {
+      var key = cycle || "";
+      var knownUnit = prioKnownUnit(unit);
+      if (!knownUnit || PROFESSIONS.indexOf(profession) < 0) return;
+      var board = prioBoard(key);
+      savePrioBoard(key, board.order, board.cut);
+      var item = null;
+      for (var i = 0; i < PRIO_CUTS.length; i++) {
+        if (PRIO_CUTS[i] && PRIO_CUTS[i].cycle === key) item = PRIO_CUTS[i];
+      }
+      if (!item) return;
+      if (!item.seats || typeof item.seats !== "object" || Array.isArray(item.seats)) item.seats = {};
+      if (want == null) {
+        if (item.seats[knownUnit]) delete item.seats[knownUnit][profession];
+        if (item.seats[knownUnit] && !Object.keys(item.seats[knownUnit]).length) delete item.seats[knownUnit];
+      } else {
+        if (!item.seats[knownUnit] || typeof item.seats[knownUnit] !== "object") item.seats[knownUnit] = {};
+        item.seats[knownUnit][profession] = want;
+      }
+      savePrioCuts();
+    }
+
+    function applySeatInput(input) {
+      if (!input) return;
+      var missing = Number(input.getAttribute("data-missing"));
+      if (!isFinite(missing) || missing < 0) missing = 0;
+      var raw = digits(input.value);
+      if (raw === "") return;
+      var want = Math.round(Number(raw));
+      if (!isFinite(want)) return;
+      want = Math.max(0, Math.min(missing, want));
+      if (want === missing) want = null;
+      savePrioSeat(prioUi.cycle, input.getAttribute("data-unit"), input.getAttribute("data-prof"), want);
     }
 
     function prioCutFor(cycle, count) {
@@ -13296,14 +14602,15 @@
         var staff = asOf ? unitStaffCountsAsOf(unit.id, asOf) : unitStaffCounts(unit.id);
         var cells = PROFESSIONS.map(function (profession) {
           var quota = professionQuotaCount(unit, profession);
-          var actual = staff.counts[profession] || 0;
+          var actual = quotaFilledCount(staff, profession);
           var missing = quota > 0 ? Math.max(0, quota - actual) : 0;
           var kind = quota <= 0 ? "none" : (missing > 0 ? "short" : "full");
+          var picked = prioSeatWant(board.seats, unit.id, profession, missing);
           if (kind === "short") {
             shortCells += 1;
             openSeats += missing;
           }
-          return { profession: profession, quota: quota, actual: actual, missing: missing, kind: kind };
+          return { profession: profession, quota: quota, actual: actual, missing: missing, want: picked.want, custom: picked.custom, kind: kind };
         });
         byId[unit.id] = { unit: unit, cells: cells };
       });
@@ -13321,7 +14628,7 @@
       SOLDIERS.forEach(function (soldier) {
         if (!freshUnassigned(soldier) || isReleased(soldier)) return;
         if (clean(soldier.cycle) !== cycle) return;
-        var profession = clean(soldier.profession);
+        var profession = soldierProfession(soldier);
         if (counts[profession] == null) return;
         counts[profession] += 1;
       });
@@ -13331,40 +14638,78 @@
     function allocateCyclePlaces(rows, cut, counts) {
       var left = {};
       PROFESSIONS.forEach(function (profession) { left[profession] = counts[profession] || 0; });
+      function take(profession, room) {
+        var give = Math.min(room, left[profession] || 0);
+        left[profession] -= give;
+        return room - give;
+      }
       rows.forEach(function (row, index) {
+        if (index >= cut) return;
+        var general = null;
         row.cells.forEach(function (cell) {
-          var give = 0;
-          var fit = 0;
-          if (index < cut && cell.kind !== "none") {
-            // כמה מחיילי המחזור נכנסים ליחידה הזאת לפי התקן — מוצג בכל יחידה שיש בה מקום.
-            fit = Math.min(cell.missing, counts[cell.profession] || 0);
-            // המומלץ: לפי סדר העדיפות, עד שנגמרים החיילים — רק הוא מסומן בצהוב.
-            give = Math.min(cell.missing, left[cell.profession] || 0);
+          if (cell.profession === GENERAL_PROFESSION) general = cell;
+        });
+        if (general && general.kind !== "none") {
+          var room = general.want != null ? general.want : (general.missing || 0);
+          row.cells.forEach(function (cell) {
+            if (!room || cell.profession === GENERAL_PROFESSION || cell.kind === "none") return;
+            var give = Math.min(cell.want != null ? cell.want : cell.missing, left[cell.profession] || 0, room);
             left[cell.profession] -= give;
-          }
-          cell.fit = fit;
-          cell.place = give;
+            room -= give;
+          });
+          var order = [GENERAL_PROFESSION];
+          PROFESSIONS.forEach(function (profession) {
+            if (profession !== GENERAL_PROFESSION) order.push(profession);
+          });
+          order.forEach(function (profession) {
+            if (!room) return;
+            room = take(profession, room);
+          });
+          return;
+        }
+        row.cells.forEach(function (cell) {
+          if (cell.kind === "none") return;
+          var give = Math.min(cell.want != null ? cell.want : cell.missing, left[cell.profession] || 0);
+          left[cell.profession] -= give;
         });
       });
       return left;
     }
 
     function prioCellHtml(unit, cell, qty, when) {
-      var place = cell.place || 0;
-      var mark = "—";
-      var label = unit.name + ", " + cell.profession + ", אין תקן למקצוע";
-      var cls = " is-none";
-      if (cell.kind !== "none") {
-        var fit = cell.fit || 0;
-        mark = String(fit);
-        cls = place > 0 ? " is-short" : (fit > 0 ? " is-open" : " is-full");
-        label = unit.name + ", " + cell.profession + ", " +
-          (place > 0
-            ? "מומלץ: " + place + " חיילים מהמחזור"
-            : (fit > 0 ? "יש מקום ל-" + fit + " חיילים מהמחזור" : "0 חיילים מהמחזור")) +
-          (when || "");
+      var scope = cell.profession === GENERAL_PROFESSION ? " (כולל כל המקצועות)" : "";
+      var whenText = when || "";
+      if (cell.kind === "none") {
+        var emptyLabel = unit.name + ", " + cell.profession + ", אין תקן למקצוע";
+        return '<td class="prio-cell is-none" title="' + esc(emptyLabel) + '" aria-label="' + esc(emptyLabel) + '"><span class="prio-mark">—</span></td>';
       }
-      return '<td class="prio-cell' + cls + '" title="' + esc(label) + '" aria-label="' + esc(label) + '"><span class="prio-mark">' + esc(mark) + "</span></td>";
+      var missing = cell.missing || 0;
+      var quota = cell.quota || 0;
+      if (missing <= 0) {
+        var fullLabel = unit.name + ", " + cell.profession + ", התקן מלא, תקן " + quota + scope + whenText;
+        return '<td class="prio-cell is-full" title="' + esc(fullLabel) + '" aria-label="' + esc(fullLabel) + '"><span class="prio-mark">0</span></td>';
+      }
+      var want = cell.custom ? cell.want : missing;
+      var editing = prioUi.seatEdit && prioUi.seatEdit.unit === unit.id && prioUi.seatEdit.profession === cell.profession;
+      var label = cell.custom
+        ? unit.name + ", " + cell.profession + ", במחזור הזה " + want + " מתוך תקן " + quota + ". התקן עצמו לא משתנה" + scope + whenText
+        : unit.name + ", " + cell.profession + ", חסרים " + missing + " מתוך תקן " + quota + ". לחיצה קובעת כמה לשבץ במחזור הזה" + scope + whenText;
+      var ofHtml = (cell.custom || editing) ? '<span class="prio-seat-of" aria-hidden="true">' + quota + "</span>" : "";
+      var zero = cell.custom && want === 0 ? " is-zero" : "";
+      var customCls = cell.custom ? " is-custom" : "";
+      var fk = "seat-" + encodeURIComponent(unit.id) + "-" + encodeURIComponent(cell.profession);
+      if (editing) {
+        return '<td class="prio-cell is-short' + customCls + '">' +
+          '<span class="prio-seat is-editing' + customCls + zero + '">' +
+            '<input class="prio-seat-input" data-fk="seat-in" data-unit="' + esc(unit.id) + '" data-prof="' + esc(cell.profession) + '" data-missing="' + missing + '" value="' + want + '" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="' + esc(label) + '">' +
+            ofHtml +
+          "</span></td>";
+      }
+      return '<td class="prio-cell is-short' + customCls + '">' +
+        '<button type="button" class="prio-seat' + customCls + zero + '" data-prio="seat" data-unit="' + esc(unit.id) + '" data-prof="' + esc(cell.profession) + '" data-fk="' + fk + '" title="' + esc(label) + '" aria-label="' + esc(label) + '">' +
+          '<span class="prio-seat-num">' + want + "</span>" +
+          ofHtml +
+        "</button></td>";
     }
 
     // מחזורים קיימים: מחזורי החיילים ומחזורים שכבר אושרו כאן.
@@ -13432,6 +14777,76 @@
       if (field.select) field.select();
     }
 
+    function focusQuotaField(fk) {
+      var field = document.querySelector('#prio-quota [data-fk="' + fk + '"]');
+      if (!field) return;
+      field.focus();
+      if (field.select) field.select();
+    }
+
+    function prioQuotaFormHtml(plan) {
+      if (!plan) return '<p class="prio-flow-lead">קודם מאשרים מחזור בשלב 1.</p>';
+      var draft = prioUi.intakeDraft || intakeDraftFrom(plan);
+      var fields = INTAKE_ROLES.map(function (role) {
+        var value = draft[role.field] == null ? "" : draft[role.field];
+        return '<label>' + professionDot(role.profession) + esc(role.plural) +
+          '<input name="' + role.field + '" data-fk="' + role.fk + '" value="' + esc(value) + '" inputmode="numeric" autocomplete="off" maxlength="3" data-digits="1" pattern="[0-9]*" placeholder="0">' +
+        "</label>";
+      }).join("");
+      return '<div class="prio-quota">' +
+        '<form class="prio-plan-form" id="prio-quota" data-prio-quota autocomplete="off" novalidate>' +
+          '<div class="prio-quota-grid">' + fields +
+            '<button class="btn btn-primary" type="submit">' + (plan.intake ? "עדכון" : "קביעה") + "</button>" +
+          "</div>" +
+          (prioUi.intakeError ? '<p class="form-error">' + esc(prioUi.intakeError) + "</p>" : "") +
+          (prioUi.intakeNote ? '<p class="intake-note" role="status">' + esc(prioUi.intakeNote) + "</p>" : "") +
+        "</form></div>";
+    }
+
+    function commitIntakeQuota(form) {
+      var plan = prioPlanByCycle(prioUi.cycle);
+      prioUi.intakeDraft = readIntakeDraft(form);
+      if (!plan) {
+        prioUi.intakeError = "קודם מאשרים מחזור בשלב 1";
+        prioUi.intakeNote = "";
+        render();
+        return;
+      }
+      var digitsMessage = digitsFieldMessage(form);
+      if (digitsMessage) {
+        prioUi.intakeError = digitsMessage;
+        prioUi.intakeNote = "";
+        render();
+        focusQuotaField(INTAKE_ROLES[0].fk);
+        return;
+      }
+      var intake = {};
+      var focus = "";
+      INTAKE_ROLES.forEach(function (role) {
+        var raw = clean(form.elements[role.field].value);
+        if (!raw) {
+          if (!focus) focus = role.fk;
+          return;
+        }
+        intake[role.profession] = Math.min(999, Math.round(Number(raw)));
+      });
+      if (focus) {
+        prioUi.intakeError = "צריך מספר בכל מקצוע";
+        prioUi.intakeNote = "";
+        render();
+        focusQuotaField(focus);
+        return;
+      }
+      upsertPrioPlan({ cycle: plan.cycle, intake: intake });
+      var saved = prioPlanByCycle(plan.cycle);
+      prioUi.intakeFor = plan.cycle;
+      prioUi.intakeDraft = intakeDraftFrom(saved);
+      prioUi.intakeError = "";
+      prioUi.intakeNote = "המספרים נשמרו. עכשיו ממלאים את החיילים ואת השמות.";
+      state.intakeError = "";
+      render({ focusIntake: "profession" });
+    }
+
     function commitPrioPlan(form) {
       prioUi.plan = readPrioPlan(form);
       var cycle = prioUi.plan.cycle;
@@ -13462,7 +14877,7 @@
       prioUi.plan = { cycle: cycle, scatter: scatter, nextTrain: nextTrain };
       prioUi.planCycleNew = false;
       prioUi.planError = "";
-      prioUi.planNote = "המחזור נשמר. עכשיו מוסיפים את החיילים, והטבלה מראה לאן לשבץ.";
+      prioUi.planNote = "המחזור נשמר. עכשיו קובעים כמה חיילים בכל מקצוע.";
       render();
     }
 
@@ -13485,31 +14900,45 @@
       });
     }
 
-    function renderCycleIntake(cycleName) {
-      var draft = state.intake || blankIntake();
+    function renderCycleIntake(plan) {
+      var cycleName = plan ? plan.cycle : "";
+      var ready = Boolean(plan && plan.intake);
+      var editing = Boolean(state.cycleEditKey && state.cycleEdit);
+      if (!editing && !ready) {
+        return '<p class="prio-flow-lead">' + esc(cycleName
+          ? "קודם קובעים בשלב 2 " + intakeHowManyPhrase() + ". אחר כך ממלאים כאן את החיילים ואת השמות."
+          : "קודם מאשרים מחזור בשלב 1, ואז קובעים כמה חיילים בכל מקצוע.") + "</p>";
+      }
+      var draft = editing ? state.cycleEdit : (state.intake || blankIntake());
+      var who = clean(draft.name) || "החייל";
       var fields = cycleIntakeFields().map(function (field) {
         return fieldControl(field, draft);
       }).join("");
-      var cycleNote = cycleName
-        ? "החיילים נכנסים למחזור " + cycleName + " בלי יחידה, וממתינים לשיבוץ ברשימה מתחת לטופס."
-        : "קודם מאשרים מחזור בשלב 1, ואז מוסיפים לו חיילים.";
-      return '<p class="prio-flow-lead">' + esc(cycleNote) + "</p>" +
-        '<form class="editor intake-form prio-intake-form" id="prio-soldier-form" autocomplete="off" novalidate>' +
+      var cycleNote = editing
+        ? "השדות מלאים מהכרטיס. שמירה מעדכנת את החייל במחזור, והוא נשאר ברשימה כאן."
+        : "החיילים נכנסים למחזור " + cycleName + " בלי יחידה, וממתינים לשיבוץ. כשמקצוע מגיע למספר שנקבע, הוא מסומן.";
+      var errorText = editing ? state.cycleEditError : state.intakeError;
+      var actions = editing
+        ? '<button class="btn btn-primary" type="submit">שמירה</button>' +
+          '<button class="btn btn-secondary" type="button" data-action="cancel-cycle-edit">ביטול</button>'
+        : '<button class="btn btn-primary" type="submit">הוספה</button>' +
+          '<button class="btn btn-secondary" type="button" data-action="reset-intake">ניקוי הטופס</button>' +
+          '<p class="intake-hint">אחרי ההוספה הטופס מתרוקן לחייל הבא.</p>';
+      return (ready ? intakeQuotaStatusHtml(plan) : "") +
+        '<p class="prio-flow-lead">' + esc(cycleNote) + "</p>" +
+        '<form class="editor intake-form prio-intake-form' + (editing ? " is-editing" : "") + '" id="prio-soldier-form" autocomplete="off" novalidate' + (editing ? ' data-cycle-edit="1"' : "") + ">" +
+          (editing ? '<h3 class="prio-edit-title">עריכת ' + esc(who) + "</h3>" : "") +
           '<div class="editor-grid">' +
             '<div class="photo-field">' +
-              avatarMarkup(clean(draft.name), draft.photo, { large: true, interactive: true, key: "intake" }) +
+              avatarMarkup(clean(draft.name), draft.photo, { large: true, interactive: true, key: editing ? "cycle-edit" : "intake" }) +
               '<div class="photo-copy"><span class="field-label">תמונה</span><span class="photo-hint">אופציונלי. בלי תמונה נשארות ראשי התיבות, והתמונה נשמרת בכרטיס.</span></div>' +
               '<input type="hidden" name="photo" value="' + esc(safePhoto(draft.photo)) + '">' +
             "</div>" +
             fields +
           "</div>" +
-          (state.intakeError ? '<p class="form-error">' + esc(state.intakeError) + "</p>" : "") +
-          (state.intakeNote ? '<p class="intake-note" role="status">' + esc(state.intakeNote) + "</p>" : "") +
-          '<div class="intake-actions">' +
-            '<button class="btn btn-primary" type="submit">הוספה</button>' +
-            '<button class="btn btn-secondary" type="button" data-action="reset-intake">ניקוי הטופס</button>' +
-            '<p class="intake-hint">אחרי ההוספה הטופס מתרוקן לחייל הבא.</p>' +
-          "</div>" +
+          (errorText ? '<p class="form-error">' + esc(errorText) + "</p>" : "") +
+          (!editing && state.intakeNote ? '<p class="intake-note" role="status">' + esc(state.intakeNote) + "</p>" : "") +
+          '<div class="intake-actions">' + actions + "</div>" +
         "</form>";
     }
 
@@ -13522,6 +14951,12 @@
       var activePlan = prioActivePlan();
       var cycle = activePlan ? activePlan.cycle : "";
       prioUi.cycle = cycle;
+      if (prioUi.intakeFor !== cycle) {
+        prioUi.intakeFor = cycle;
+        prioUi.intakeDraft = intakeDraftFrom(activePlan);
+        prioUi.intakeError = "";
+        prioUi.intakeNote = "";
+      }
       if (!clean(prioUi.plan.cycle) && !clean(prioUi.plan.scatter) && !clean(prioUi.plan.nextTrain) && activePlan) {
         prioUi.plan = { cycle: activePlan.cycle, scatter: activePlan.scatter, nextTrain: activePlan.nextTrain };
       }
@@ -13552,7 +14987,7 @@
       if (leftoverBits.length) summary += " · בלי מקום פנוי מעל הקו: " + leftoverBits.join(" · ");
       var head = '<th class="prio-name" scope="col"><span class="prio-name-inner">יחידה</span></th>' +
         PROFESSIONS.map(function (profession) {
-          return '<th scope="col">' + esc(profession) + "</th>";
+          return '<th scope="col">' + professionDot(profession) + esc(profession) + "</th>";
         }).join("");
       var cols = 1 + PROFESSIONS.length;
       var cutLabel = "מתחת לקו לא משבצים את חיילי המחזור";
@@ -13570,7 +15005,7 @@
         var accent = unitAccent(row.unit);
         var cells = row.cells.map(function (cell) { return prioCellHtml(row.unit, cell, true, when); }).join("");
         var aside = index >= cut;
-        var rowLabel = row.unit.name + (aside ? ", מתחת לקו, לא רלוונטי למחזור" : ", מעל הקו");
+        var rowLabel = row.unit.name + (aside ? ", מתחת לקו, החוסר בתקן עדיין מופיע" : ", מעל הקו");
         parts.push('<tr' + (aside ? ' class="is-aside"' : "") + ' data-unit="' + esc(row.unit.id) + '" tabindex="0" aria-label="' + esc(rowLabel) + '">' +
           '<th class="prio-name" scope="row"><span class="prio-name-inner">' +
             '<span class="prio-grip" title="גרירה מעל הקו או מתחתיו" aria-hidden="true"><svg width="10" height="16" viewBox="0 0 10 16" fill="currentColor"><circle cx="2.5" cy="3" r="1.4"/><circle cx="7.5" cy="3" r="1.4"/><circle cx="2.5" cy="8" r="1.4"/><circle cx="7.5" cy="8" r="1.4"/><circle cx="2.5" cy="13" r="1.4"/><circle cx="7.5" cy="13" r="1.4"/></svg></span>' +
@@ -13585,7 +15020,7 @@
         return profession + " " + (intake[profession] || 0);
       }).join(" · ");
       var tableHtml = savedPlan
-        ? '<p class="prio-flow-lead">המספרים הם החיילים של המחזור הזה בלבד. בכל יחידה מעל הקו שיש בה מקום בתקן מופיע כמה מהם נכנסים אליה. המומלץ, לפי סדר העדיפות, מסומן בצהוב.</p>' +
+        ? '<p class="prio-flow-lead">המספר הצהוב הוא כמה חסרים בתקן. לחיצה עליו קובעת כמה לשבץ במחזור הזה, והמספר הקטן הוא התקן המקורי. התקן של היחידה לא משתנה.</p>' +
           '<p class="prio-sheet-meta"><span>' + cycleLine + "</span><span>" + summary + "</span></p>" +
           '<p class="prio-sheet-meta"><span>במחזור: ' + esc(intakeBits) + "</span></p>" +
           '<div class="prio-sheet-scroll">' +
@@ -13594,26 +15029,31 @@
               "<tbody>" + sheetRows + "</tbody>" +
             "</table>" +
           "</div>" +
-          '<p class="prio-legend"><span class="is-short">מספר צהוב — המומלץ</span><span class="is-open">מספר במסגרת — יש מקום בתקן</span><span class="is-full">0 — אין מקום</span><span class="is-none">— אין תקן למקצוע</span><span class="is-aside">אפור — מתחת לקו</span></p>'
-        : '<p class="prio-flow-wait">אחרי אישור המחזור תופיע כאן טבלה של החיילים במחזור הזה בלבד, ולאן לחלק אותם.</p>';
+          '<p class="prio-legend"><span class="is-short">צהוב — חסרים בתקן, לחיצה לעריכה</span><span class="is-ratio">3/5 — במחזור 3 מתוך תקן 5</span><span class="is-full">0 — התקן מלא</span><span class="is-none">— אין תקן למקצוע</span><span class="is-aside">אפור — מתחת לקו, המספר נשאר</span></p>'
+        : '<p class="prio-flow-wait">אחרי אישור המחזור תופיע כאן טבלה של החוסר בתקן בכל יחידה.</p>';
       dock.innerHTML =
         '<section class="prio-one" aria-label="הקמת מחזור חדש">' +
           '<header class="prio-flow-head">' +
             '<h2 class="prio-title">הקמת מחזור חדש</h2>' +
-            '<p class="prio-sub">קודם המחזור, אחר כך החיילים, ואז הטבלה מראה לאן לשבץ.</p>' +
+            '<p class="prio-sub">קודם המחזור, אחר כך כמה חיילים בכל מקצוע, ואז השמות. הטבלה מראה לאן לשבץ.</p>' +
           "</header>" +
           '<section class="prio-flow" aria-label="מחזור">' +
             '<h3 class="prio-flow-kicker"><span class="prio-flow-num">1</span>מחזור</h3>' +
             '<p class="prio-flow-lead">שם, תאריך פיזור ותאריך ההכשרה הבאה. האישור מסדר את היחידות לפי החוסר ביום הפיזור.</p>' +
             prioPlanFormHtml() +
           "</section>" +
+          '<section class="prio-flow" id="prio-quota-step" aria-label="כמה בכל מקצוע">' +
+            '<h3 class="prio-flow-kicker"><span class="prio-flow-num">2</span>כמה בכל מקצוע</h3>' +
+            '<p class="prio-flow-lead">רק מספרים: ' + intakeHowManyPhrase() + " במחזור. את השמות ממלאים בשלב הבא.</p>" +
+            prioQuotaFormHtml(savedPlan) +
+          "</section>" +
           '<section class="prio-flow" aria-label="חיילים למחזור">' +
-            '<h3 class="prio-flow-kicker"><span class="prio-flow-num">2</span>חיילים<span class="pill-count">' + intakeTotal + "</span></h3>" +
-            renderCycleIntake(savedPlan ? savedPlan.cycle : "") +
+            '<h3 class="prio-flow-kicker"><span class="prio-flow-num">3</span>חיילים<span class="pill-count">' + intakeTotal + "</span></h3>" +
+            renderCycleIntake(savedPlan) +
             renderFreshBoard({ bare: true, waiting: true, cycle: cycle, embedded: true }) +
           "</section>" +
           '<section class="prio-flow" id="prio-sheet" aria-label="לאן לשבץ">' +
-            '<h3 class="prio-flow-kicker"><span class="prio-flow-num">3</span>לאן לשבץ</h3>' +
+            '<h3 class="prio-flow-kicker"><span class="prio-flow-num">4</span>לאן לשבץ</h3>' +
             tableHtml +
           "</section>" +
         "</section>";
@@ -13621,7 +15061,12 @@
       if (sheetScroll) sheetScroll.scrollTop = keepScroll;
       if (focusKey) {
         var focusBack = dock.querySelector('[data-fk="' + focusKey + '"]');
-        if (focusBack) focusBack.focus();
+        if (focusBack) {
+          focusBack.focus();
+          if (focusKey === "seat-in" && focusBack.select) {
+            try { focusBack.select(); } catch (err) {}
+          }
+        }
       }
     }
 
@@ -13706,6 +15151,16 @@
         if (!btn || btn.disabled) return;
         var kind = btn.getAttribute("data-prio");
         var id = btn.getAttribute("data-id");
+        if (kind === "seat") {
+          var openSeat = dock.querySelector(".prio-seat-input");
+          if (openSeat && openSeat.dataset.skip !== "1") {
+            openSeat.dataset.skip = "1";
+            applySeatInput(openSeat);
+          }
+          prioUi.seatEdit = { unit: btn.getAttribute("data-unit"), profession: btn.getAttribute("data-prof") };
+          renderPrioDock({ focusKey: "seat-in" });
+          return;
+        }
         if (kind === "mode") {
           prioUi.qty = btn.getAttribute("data-mode") === "qty";
           renderPrioDock();
@@ -13801,11 +15256,22 @@
         prioUi.draft = d;
       });
       onDock("input", function (event) {
+        var quotaForm = event.target.closest && event.target.closest("[data-prio-quota]");
+        if (quotaForm) {
+          prioUi.intakeDraft = readIntakeDraft(quotaForm);
+          return;
+        }
         var planForm = event.target.closest && event.target.closest("[data-prio-plan]");
         if (!planForm) return;
         prioUi.plan = readPrioPlan(planForm);
       });
       onDock("submit", function (event) {
+        var quotaForm = event.target.closest && event.target.closest("[data-prio-quota]");
+        if (quotaForm) {
+          event.preventDefault();
+          commitIntakeQuota(quotaForm);
+          return;
+        }
         var planForm = event.target.closest && event.target.closest("[data-prio-plan]");
         if (planForm) {
           event.preventDefault();
@@ -13847,10 +15313,26 @@
         var sel = window.getSelection && window.getSelection();
         if (sel && sel.removeAllRanges) sel.removeAllRanges();
       }
+      onDock("focusout", function (event) {
+        var input = event.target;
+        if (!input || !input.classList || !input.classList.contains("prio-seat-input")) return;
+        if (input.dataset.skip === "1") return;
+        var next = event.relatedTarget;
+        var toSeat = next && next.closest && next.closest("[data-prio='seat']");
+        input.dataset.skip = "1";
+        applySeatInput(input);
+        if (toSeat) return;
+        prioUi.seatEdit = null;
+        setTimeout(function () {
+          if (prioUi.seatEdit) return;
+          renderPrioDock();
+        }, 0);
+      });
       onDock("pointerdown", function (event) {
         if (event.button != null && event.button !== 0) return;
         var unitRow = event.target.closest && event.target.closest("tr[data-unit]");
-        if (unitRow && !(event.target.closest && event.target.closest("button"))) {
+        var blocked = event.target.closest && (event.target.closest("button") || event.target.closest("input") || event.target.closest(".prio-seat"));
+        if (unitRow && !blocked) {
           if (event.pointerType !== "touch") event.preventDefault();
           try { unitRow.focus({ preventScroll: true }); } catch (err) { unitRow.focus(); }
           var body = unitRow.parentNode;
@@ -13948,9 +15430,41 @@
         document.addEventListener("pointerup", up);
       });
       onDock("keydown", function (event) {
+        var seatInput = event.target.classList && event.target.classList.contains("prio-seat-input") ? event.target : null;
+        if (seatInput) {
+          var missing = Number(seatInput.getAttribute("data-missing"));
+          if (!isFinite(missing) || missing < 0) missing = 0;
+          if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+            event.preventDefault();
+            var cur = digits(seatInput.value);
+            var num = cur === "" ? missing : Number(cur);
+            if (!isFinite(num)) num = missing;
+            var nextNum = Math.max(0, Math.min(missing, num + (event.key === "ArrowUp" ? 1 : -1)));
+            seatInput.value = String(nextNum);
+            return;
+          }
+          if (event.key === "Enter") {
+            event.preventDefault();
+            seatInput.dataset.skip = "1";
+            applySeatInput(seatInput);
+            prioUi.seatEdit = null;
+            var savedFk = "seat-" + encodeURIComponent(seatInput.getAttribute("data-unit")) + "-" + encodeURIComponent(seatInput.getAttribute("data-prof"));
+            renderPrioDock({ focusKey: savedFk });
+            return;
+          }
+          if (event.key === "Escape") {
+            event.preventDefault();
+            seatInput.dataset.skip = "1";
+            prioUi.seatEdit = null;
+            var backFk = "seat-" + encodeURIComponent(seatInput.getAttribute("data-unit")) + "-" + encodeURIComponent(seatInput.getAttribute("data-prof"));
+            renderPrioDock({ focusKey: backFk });
+            return;
+          }
+          return;
+        }
         var cutBar = event.target.closest && event.target.closest("[data-prio='cut-drag']");
         var draggedRow = event.target.closest && event.target.closest("tr[data-unit]");
-        if (draggedRow && !event.altKey && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+        if (draggedRow && event.target === draggedRow && !event.altKey && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
           event.preventDefault();
           var movedId = draggedRow.getAttribute("data-unit");
           movePrioUnit(prioUi.cycle, movedId, event.key === "ArrowUp" ? -1 : 1);
@@ -14549,14 +16063,10 @@
     }
 
     function professionQuotaCount(unit, profession) {
-      var raw = unit.quotaBy && unit.quotaBy[profession];
+      var raw = quotaByValue(unit && unit.quotaBy, profession);
       if (!present(raw)) return 0;
       var n = Number(digits(raw));
       return isFinite(n) && n > 0 ? n : 0;
-    }
-
-    function professionActualCount(unit, profession) {
-      return unitStaffCounts(unit.id).counts[profession] || 0;
     }
 
     function roleStandard(unit, profession) {
@@ -14571,8 +16081,11 @@
           kind: "profession"
         };
       }
-      var actual = professionActualCount(unit, profession);
       var quota = professionQuotaCount(unit, profession);
+      var staff = unitStaffCounts(unit.id);
+      var actual = profession === GENERAL_PROFESSION && quota > 0
+        ? staff.total
+        : (staff.counts[profession] || 0);
       return { quota: quota, actual: actual, kind: quota > 0 ? "profession" : (actual > 0 ? "actual" : "empty") };
     }
 
@@ -14618,6 +16131,11 @@
           ? "גודל הפרוסה הוא כמה חיילים יש ביחידה בפועל בכל המקצועות."
           : "גודל הפרוסה הוא סך התקן של היחידה. הצבע המלא הוא מי שמשובץ, והבהיר הוא מה שחסר.";
       }
+      if (state.statsRole === GENERAL_PROFESSION) {
+        return mode === "actual"
+          ? "גודל הפרוסה הוא כל החיילים ביחידה. כללי כולל את כל המקצועות."
+          : "גודל הפרוסה הוא תקן כללי. הצבע המלא הוא כל המשובצים, מכל מקצוע, והבהיר הוא מה שחסר.";
+      }
       return mode === "actual"
         ? "גודל הפרוסה הוא כמה חיילים יש ביחידה בפועל במקצוע."
         : "גודל הפרוסה הוא התקן. הצבע המלא הוא מי שמשובץ, והבהיר הוא מה שחסר.";
@@ -14635,8 +16153,8 @@
       row.target = gap.target;
       row.filled = gap.filled;
       row.kind = gap.kind;
-      gap.missing.forEach(function (bit) { row.missing += Number(bit.count) || 0; });
-      gap.extra.forEach(function (bit) { row.extra += Number(bit.count) || 0; });
+      row.missing = gap.headMissing || 0;
+      row.extra = gap.headExtra || 0;
       return row;
     }
 
@@ -14682,6 +16200,90 @@
     function missingPhrase(n) {
       n = Number(n) || 0;
       return n === 1 ? "חסר 1" : "חסרים " + n;
+    }
+
+    function professionColor(name) {
+      if (name === "עריכה") return "#0064e0";
+      if (name === "צילום") return "#e11d2e";
+      if (name === "גרפיקה") return "#7c3aed";
+      if (name === GENERAL_PROFESSION) return "#667085";
+      return "#667085";
+    }
+
+    // חוסר נספר לכל מקצוע בנפרד, בכל יחידה שיש לה תקן למקצוע. עודף ביחידה אחת לא מכסה חוסר ביחידה אחרת.
+    // כללי נספר מכל המשובצים ביחידה, לא רק ממי שהמקצוע שלו כללי.
+    function professionGapFigures() {
+      var acc = {};
+      QUOTA_PARTS.forEach(function (part) {
+        acc[part.profession] = {
+          profession: part.profession,
+          color: professionColor(part.profession),
+          quota: 0,
+          have: 0,
+          missing: 0,
+          extra: 0,
+          bare: 0
+        };
+      });
+      UNITS.forEach(function (unit) {
+        var staff = unitStaffCounts(unit.id);
+        QUOTA_PARTS.forEach(function (part) {
+          var row = acc[part.profession];
+          var need = professionQuotaCount(unit, part.profession);
+          var labeled = staff.counts[part.profession] || 0;
+          var got = part.profession === GENERAL_PROFESSION && need > 0 ? (staff.total || 0) : labeled;
+          if (need > 0) {
+            row.quota += need;
+            row.have += got;
+            if (got < need) row.missing += need - got;
+            else if (got > need) row.extra += got - need;
+          } else {
+            row.bare += got;
+          }
+        });
+      });
+      return QUOTA_PARTS.map(function (part) { return acc[part.profession]; });
+    }
+
+    function gapStanding(quota, missing, extra, loose) {
+      if (quota > 0) {
+        if (missing) return { text: missingPhrase(missing), cls: "is-short" };
+        if (extra) return { text: "עודף " + extra, cls: "is-over" };
+        return { text: "מלא", cls: "is-full" };
+      }
+      if (loose) return { text: loose + " בפועל", cls: "is-empty" };
+      return { text: "אין תקן", cls: "is-empty" };
+    }
+
+    function renderProfessionMissing(arm) {
+      var rows = professionGapFigures();
+      var standing = gapStanding(arm.quota, arm.missing, arm.extra, arm.bare);
+      var totalClass = arm.missing ? " is-short" : (arm.quota ? " is-full" : "");
+      var sub = arm.quota > 0
+        ? '<span class="prof-miss-sub"><b>' + arm.filled + "</b>/" + arm.quota + " בתקן</span>"
+        : '<span class="prof-miss-sub">אין תקן בזרוע</span>';
+      var chips = rows.map(function (row) {
+        var bit = gapStanding(row.quota, row.missing, row.extra, row.bare);
+        var ratio = row.quota > 0
+          ? '<span class="prof-miss-ratio"><b>' + row.have + "</b>/" + row.quota + "</span>"
+          : '<span class="prof-miss-ratio">בלי תקן</span>';
+        var tip = row.profession + ": תקן " + row.quota + ", בפועל " + row.have;
+        if (row.missing) tip += ", " + missingPhrase(row.missing);
+        if (row.extra) tip += ", עודף " + row.extra;
+        if (row.bare) tip += ", " + row.bare + " בלי תקן למקצוע";
+        return '<li title="' + esc(tip) + '">' +
+          '<i style="background:' + row.color + '"></i>' +
+          '<span class="prof-miss-name">' + esc(row.profession) + "</span>" +
+          '<span class="prof-miss-status ' + bit.cls + '">' + esc(bit.text) + "</span>" +
+          ratio + "</li>";
+      }).join("");
+      return '<section class="prof-miss" aria-label="חסרים לפי מקצוע">' +
+        '<div class="prof-miss-total' + totalClass + '" title="' + esc(standing.text) + '">' +
+          '<span class="prof-miss-kicker">סך הכל חסרים</span>' +
+          '<strong>' + arm.missing + "</strong>" +
+          sub +
+        "</div>" +
+        '<ul class="prof-miss-list">' + chips + "</ul></section>";
     }
 
     function renderArmSummary() {
@@ -14755,7 +16357,7 @@
     function pieRoleHtml() {
       var current = statsRoleIndex();
       var roles = pieRoleParts();
-      return '<div class="pie-mode pie-role" role="group" aria-label="בחירת מקצוע או סך הכל" style="--i:' + current + '">' +
+      return '<div class="pie-mode pie-role" role="group" aria-label="בחירת מקצוע או סך הכל" style="--i:' + current + ";--n:" + roles.length + '">' +
         '<i class="pie-mode-thumb" aria-hidden="true"></i>' +
         roles.map(function (part, index) {
           return '<button type="button" data-action="pie-role" data-index="' + index + '" aria-pressed="' +
@@ -14827,6 +16429,7 @@
         box.classList.toggle("is-fwd", prevIndex != null && current > prevIndex);
         box.classList.toggle("is-back", prevIndex != null && current < prevIndex);
         box.style.setProperty("--i", String(current));
+        box.style.setProperty("--n", String(roles.length));
         var buttons = box.querySelectorAll("[data-action='pie-role']");
         for (var i = 0; i < buttons.length; i++) {
           buttons[i].setAttribute("aria-pressed", Number(buttons[i].getAttribute("data-index")) === current ? "true" : "false");
@@ -15204,10 +16807,12 @@
     function renderUnitStats() {
       var open = Boolean(state.statsOpen);
       var mode = statsPieMode();
+      var arm = armFigures();
       return '<aside class="units-stats" id="units-stats" aria-label="סטטיסטיקות תקן"' +
         (open ? "" : ' aria-hidden="true" inert') + ">" +
         '<div class="units-stats-inner">' +
           "<h3>סטטיסטיקות</h3>" +
+          renderProfessionMissing(arm) +
           '<div class="stats-split">' +
             '<div class="stats-arm-col">' + renderArmSummary() + "</div>" +
             '<div class="stats-pie-col">' +
@@ -15225,7 +16830,7 @@
       opts = opts || {};
       var tab = currentHomeTab();
       if (tab === "stats") state.statsOpen = true;
-      fillSelect(document.getElementById("filter-profession"), valuesOf(SOLDIERS, "profession"), "כל המקצועות");
+      fillSelect(document.getElementById("filter-profession"), professionValues(SOLDIERS, "profession"), "כל המקצועות");
       fillSelect(document.getElementById("filter-cycle"), valuesOf(SOLDIERS, "cycle"), "כל המחזורים");
       fillSelect(document.getElementById("filter-grade"), valuesOf(SOLDIERS, "grade"), "כל המדרגים");
       fillSelect(document.getElementById("filter-date"), SOLDIERS.map(effectiveStudyStamp), "כל התאריכים");
@@ -15334,11 +16939,16 @@
       if (tab === "prio" && opts.focusIntake) {
         var intakeName = opts.focusIntake === true ? "name" : opts.focusIntake;
         var intakeField = profile.querySelector('.intake-form [name="' + intakeName + '"]');
+        var intakeForm = profile.querySelector(".intake-form");
+        var editingIntake = intakeForm && intakeForm.hasAttribute("data-cycle-edit");
+        if (editingIntake && intakeForm.scrollIntoView) intakeForm.scrollIntoView({ block: "start" });
         if (intakeField) {
           intakeField.focus();
-          if (intakeField.select && intakeName !== "profession" && intakeName !== "unit") intakeField.select();
-          var intakeLabel = intakeField.closest("label") || intakeField;
-          if (intakeLabel.scrollIntoView) intakeLabel.scrollIntoView({ block: "nearest" });
+          if (intakeField.select && intakeName !== "profession" && intakeName !== "unit" && !editingIntake) intakeField.select();
+          if (!editingIntake) {
+            var intakeLabel = intakeField.closest("label") || intakeField;
+            if (intakeLabel.scrollIntoView) intakeLabel.scrollIntoView({ block: "nearest" });
+          }
         }
       }
       if (tab === "units") {
@@ -15868,12 +17478,13 @@
       var chipSource = people;
       var professions = {};
       chipSource.forEach(function (soldier) {
-        var name = clean(soldier.profession) || "ללא מקצוע";
+        var name = soldierProfession(soldier);
         professions[name] = (professions[name] || 0) + 1;
       });
       var chipNames = Object.keys(professions).sort(compareHe);
       var chips = chipNames.map(function (name) {
-        return '<span class="unit-chip"><span class="unit-chip-count">' + professions[name] + '</span> <span class="unit-chip-name">' + esc(name) + "</span></span>";
+        var tone = professionTone(name);
+        return '<span class="unit-chip' + (tone ? " " + tone : "") + '"><span class="unit-chip-count">' + professions[name] + '</span> <span class="unit-chip-name">' + esc(name) + "</span></span>";
       }).join("");
       var chipTitle = chipNames.map(function (name) {
         return name + " " + professions[name];
@@ -16037,7 +17648,7 @@
       var query = queryRaw.toLowerCase();
       var all = unitTransferRows(id);
       var people = all.map(function (row) { return row.soldier; });
-      fillSelect(document.getElementById("filter-profession"), valuesOf(people, "profession"), "כל המקצועות");
+      fillSelect(document.getElementById("filter-profession"), professionValues(people, "profession"), "כל המקצועות");
       fillSelect(document.getElementById("filter-cycle"), valuesOf(people, "cycle"), "כל המחזורים");
       fillSelect(document.getElementById("filter-grade"), valuesOf(people, "grade"), "כל המדרגים");
       fillSelect(document.getElementById("filter-date"), people.map(effectiveStudyStamp), "כל התאריכים");
@@ -16120,7 +17731,7 @@
         tatash: document.getElementById("filter-tatash").value
       };
       var all = unitNoticePeople(kind, id);
-      fillSelect(document.getElementById("filter-profession"), valuesOf(all, "profession"), "כל המקצועות");
+      fillSelect(document.getElementById("filter-profession"), professionValues(all, "profession"), "כל המקצועות");
       fillSelect(document.getElementById("filter-cycle"), valuesOf(all, "cycle"), "כל המחזורים");
       fillSelect(document.getElementById("filter-grade"), valuesOf(all, "grade"), "כל המדרגים");
       fillSelect(document.getElementById("filter-date"), all.map(effectiveStudyStamp), "כל התאריכים");
@@ -17364,7 +18975,7 @@
       {
         id: "tabs", icon: "tabs", title: "ניווט בין טאבים", sub: "עוברים בין מסכי הבית", group: "היכרות", hands: true,
         steps: [
-          { phase: "home", homeTab: "units", sel: ".home-tabs-main", icon: "tabs", title: "סרגל הניווט", text: "ארבעה מסכי וידאו: מבט על · הקמת מחזור חדש · סטטיסטיקות · מחוץ לשיבוץ, ואחריהם מפתחות לומדה" },
+          { phase: "home", homeTab: "units", sel: ".home-tabs", icon: "tabs", title: "סרגל הניווט", text: "שני טאבים הורים: וידאו ומפתחות לומדה. כל הורה פותח רק את המסכים שלו." },
           { phase: "home", homeTab: "units", sel: "#home-tab-units", icon: "tile", title: "מבט על", text: "מסך העבודה הראשי — חיילים ויחידות" },
           {
             phase: "home", homeTab: "units", sel: "#home-tab-stats", icon: "chart", title: "עוברים לסטטיסטיקות", text: "לחצו על «סטטיסטיקות»",
@@ -17392,7 +19003,7 @@
         id: "add", icon: "userPlus", title: "הוספת חייל", sub: "מילוי טופס ושמירה", group: "עבודה שוטפת", hands: true,
         start: function () { tour.snap = { count: SOLDIERS.length }; },
         steps: [
-          { phase: "home", homeTab: "prio", sel: "#prio-soldier-form", icon: "userPlus", title: "טופס החיילים", text: "בהקמת מחזור חדש, שלב 2. המחזור כבר נבחר.", manual: true },
+          { phase: "home", homeTab: "prio", sel: "#prio-soldier-form", icon: "userPlus", title: "טופס החיילים", text: "בהקמת מחזור חדש, שלב 3. המחזור והמספרים כבר נקבעו.", manual: true },
           { sel: '.intake-form [name="profession"]', up: "label", icon: "tile", title: "בוחרים מקצוע", until: function () { return Boolean(tourVal('.intake-form [name="profession"]')); }, focus: true },
           { sel: '.intake-form [name="name"]', up: "label", icon: "user", title: "כותבים שם", text: "כל שם מתאים לתרגול", manual: true, focus: true, until: function () { return tourVal('.intake-form [name="name"]').length >= 2; } },
           { sel: '.intake-form [name="unit"]', up: "label", icon: "tile", title: "יחידה", text: "אפשר להשאיר ריק ולשבץ אחר כך", manual: true, open: true },
@@ -17459,8 +19070,9 @@
         id: "prio", icon: "sort", title: "הקמת מחזור חדש", sub: "איפה חסר בתקן", group: "ניהול ומעקב", hands: true,
         steps: [
           { phase: "home", homeTab: "prio", sel: "#prio-plan", icon: "plus", title: "הקמת מחזור", text: "מחזור, תאריך פיזור ותאריך הכשרה הבאה. האישור מסדר את הטבלה לפי החוסר בתאריך הפיזור.", manual: true, open: true },
-          { phase: "home", homeTab: "prio", sel: "#prio-soldier-form", icon: "users", title: "מוסיפים חיילים", text: "כל פרטי החייל: מקצוע, שם, מגורים, מדרג, ללא הכשרה ועוד. המחזור כבר נבחר.", manual: true, open: true },
-          { phase: "home", homeTab: "prio", sel: "#prio-sheet", icon: "sort", title: "לאן לשבץ", text: "המספרים הם חיילי המחזור הזה. הסכום שווה למי שממתין, וכל מחזור מקבל טבלה משלו.", manual: true, open: true }
+          { phase: "home", homeTab: "prio", sel: "#prio-quota-step", icon: "users", title: "כמה מכל מקצוע", text: "רק מספרים: " + intakeHowManyPhrase() + ". את השמות ממלאים בשלב הבא.", manual: true, open: true },
+          { phase: "home", homeTab: "prio", sel: "#prio-soldier-form", icon: "users", title: "מוסיפים חיילים", text: "כל פרטי החייל: מקצוע, שם, מגורים, מדרג, ללא הכשרה ועוד. המחזור והמכסות כבר נקבעו.", manual: true, open: true },
+          { phase: "home", homeTab: "prio", sel: "#prio-sheet", icon: "sort", title: "לאן לשבץ", text: "המספר הצהוב הוא כמה חסרים בתקן. לחיצה עליו קובעת כמה לשבץ במחזור הזה, בלי לשנות את התקן. כל מחזור מקבל טבלה משלו.", manual: true, open: true }
         ]
       },
       {
@@ -17470,9 +19082,10 @@
             phase: "home", homeTab: "units", sel: "#home-tab-lomda", icon: "bell", title: "נכנסים למפתחות לומדה", text: "לחצו על «מפתחות לומדה»",
             tap: true, skipClick: true, until: function () { return currentHomeTab() === "lomda"; }
           },
-          { phase: "home", homeTab: "lomda", sel: ".lomda-view-tabs", icon: "tabs", title: "שני טאבים", text: "«יחידות וחיילות» — הכרטיסים והחיילות הפעילות. «משוחררות» — מי שתאריך התת״ש שלה הגיע." },
+          { phase: "home", homeTab: "lomda", sel: ".home-tabs-main", icon: "tabs", title: "המסכים של מפתחות לומדה", text: "«יחידות וחיילות» — הכרטיסים והחיילות הפעילות. «משוחררות» — מי שתאריך התת״ש שלה הגיע." },
           {
-            phase: "home", homeTab: "lomda", sel: "#home-tab-units", icon: "back", title: "חזרה למבט על",
+            phase: "home", homeTab: "lomda", sel: "#home-tab-video", icon: "back", title: "חזרה לווידאו",
+            text: "לחצו על «וידאו»",
             tap: true, skipClick: true, until: function () { return currentHomeTab() === "units"; }
           }
         ]
@@ -18568,7 +20181,7 @@
       };
       var view = SOLDIERS.filter(function (soldier) { return soldierInView(soldier); });
 
-      fillSelect(document.getElementById("filter-profession"), valuesOf(view, "profession"), "כל המקצועות");
+      fillSelect(document.getElementById("filter-profession"), professionValues(view, "profession"), "כל המקצועות");
       fillSelect(document.getElementById("filter-cycle"), valuesOf(view, "cycle"), "כל המחזורים");
       fillSelect(document.getElementById("filter-grade"), valuesOf(view, "grade"), "כל המדרגים");
       fillSelect(document.getElementById("filter-date"), view.map(effectiveStudyStamp), "כל התאריכים");
@@ -18941,6 +20554,31 @@
       document.getElementById("clear-btn").addEventListener("click", clearFilters);
       document.getElementById("add-btn").addEventListener("click", openCreator);
       document.getElementById("home-tabs-bar").addEventListener("click", function (event) {
+        var groupBtn = event.target.closest("[data-home-group]");
+        if (groupBtn) {
+          var group = groupBtn.getAttribute("data-home-group") || "video";
+          if (group === currentHomeGroup()) return;
+          if (group === "lomda") setHomeTab("lomda");
+          else {
+            var back = state.videoTab || "units";
+            if (back !== "units" && back !== "prio" && back !== "stats" && back !== "archive") back = "units";
+            setHomeTab(back);
+          }
+          return;
+        }
+        var viewBtn = event.target.closest("[data-lomda-view]");
+        if (viewBtn) {
+          var nextView = viewBtn.getAttribute("data-lomda-view") === "released" ? "released" : "active";
+          var viewNow = state.lomdaView === "released" ? "released" : "active";
+          if (currentHomeTab() === "lomda" && viewNow === nextView) return;
+          homeTabAnimPrev = homeTabIndex(currentChildTabId());
+          state.lomdaView = nextView;
+          setLomdaOpenUnit("");
+          closeLomdaEditors();
+          if (currentHomeTab() !== "lomda") setHomeTab("lomda", { keepLomda: true });
+          else render();
+          return;
+        }
         var tabBtn = event.target.closest("[data-home-tab]");
         if (!tabBtn) return;
         var next = tabBtn.getAttribute("data-home-tab") || "units";
@@ -19060,6 +20698,13 @@
             // נמשיך לטיפול בתמונה למטה
           } else {
             if (target.name === "untrained") syncTrainingDateField(target.form);
+            if (target.form.hasAttribute("data-cycle-edit")) {
+              state.cycleEditError = "";
+              var cycleEditError = target.form.querySelector(".form-error");
+              if (cycleEditError) cycleEditError.remove();
+              captureCycleEdit();
+              return;
+            }
             if (target.name === "cycle") {
               var intakeCycle = target.form.elements.cycleCustom;
               if (intakeCycle) {
@@ -19154,7 +20799,8 @@
         var form = event.target;
         if (form.classList && form.classList.contains("intake-form")) {
           event.preventDefault();
-          commitIntake(form);
+          if (form.hasAttribute("data-cycle-edit")) commitCycleEdit(form);
+          else commitIntake(form);
           return;
         }
         if (form.classList && form.classList.contains("lomda-unit-form")) {
@@ -19708,6 +21354,15 @@
             render({ focusIntake: "profession" });
             return;
           }
+          var cycleEditBtn = event.target.closest("[data-action='edit-cycle-soldier']");
+          if (cycleEditBtn) {
+            beginCycleEdit(cycleEditBtn.getAttribute("data-key") || "");
+            return;
+          }
+          if (event.target.closest("[data-action='cancel-cycle-edit']")) {
+            cancelCycleEdit();
+            return;
+          }
           var freshBtn = event.target.closest("[data-action='open-fresh']");
           if (freshBtn) {
             if (suppressFreshClick) {
@@ -19985,6 +21640,58 @@
     var appStarted = false;
     var serverWatch = 0;
 
+    function hideMatrixBoot() {
+      var screen = document.getElementById("boot-screen");
+      if (!screen || screen.classList.contains("is-done")) return;
+      screen.classList.add("is-done");
+      document.body.classList.remove("boot-open");
+      var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.setTimeout(function () { screen.hidden = true; }, reduce ? 0 : 360);
+    }
+
+    function whenImagesSettled() {
+      return new Promise(function (resolve) {
+        var pending = 0;
+        var finished = false;
+        function finish() {
+          if (finished) return;
+          finished = true;
+          resolve();
+        }
+        Array.prototype.forEach.call(document.images, function (img) {
+          if (img.complete) return;
+          pending++;
+          function end() {
+            img.removeEventListener("load", end);
+            img.removeEventListener("error", end);
+            pending--;
+            if (pending <= 0) finish();
+          }
+          img.addEventListener("load", end);
+          img.addEventListener("error", end);
+        });
+        if (pending <= 0) finish();
+        window.setTimeout(finish, 8000);
+      });
+    }
+
+    function revealMatrixBoot() {
+      var fonts = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+      var fontCap = new Promise(function (resolve) { window.setTimeout(resolve, 3000); });
+      Promise.all([
+        Promise.race([fonts.catch(function () {}), fontCap]),
+        whenImagesSettled()
+      ]).then(function () {
+        window.requestAnimationFrame(function () {
+          window.requestAnimationFrame(function () {
+            var started = window.__matrixBootAt || Date.now();
+            var wait = 900 - (Date.now() - started);
+            window.setTimeout(hideMatrixBoot, wait > 0 ? wait : 0);
+          });
+        });
+      });
+    }
+
     function beginApp() {
       if (serverWatch) {
         window.clearInterval(serverWatch);
@@ -19993,6 +21700,7 @@
       if (!appStarted) {
         appStarted = true;
         try { startApp(); } catch (err) {}
+        revealMatrixBoot();
       }
     }
 
@@ -20024,15 +21732,52 @@
         if (appStarted) return;
         var noteText = document.getElementById("file-note-text");
         if (noteText) noteText.textContent = "לא הצלחנו לטעון את הנתונים. נסו לפתוח את המטריקס מחדש.";
+        hideMatrixBoot();
       }, 8000);
       watchServer();
     }
 
+    function blockedIds(data) {
+      var raw = data && data.blocked;
+      if (typeof raw === "string") raw = raw ? [raw] : [];
+      else if (!Array.isArray(raw)) raw = [];
+      return raw.map(function (item) { return String(item).toLowerCase(); });
+    }
+
+    // The loading screen stays up. The app does not start, then the Matrix home opens.
+    function denyEntry(text) {
+      if (denyEntry.sent) return;
+      denyEntry.sent = true;
+      var status = document.getElementById("boot-status");
+      var bar = document.querySelector("#boot-screen .boot-bar");
+      var loader = document.querySelector("#boot-screen .boot-loader");
+      if (status) {
+        status.textContent = text || "אין לך הרשאות. דבר עם המנהל.";
+        status.classList.add("is-denied");
+      }
+      if (bar) bar.hidden = true;
+      if (loader) loader.hidden = true;
+      window.setTimeout(function () { location.replace("portal.html"); }, 2800);
+    }
+
+    function confirmAccess() {
+      if (location.protocol !== "http:" && location.protocol !== "https:") return Promise.resolve(true);
+      return fetch("api/access", { cache: "no-store" }).then(function (res) {
+        if (!res.ok) throw new Error("access");
+        return res.json();
+      }).then(function (data) {
+        return blockedIds(data).indexOf("builtin-tekken") < 0;
+      });
+    }
+
     function init() {
-      openProjectFile().then(function (ok) {
-        if (ok) beginApp();
-        else showWaitingNote();
-      }, showWaitingNote);
+      confirmAccess().then(function (ok) {
+        if (!ok) { denyEntry("אין לך הרשאות. דבר עם המנהל."); return; }
+        openProjectFile().then(function (opened) {
+          if (opened) beginApp();
+          else showWaitingNote();
+        }, showWaitingNote);
+      }).catch(function () { denyEntry("לא הצלחנו לבדוק את ההרשאות. חוזרים למטריקס."); });
     }
 
     init();

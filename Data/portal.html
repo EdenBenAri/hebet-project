@@ -109,8 +109,38 @@
       .topbar.is-compact .topbar-logo { height: 30px; }
       .topbar-nav, .topbar.is-compact .topbar-nav { gap: 12px; }
       .topbar-nav a, .topbar.is-compact .topbar-nav a { font-size: 14.5px; }
+      .user-chip { max-width: 130px; padding: 0 10px; }
     }
     .topbar-end { display: flex; align-items: center; }
+
+    /* The signed-in account. Same chip as inside the systems (matrix-user.js). */
+    .user-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex: 0 1 auto;
+      min-width: 0;
+      height: 36px;
+      max-width: 240px;
+      margin-inline-start: auto;
+      padding: 0 12px 0 14px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #f5f6f8;
+      color: var(--ink);
+      font-size: 14.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: default;
+    }
+    .user-chip svg { flex: none; color: var(--blue); }
+    .user-name { overflow: hidden; text-overflow: ellipsis; }
+    .user-chip:not([hidden]) + .mode { margin-inline-start: 0; }
+    .topbar.is-compact .user-chip {
+      height: 32px;
+      background: rgba(255, 255, 255, 0.72);
+      border-color: rgba(16, 24, 40, 0.1);
+    }
 
     /* Client / admin mode */
     .mode { margin-inline-start: auto; display: flex; align-items: center; gap: 8px; }
@@ -607,8 +637,9 @@
       border-bottom: 1px solid var(--line);
     }
 
-    /* Cards. The track runs left-to-right, so the first system in SYSTEMS
-       is the leftmost card and each new system is added to its right. */
+    /* Cards. The track runs left-to-right, so the first card is the leftmost.
+       With no saved order, built-in systems come first and added ones follow.
+       In admin mode the cards can be dragged; the saved order is the one shown. */
     .cards {
       direction: ltr;
       display: flex;
@@ -653,12 +684,6 @@
       text-align: center;
       line-height: 1.3;
     }
-    .card-sub {
-      margin-top: 2px;
-      color: var(--secondary);
-      font-size: 12.5px;
-      text-align: center;
-    }
     .card-ver {
       display: block;
       margin-top: 3px;
@@ -684,6 +709,13 @@
 
     /* A user-added system: the card plus a remove button on its corner. */
     .card-wrap { position: relative; direction: rtl; }
+    .cards.is-sorting .card-wrap .card { cursor: grab; }
+    .cards.is-dragging-now { user-select: none; }
+    .cards.is-dragging-now .card-wrap.is-dragging { z-index: 5; opacity: 0.92; pointer-events: none; }
+    .cards.is-dragging-now .card-wrap.is-dragging .card { transform: none; cursor: grabbing; box-shadow: var(--shadow-lift); }
+    .cards.is-sorting .card-wrap.is-drop-before .card { box-shadow: inset 4px 0 0 var(--blue), var(--shadow-card); }
+    .cards.is-sorting .card-wrap.is-drop-after .card { box-shadow: inset -4px 0 0 var(--blue), var(--shadow-card); }
+    .cards.is-sorting .card-add.is-drop-before { box-shadow: inset 4px 0 0 var(--blue); }
     .card-tools {
       position: absolute;
       top: 8px;
@@ -960,6 +992,8 @@
       font: inherit;
     }
     .field input[type="text"]:focus { outline: 2px solid var(--blue); outline-offset: 0; border-color: var(--blue); }
+    .field input.url { direction: ltr; text-align: left; }
+    .field .field-name { display: block; font-weight: 600; font-size: 14px; margin-bottom: 5px; }
     .field input[type="file"] { font: inherit; font-size: 14px; max-width: 100%; }
     .req { color: #b42318; }
     .dlg-error {
@@ -1057,6 +1091,14 @@
       font-weight: 500;
     }
 
+    .boot-version {
+      margin: 16px 0 0;
+      color: rgba(255, 255, 255, 0.62);
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
     .boot-bar {
       width: 148px;
       height: 3px;
@@ -1092,10 +1134,22 @@
     <div class="boot-card">
       <img class="boot-loader" src="Heber_Loader.gif" alt="">
       <p class="boot-title">מטריקס</p>
-      <p class="boot-status">רגע, נכנסים</p>
       <div class="boot-bar" aria-hidden="true"><span></span></div>
+      <p class="boot-version" id="boot-version">גרסה 1.1</p>
     </div>
   </div>
+  <script>
+    (function () {
+      var el = document.getElementById("boot-version");
+      if (!el) return;
+      fetch("version.json", { cache: "no-store" }).then(function (res) {
+        return res.ok ? res.json() : null;
+      }).then(function (info) {
+        var v = info && info.version ? String(info.version).replace(/^\s+|\s+$/g, "") : "";
+        if (v) el.textContent = "גרסה " + v;
+      }).catch(function () {});
+    })();
+  </script>
   <header class="topbar">
     <img class="topbar-logo" src="hebet-logo-full.png" alt="הבט — מעצבים את המחר">
     <nav class="topbar-nav" aria-label="ניווט ראשי">
@@ -1103,6 +1157,7 @@
       <a href="#events-section" data-section="events-section" id="nav-events" hidden>יומן אירועים</a>
       <a href="#systems-section" data-section="systems-section">מערכות</a>
     </nav>
+    <span class="user-chip" id="user-chip" hidden><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"></path></svg><span class="user-name" id="user-name"></span></span>
     <div class="mode" id="mode" hidden>
       <button class="mode-btn" type="button" id="admin-login" title="כניסה עם סיסמת מנהל לעריכת המסך הראשי">
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
@@ -1287,7 +1342,7 @@
           </div>
           <form id="perm-pane-new" role="tabpanel" novalidate hidden>
             <div class="perm-kind" role="radiogroup" aria-label="איך מזהים את המשתמש">
-              <label><input type="radio" name="perm-kind" value="user" checked> לפי שם משתמש Windows</label>
+              <label><input type="radio" name="perm-kind" value="user" checked> לפי מספר אישי</label>
               <label><input type="radio" name="perm-kind" value="name"> לפי שם מלא</label>
             </div>
             <div class="perm-add">
@@ -1316,14 +1371,22 @@
           <label for="f-name">שם המערכת <span class="req">*</span></label>
           <input type="text" id="f-name" maxlength="60" autocomplete="off" required>
         </div>
-        <div class="field">
-          <label for="f-sub">תיאור קצר</label>
-          <input type="text" id="f-sub" maxlength="90" autocomplete="off">
+        <div class="field" id="source-field">
+          <div class="field-name" id="source-label">סוג המערכת</div>
+          <div class="perm-seg" role="radiogroup" aria-labelledby="source-label">
+            <button type="button" id="source-file" role="radio" aria-checked="true">קובץ</button>
+            <button type="button" id="source-link" role="radio" aria-checked="false">קישור</button>
+          </div>
         </div>
         <div class="field" id="file-field">
           <label for="f-file"><span id="file-label">קובץ המערכת</span> <span class="req" id="file-req">*</span></label>
           <input type="file" id="f-file" accept=".zip,.html,.htm">
           <div class="hint" id="file-hint">ZIP שבתוכו index.html, או קובץ HTML אחד.</div>
+        </div>
+        <div class="field" id="url-field" hidden>
+          <label for="f-url">קישור <span class="req">*</span></label>
+          <input type="text" id="f-url" class="url" maxlength="2000" autocomplete="off" spellcheck="false" placeholder="https://">
+          <div class="hint" id="url-hint">כתובת שמתחילה ב-http:// או https://. הכרטיס יפתח אותה בכרטיסייה חדשה.</div>
         </div>
         <div class="field">
           <label for="f-icon">תמונה לכרטיס</label>
@@ -1485,10 +1548,11 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
+  <script src="matrix-user.js"></script>
   <script>
-    // Built-in systems, always shown first (the first is the leftmost card).
-    // Systems added from the "הוספת מערכת" button are saved by the server in
-    // Data\systems\<id>\ and are listed after these.
+    // Built-in systems. With no saved order they stay first (the first is the leftmost card)
+    // and systems added from "הוספת מערכת" follow, oldest first. Admin mode can drag
+    // the cards; that order is stored by the server in Data\system-order.json.
     var SYSTEMS = [
       {
         id: "tekken",
@@ -1509,6 +1573,9 @@
       var serverOk = false;   // false when the page is opened without the project server
       var added = [];
       var builtins = SYSTEMS.map(function (sys) { return builtinCard(sys, null); });
+      var systemOrder = [];   // server ids, left to right; empty means the default order
+      var cardDrag = null;
+      var suppressCardClick = false;
       var editing = null;     // the card being edited, or null when adding
       var updating = null;    // the card whose version is being updated
       var isAdmin = false;    // client mode by default: view only
@@ -1549,6 +1616,8 @@
         "empty-file": "הקובץ ריק.",
         "bad-zip": "לא הצלחנו לפתוח את קובץ ה-ZIP.",
         "no-entry": "לא נמצא index.html בתוך ה-ZIP. הוסיפו קובץ index.html שהוא דף הפתיחה של המערכת.",
+        "bad-url": "הקישור צריך להתחיל ב-http:// או https://.",
+        "link": "למערכת שהיא קישור אין קובץ לעדכן.",
         "too-large": "הקובץ גדול מדי (עד 150MB).",
         "forbidden": "הפעולה נחסמה. פתחו את המערכת מהקיצור «מטריקס».",
         "builtin": "את המערכת הזו מעדכנים יחד עם המטריקס, לא מכאן.",
@@ -1578,12 +1647,13 @@
 
       function cardHtml(sys) {
         var art = sys.icon
-          ? '<img src="' + esc(sys.icon) + '" alt="">'
+          ? '<img draggable="false" src="' + esc(sys.icon) + '" alt="">'
           : '<span class="letter-tile" style="background:' + tileColor(sys.title) + '">' + esc(sys.title.charAt(0)) + '</span>';
-        return '<a class="card" href="' + esc(sys.href) + '" data-system="' + esc(sys.id) + '">' +
+        var open = sys.external ? ' target="_blank" rel="noopener"' : "";
+        var hint = (serverOk && isAdmin) ? ' title="גררו לשינוי הסדר"' : "";
+        return '<a class="card' + (sys.external ? " card-link" : "") + '" href="' + esc(sys.href) + '"' + open + hint + ' draggable="false" data-system="' + esc(sys.id) + '" data-server="' + esc(sys.serverId) + '">' +
           '<span class="card-art">' + art + '</span>' +
           '<span><span class="card-label">' + esc(sys.title) + '</span>' +
-          (sys.subtitle ? '<span class="card-sub" style="display:block">' + esc(sys.subtitle) + '</span>' : '') +
           (sys.version ? '<span class="card-ver">גרסה ' + esc(sys.version) + '</span>' : '') +
           '</span></a>';
       }
@@ -1610,9 +1680,11 @@
           '<div class="card-tools">' +
           '<button class="card-remove card-perm" type="button" data-perm="' + key + '" aria-label="' + esc("הרשאות של " + sys.title) + '" title="מי רואה את המערכת">' + LOCK_ICON + '</button>' +
           '<button class="card-remove card-edit" type="button" data-edit="' + key + '" aria-label="' + esc("עריכת " + sys.title) + '" title="עריכת הכרטיס">' + EDIT_ICON + '</button>' +
+          (sys.kind === "added" && !sys.external
+            ? '<button class="card-remove card-update" type="button" data-update="' + esc(sys.id) + '" aria-label="' + esc("עדכון גרסה של " + sys.title) + '" title="עדכון גרסה">' + UPDATE_ICON + '</button>'
+            : '') +
           (sys.kind === "added"
-            ? '<button class="card-remove card-update" type="button" data-update="' + esc(sys.id) + '" aria-label="' + esc("עדכון גרסה של " + sys.title) + '" title="עדכון גרסה">' + UPDATE_ICON + '</button>' +
-              '<button class="card-remove" type="button" data-remove="' + esc(sys.id) + '" aria-label="' + esc("הסרת " + sys.title) + '" title="הסרת המערכת">' + TRASH_ICON + '</button>'
+            ? '<button class="card-remove" type="button" data-remove="' + esc(sys.id) + '" aria-label="' + esc("הסרת " + sys.title) + '" title="הסרת המערכת">' + TRASH_ICON + '</button>'
             : '') +
           '</div></div>';
       }
@@ -1621,27 +1693,198 @@
         return builtins.concat(added).filter(function (s) { return s.kind + ":" + s.id === key; })[0];
       }
 
+      // Saved order first. A system that is not in it yet keeps its default place
+      // after the ones that are (built-in systems, then added systems by date).
+      function orderedCards() {
+        var all = builtins.concat(added);
+        var rank = {};
+        for (var i = 0; i < systemOrder.length; i++) rank[systemOrder[i]] = i;
+        var tagged = [];
+        for (var j = 0; j < all.length; j++) {
+          var id = String(all[j].serverId);
+          tagged.push({
+            sys: all[j],
+            i: j,
+            r: Object.prototype.hasOwnProperty.call(rank, id) ? rank[id] : (100000 + j)
+          });
+        }
+        tagged.sort(function (a, b) { return a.r - b.r || a.i - b.i; });
+        var out = [];
+        for (var k = 0; k < tagged.length; k++) out.push(tagged[k].sys);
+        return out;
+      }
+
       function render() {
-        var html = builtins.filter(isVisible).map(wrappedCard);
-        added.filter(isVisible).forEach(function (sys) { html.push(wrappedCard(sys)); });
+        if (cardDrag) {
+          cardDrag = null;
+          host.classList.remove("is-dragging-now");
+        }
+        var html = orderedCards().filter(isVisible).map(wrappedCard);
         if (serverOk && isAdmin) {
           html.push('<button class="card card-add" type="button" id="add-open">' +
             '<span class="card-art"><span class="plus"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></span></span>' +
             '<span class="card-label">הוספת מערכת</span></button>');
         }
         host.innerHTML = html.join("");
+        host.classList.toggle("is-sorting", !!(serverOk && isAdmin));
       }
+
+      function sameIds(a, b) {
+        if (a.length !== b.length) return false;
+        for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+        return true;
+      }
+
+      function orderFromCards() {
+        var ids = [];
+        var seen = {};
+        var nodes = host.querySelectorAll(".card-wrap [data-server]");
+        for (var i = 0; i < nodes.length; i++) {
+          var id = nodes[i].getAttribute("data-server");
+          if (!id || seen[id]) continue;
+          seen[id] = true;
+          ids.push(id);
+        }
+        for (var j = 0; j < systemOrder.length; j++) {
+          if (!seen[systemOrder[j]]) { seen[systemOrder[j]] = true; ids.push(systemOrder[j]); }
+        }
+        return ids;
+      }
+
+      function clearDropMarks() {
+        var marked = host.querySelectorAll(".is-drop-before, .is-drop-after");
+        for (var i = 0; i < marked.length; i++) {
+          marked[i].classList.remove("is-drop-before");
+          marked[i].classList.remove("is-drop-after");
+        }
+      }
+
+      function dropSlot(x, y) {
+        if (!cardDrag) return null;
+        var wraps = host.querySelectorAll(".card-wrap");
+        var nearest = null;
+        var nearestGap = Infinity;
+        var nearestAfter = false;
+        for (var i = 0; i < wraps.length; i++) {
+          var node = wraps[i];
+          if (node === cardDrag.wrap) continue;
+          var rect = node.getBoundingClientRect();
+          if (y < rect.top - 28 || y > rect.bottom + 28) continue;
+          var inside = x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+          if (inside) return { node: node, after: x >= rect.left + rect.width / 2 };
+          var gap = x < rect.left ? rect.left - x : (x > rect.right ? x - rect.right : 0);
+          if (gap < nearestGap) {
+            nearestGap = gap;
+            nearest = node;
+            nearestAfter = x >= rect.left + rect.width / 2;
+          }
+        }
+        if (nearest && nearestGap <= 36) return { node: nearest, after: nearestAfter };
+        var add = host.querySelector(".card-add");
+        if (add) {
+          var addRect = add.getBoundingClientRect();
+          var overAdd = x >= addRect.left - 36 && x <= addRect.right + 36 && y >= addRect.top - 28 && y <= addRect.bottom + 28;
+          if (overAdd) return { node: add, after: false };
+        }
+        return null;
+      }
+
+      function showSlot(slot) {
+        clearDropMarks();
+        if (!slot) return;
+        slot.node.classList.add(slot.after ? "is-drop-after" : "is-drop-before");
+      }
+
+      function clearDragStyle(wrap) {
+        wrap.style.transform = "";
+        wrap.style.touchAction = "";
+      }
+
+      function finishCardDrag(commit) {
+        var state = cardDrag;
+        cardDrag = null;
+        clearDropMarks();
+        host.classList.remove("is-dragging-now");
+        if (!state) return;
+        clearDragStyle(state.wrap);
+        state.wrap.classList.remove("is-dragging");
+        if (!state.active) return;
+        suppressCardClick = true;
+        setTimeout(function () { suppressCardClick = false; }, 500);
+        if (!commit || !state.slot || !host.contains(state.wrap)) return;
+        var ref = state.slot.after ? state.slot.node.nextElementSibling : state.slot.node;
+        if (ref === state.wrap) return;
+        host.insertBefore(state.wrap, ref);
+        var ids = orderFromCards();
+        if (sameIds(ids, systemOrder)) return;
+        var prev = systemOrder.slice();
+        systemOrder = ids.slice();
+        send("PUT", "api/systems/order", JSON.stringify({ ids: ids }), { "Content-Type": "application/json" }).then(function () {
+          toast("הסדר נשמר.");
+        }, function () {
+          systemOrder = prev;
+          render();
+          toast("שמירת הסדר נכשלה. נסו שוב.");
+        });
+      }
+
+      host.addEventListener("pointerdown", function (e) {
+        if (!serverOk || !isAdmin || e.button !== 0) return;
+        if (e.target.closest && e.target.closest("button")) return;
+        var wrap = e.target.closest ? e.target.closest(".card-wrap") : null;
+        if (!wrap || wrap.parentNode !== host) return;
+        cardDrag = { wrap: wrap, x: e.clientX, y: e.clientY, active: false, pid: e.pointerId, slot: null };
+      });
+      host.addEventListener("dragstart", function (e) {
+        if (serverOk && isAdmin) e.preventDefault();
+      });
+      window.addEventListener("pointermove", function (e) {
+        if (!cardDrag || e.pointerId !== cardDrag.pid) return;
+        var dx = e.clientX - cardDrag.x;
+        var dy = e.clientY - cardDrag.y;
+        if (!cardDrag.active) {
+          if (dx * dx + dy * dy < 64) return;
+          cardDrag.active = true;
+          cardDrag.wrap.classList.add("is-dragging");
+          host.classList.add("is-dragging-now");
+          cardDrag.wrap.style.touchAction = "none";
+          try { cardDrag.wrap.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+        e.preventDefault();
+        cardDrag.wrap.style.transform = "translate(" + dx + "px," + dy + "px)";
+        cardDrag.slot = dropSlot(e.clientX, e.clientY);
+        showSlot(cardDrag.slot);
+      }, { passive: false });
+      window.addEventListener("pointerup", function (e) {
+        if (!cardDrag || e.pointerId !== cardDrag.pid) return;
+        finishCardDrag(true);
+      });
+      window.addEventListener("pointercancel", function (e) {
+        if (!cardDrag || e.pointerId !== cardDrag.pid) return;
+        finishCardDrag(false);
+      });
+      host.addEventListener("click", function (e) {
+        if (!suppressCardClick) return;
+        e.preventDefault();
+        e.stopPropagation();
+        suppressCardClick = false;
+      }, true);
 
       function fromServer(meta) {
         var base = "systems/" + encodeURIComponent(meta.id) + "/";
+        var link = String(meta.url || "");
+        // A link system has no pages in the Matrix folder. The card opens the address itself.
+        var external = !meta.entry && /^https?:\/\//i.test(link);
         return {
           kind: "added",
           id: meta.id,
           serverId: meta.id,
           title: String(meta.title || ""),
           subtitle: String(meta.subtitle || ""),
-          // Opened inside system.html, which adds the top bar with the way back here.
-          href: "system.html?id=" + encodeURIComponent(meta.id),
+          // A file system opens inside system.html, which adds the top bar with the way back here.
+          href: external ? link : ("system.html?id=" + encodeURIComponent(meta.id)),
+          external: external,
+          url: external ? link : "",
           icon: meta.icon ? base + pathUrl(meta.icon) : "",
           customIcon: String(meta.icon || "").indexOf("card-icon") === 0,
           version: String(meta.version || ""),
@@ -1656,7 +1899,10 @@
         return fetch("api/access", { cache: "no-store", headers: adminHeaders() }).then(function (res) {
           return res.ok ? res.json() : null;
         }).then(function (data) {
-          blocked = data && Array.isArray(data.blocked) ? data.blocked.map(function (id) { return String(id).toLowerCase(); }) : [];
+          var raw = data && data.blocked;
+          if (typeof raw === "string") raw = raw ? [raw] : [];
+          else if (!Array.isArray(raw)) raw = [];
+          blocked = raw.map(function (id) { return String(id).toLowerCase(); });
         }).catch(function () { blocked = []; });
       }
 
@@ -1668,8 +1914,17 @@
         }).catch(function () { perms = {}; });
       }
 
+      function loadOrder() {
+        return fetch("api/systems/order", { cache: "no-store" }).then(function (res) {
+          return res.ok ? res.json() : null;
+        }).then(function (data) {
+          var ids = data && data.ids;
+          systemOrder = Array.isArray(ids) ? ids.map(function (id) { return String(id); }) : [];
+        }).catch(function () { systemOrder = []; });
+      }
+
       function fetchSystems() {
-        return Promise.all([fetch("api/systems", { cache: "no-store", headers: adminHeaders() }), loadAccess()]).then(function (all) {
+        return Promise.all([fetch("api/systems", { cache: "no-store", headers: adminHeaders() }), loadAccess(), loadOrder()]).then(function (all) {
           var res = all[0];
           if (!res.ok) throw new Error("old-server");
           return res.json();
@@ -1678,18 +1933,24 @@
           builtins = SYSTEMS.map(function (sys) {
             return builtinCard(sys, list.filter(function (m) { return m && m.id === "builtin-" + sys.id; })[0] || null);
           });
-          added = list.filter(function (m) { return m && m.id && m.entry && !m.builtin; })
+          added = list.filter(function (m) { return m && m.id && !m.builtin && (m.entry || m.url); })
             .sort(function (a, b) { return String(a.added || "").localeCompare(String(b.added || "")); })
             .map(fromServer);
         });
       }
 
       function refreshSystems() {
-        return Promise.all([fetchSystems(), isAdmin ? loadPerms() : null]).then(render, function () {});
+        var job = Promise.all([fetchSystems(), isAdmin ? loadPerms() : null]).then(render, function () {});
+        refreshSystems.job = job;
+        return job;
       }
 
       var bootAt = Date.now();
+      var bootFinished = false;
+      var opening = true;
       function hideBootScreen() {
+        if (bootFinished) return;
+        bootFinished = true;
         var screen = document.getElementById("boot-screen");
         if (!screen || screen.classList.contains("is-done")) return;
         screen.classList.add("is-done");
@@ -1698,21 +1959,72 @@
         window.setTimeout(function () { screen.hidden = true; }, reduce ? 0 : 360);
       }
       function finishBoot() {
+        if (bootFinished) return;
         var wait = 900 - (Date.now() - bootAt);
         window.setTimeout(hideBootScreen, wait > 0 ? wait : 0);
       }
-      window.setTimeout(hideBootScreen, 8000);
+      // A request that never returns must not leave the cover up forever.
+      window.setTimeout(hideBootScreen, 25000);
+
+      // Logos, system icons and hero photos. The cover stays until they have settled.
+      function whenImagesSettled() {
+        return new Promise(function (resolve) {
+          var pending = 0;
+          var finished = false;
+          function finish() {
+            if (finished) return;
+            finished = true;
+            resolve();
+          }
+          Array.prototype.forEach.call(document.images, function (img) {
+            if (img.complete) return;
+            pending++;
+            function end() {
+              img.removeEventListener("load", end);
+              img.removeEventListener("error", end);
+              pending--;
+              if (pending <= 0) finish();
+            }
+            img.addEventListener("load", end);
+            img.addEventListener("error", end);
+          });
+          if (pending <= 0) finish();
+          window.setTimeout(finish, 8000);
+        });
+      }
+      function whenPageReady() {
+        var fonts = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+        var fontCap = new Promise(function (resolve) { window.setTimeout(resolve, 3000); });
+        return Promise.all([
+          Promise.race([fonts.catch(function () {}), fontCap]),
+          whenImagesSettled()
+        ]).then(function () {
+          return new Promise(function (resolve) {
+            window.requestAnimationFrame(function () {
+              window.requestAnimationFrame(resolve);
+            });
+          });
+        });
+      }
 
       function load() {
-        if (location.protocol !== "http:") { render(); finishBoot(); return; }
+        var gateBoot = opening;
+        function reveal() {
+          if (!gateBoot || bootFinished) return;
+          opening = false;
+          // setAdmin may refresh the cards after the first draw. Wait for that too.
+          var extra = refreshSystems.job || Promise.resolve();
+          extra.then(whenPageReady).then(finishBoot);
+        }
+        function rest() {
+          var who = window.matrixUser ? Promise.resolve(window.matrixUser("מסך המערכות")) : Promise.resolve();
+          return Promise.all([who, checkAdmin(), loadHero(), loadEvents(), loadLinks()]);
+        }
+        if (location.protocol !== "http:") { render(); reveal(); return; }
         fetchSystems().then(function () {
           serverOk = true;
           render();
-          finishBoot();
-          // Notes this visit (the Windows account on this computer) for the admin's user list.
-          fetch("api/whoami?place=" + encodeURIComponent("מסך המערכות"), { cache: "no-store" }).catch(function () {});
-          return Promise.all([checkAdmin(), loadHero(), loadEvents(), loadLinks()]);
-        }).catch(function () { render(); finishBoot(); });
+        }).catch(function () { render(); }).then(rest).then(reveal, reveal);
       }
 
       function errorText(code) {
@@ -2537,7 +2849,7 @@
         return [who.user, who.name, who.full].some(function (v) { return v && e === personKey(v); });
       }
 
-      function allCards() { return builtins.concat(added); }
+      function allCards() { return orderedCards(); }
       function ruleOf(card) { return perms[card.serverId] || { mode: "all", users: [] }; }
       function chipFor(card) {
         var r = ruleOf(card);
@@ -2548,7 +2860,7 @@
       // How an entry typed for someone who has not opened the Matrix yet is read.
       function entryKind(entry) {
         if (entry.indexOf("\\") >= 0) return "חשבון Windows";
-        if (/^[A-Za-z0-9._@-]+$/.test(entry)) return "שם משתמש Windows";
+        if (/^[A-Za-z0-9._@-]+$/.test(entry)) return "מספר אישי";
         return "שם מלא";
       }
 
@@ -2605,7 +2917,7 @@
         $("perm-new-input").placeholder = kind === "user" ? "למשל s1234567 או DOMAIN\\s1234567" : "למשל ישראל ישראלי";
         $("perm-new-input").dir = kind === "user" ? "ltr" : "rtl";
         $("perm-new-hint").textContent = kind === "user"
-          ? "השם שאיתו נכנסים ל-Windows (לא השם המלא). אפשר לכתוב אותו עם הדומיין לפניו. זו הדרך המדויקת ביותר."
+          ? "המספר האישי שאיתו נכנסים ל-Windows (לא השם המלא). אפשר לכתוב אותו עם הדומיין לפניו. זו הדרך המדויקת ביותר."
           : "השם בדיוק כמו במסך הכניסה של Windows, בלי היחידה שאחרי המקף. שימו לב: אם יש שני אנשים באותו שם, שניהם יקבלו הרשאה.";
       }
 
@@ -2739,7 +3051,7 @@
         if (!text) { input.focus(); return; }
         var kind = document.querySelector('input[name="perm-kind"]:checked').value;
         if (kind === "user" && /\s/.test(text)) {
-          $("perm-error").textContent = "בשם משתמש Windows אין רווחים. אם זה שם מלא, בחרו «לפי שם מלא».";
+          $("perm-error").textContent = "במספר אישי אין רווחים. אם זה שם מלא, בחרו «לפי שם מלא».";
           $("perm-error").hidden = false;
           return;
         }
@@ -2758,6 +3070,31 @@
 
       function submitLabel() { return editing ? "שמירה" : "הוספה"; }
 
+      function validWebUrl(value) {
+        if (!value || value.length > 2000 || /\s/.test(value)) return false;
+        return /^https?:\/\/[^\s]+$/i.test(value);
+      }
+
+      // "file" keeps the ZIP / HTML upload. "link" asks only for an address.
+      function setSourceMode(mode) {
+        var link = mode === "link";
+        var editingLink = !!(editing && editing.external);
+        var showLink = editingLink || (!editing && link);
+        $("source-file").setAttribute("aria-checked", link ? "false" : "true");
+        $("source-link").setAttribute("aria-checked", link ? "true" : "false");
+        $("source-field").hidden = !!editing;
+        $("file-field").hidden = !!editing || showLink;
+        $("url-field").hidden = !showLink;
+        if (!editing) {
+          $("add-lead").textContent = showLink
+            ? "הכרטיס ייפתח בכרטיסייה חדשה אל הקישור, ויופיע כאן לכל מי שפותח את המטריקס."
+            : "המערכת והנתונים שלה נשמרים בתיקיית המטריקס, והיא תופיע כאן לכל מי שפותח אותו.";
+          $("icon-hint").textContent = showLink
+            ? "לא חובה. בלי תמונה תוצג האות הראשונה של השם."
+            : "לא חובה. בלי תמונה ייעשה שימוש ב-icon או logo מתוך ה-ZIP, או באות הראשונה של השם.";
+        }
+      }
+
       // card: the card to edit, or nothing to add a new system.
       function openDialog(card) {
         editing = card || null;
@@ -2767,28 +3104,32 @@
         submitBtn.textContent = submitLabel();
         $("add-title").textContent = editing ? "עריכת מערכת" : "הוספת מערכת";
         $("add-lead").textContent = editing
-          ? "אפשר לשנות את השם, התיאור והתמונה. עדכון התוכן של המערכת, בלי לגעת בנתונים ששמורים בה, נעשה מכפתור עדכון הגרסה שעל הכרטיס."
+          ? (editing.external
+            ? "אפשר לשנות את השם, הקישור והתמונה."
+            : "אפשר לשנות את השם והתמונה. עדכון התוכן של המערכת, בלי לגעת בנתונים ששמורים בה, נעשה מכפתור עדכון הגרסה שעל הכרטיס.")
           : "המערכת והנתונים שלה נשמרים בתיקיית המטריקס, והיא תופיע כאן לכל מי שפותח אותו.";
         $("f-name").value = editing ? editing.title : "";
-        $("f-sub").value = editing ? editing.subtitle : "";
-        // Replacing the pages is a version update, not an edit of the card.
-        $("file-field").hidden = !!editing;
+        $("f-url").value = editing && editing.external ? editing.url : "";
         $("file-label").textContent = "קובץ המערכת";
         $("file-req").hidden = false;
         $("file-hint").textContent = "ZIP שבתוכו index.html, או קובץ HTML אחד.";
         $("icon-hint").textContent = editing
           ? "לא חובה. בחירת תמונה מחליפה את התמונה הנוכחית."
           : "לא חובה. בלי תמונה ייעשה שימוש ב-icon או logo מתוך ה-ZIP, או באות הראשונה של השם.";
+        setSourceMode("file");
         $("icon-reset-row").hidden = !(editing && editing.customIcon);
         $("builtin-reset").hidden = !(editing && editing.kind === "builtin" && editing.overridden);
         dialog.showModal();
         $("f-name").focus();
       }
 
+      $("source-file").addEventListener("click", function () { setSourceMode("file"); showError(""); });
+      $("source-link").addEventListener("click", function () { setSourceMode("link"); showError(""); });
+
       $("builtin-reset").addEventListener("click", function () {
         if (!editing || editing.kind !== "builtin") return;
         var card = editing;
-        if (!window.confirm("להחזיר את הכרטיס «" + card.title + "» לשם, לתיאור ולתמונה המקוריים?")) return;
+        if (!window.confirm("להחזיר את הכרטיס «" + card.title + "» לשם ולתמונה המקוריים?")) return;
         send("DELETE", "api/systems/" + encodeURIComponent(card.serverId), null, {}).then(function () {
           dialog.close();
           load();
@@ -2827,13 +3168,20 @@
       form.addEventListener("submit", function (event) {
         event.preventDefault();
         var name = document.getElementById("f-name").value.trim();
-        var sub = document.getElementById("f-sub").value.trim();
+        var sub = editing ? (editing.subtitle || "") : "";
         var file = document.getElementById("f-file").files[0];
         var icon = document.getElementById("f-icon").files[0];
         var iconReset = $("f-icon-reset").checked;
+        var addingLink = !editing && $("source-link").getAttribute("aria-checked") === "true";
+        var linkUrl = document.getElementById("f-url").value.trim();
         if (editing) file = null;
         if (!name) { showError("צריך לתת שם למערכת."); document.getElementById("f-name").focus(); return; }
-        if (!file && !editing) { showError("צריך לבחור קובץ ZIP או HTML."); return; }
+        if (addingLink || (editing && editing.external)) {
+          if (!validWebUrl(linkUrl)) { showError(errorText("bad-url")); document.getElementById("f-url").focus(); return; }
+        } else if (!file && !editing) {
+          showError("צריך לבחור קובץ ZIP או HTML.");
+          return;
+        }
         if (file && !/\.(zip|html?)$/i.test(file.name)) { showError(errorText("bad-type")); return; }
         if (icon && !/\.(png|svg|jpe?g|webp|gif)$/i.test(icon.name)) { showError(errorText("bad-type")); return; }
 
@@ -2849,6 +3197,7 @@
             "Content-Type": "application/octet-stream"
           };
           if (file) headers["X-File-Name"] = encodeURIComponent(file.name);
+          if (card.external) headers["X-System-Url"] = encodeURIComponent(linkUrl);
           submitBtn.textContent = "שומר…";
           send("PUT", url, file || null, headers).then(function () {
             if (icon) {
@@ -2871,6 +3220,29 @@
         }
 
         submitBtn.textContent = "מוסיף…";
+        if (addingLink) {
+          send("POST", "api/systems", null, {
+            "X-System-Name": encodeURIComponent(name),
+            "X-System-Subtitle": encodeURIComponent(sub),
+            "X-System-Url": encodeURIComponent(linkUrl)
+          }).then(function (meta) {
+            if (!icon) return meta;
+            return send("PUT", "api/systems/" + encodeURIComponent(meta.id) + "/icon", icon, {
+              "X-File-Name": encodeURIComponent(icon.name),
+              "Content-Type": "application/octet-stream"
+            }).catch(function () { return meta; });
+          }).then(function (meta) {
+            added.push(fromServer(meta));
+            render();
+            dialog.close();
+            toast("«" + meta.title + "» נוספה.");
+          }).catch(function (err) {
+            showError(errorText(err.message));
+            submitBtn.disabled = false;
+            submitBtn.textContent = "הוספה";
+          });
+          return;
+        }
         send("POST", "api/systems", file, {
           "X-System-Name": encodeURIComponent(name),
           "X-System-Subtitle": encodeURIComponent(sub),

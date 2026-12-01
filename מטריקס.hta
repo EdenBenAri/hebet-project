@@ -116,6 +116,13 @@
     cursor: pointer;
   }
   .retry:hover { background: #0054c6; }
+  .version {
+    margin: 14px 0 0;
+    color: rgba(255, 255, 255, 0.62);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+  }
   .hidden { display: none; }
 </style>
 </head>
@@ -125,6 +132,7 @@
     <div class="title">מטריקס</div>
     <div class="status" id="status">פותח את הפרויקט</div>
     <div class="bar" id="bar"><span></span></div>
+    <div class="version" id="boot-version">גרסה 1.1</div>
     <button class="retry hidden" id="retry" type="button">נסו שוב</button>
   </div>
 
@@ -220,6 +228,24 @@
     try { return shell.ExpandEnvironmentStrings("%USERNAME%"); } catch (e) { return ""; }
   }
 
+  // גרסת התוכנה מ-Data\version.json. כל עדכון שמכינים ללקוח מעלה את המספר.
+  function readAppVersion() {
+    try {
+      var path = dataDir + "\\version.json";
+      if (!fso.FileExists(path)) return "";
+      var ts = fso.OpenTextFile(path, 1, false, 0);
+      var text = ts.ReadAll();
+      ts.Close();
+      var m = /"version"\s*:\s*"([^"]+)"/.exec(text);
+      return m ? m[1] : "";
+    } catch (e) { return ""; }
+  }
+
+  function showAppVersion() {
+    var ver = readAppVersion();
+    if (ver) $("boot-version").innerText = "גרסה " + ver;
+  }
+
   function startServer() {
     var ps = shell.ExpandEnvironmentStrings("%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe");
     var script = dataDir + "\\hebet-server.ps1";
@@ -296,6 +322,7 @@
         // Look again: the window may have been opened before the share was reachable.
         appDir = getAppDir();
         dataDir = appDir + "\\Data";
+        showAppVersion();
       }
       if (!hasData(appDir)) {
         setStatus("התיקייה Data חסרה או לא שלמה ליד הקובץ הזה.", true);
@@ -316,6 +343,7 @@
       shell = new ActiveXObject("WScript.Shell");
       appDir = getAppDir();
       dataDir = appDir + "\\Data";
+      showAppVersion();
     } catch (e) {
       setStatus("לא הצלחנו לקרוא את תיקיית הפרויקט.", true);
       return;

@@ -21,6 +21,7 @@ function Test-SkippedName([string]$name) {
   if ($leaf -like "hebet-data*") { return $true }
   if ($leaf -eq "hebet-server.log") { return $true }
   if ($leaf -eq "permissions.json") { return $true }   # who sees which system: the client's own setting
+  if ($leaf -eq "system-order.json") { return $true }  # card order: the client's own setting
   if ($leaf -like "*.tmp" -or $leaf -eq "thumbs.db" -or $leaf -eq "desktop.ini") { return $true }
   return $false
 }
@@ -41,13 +42,41 @@ function Copy-TreeFiltered([string]$from, [string]$to) {
   }
 }
 
+# Enter בחלון הזה משתמש במספר הבא (1.1 הופך ל-1.2). אפשר גם להקליד מספר אחר.
+# המספר נשמר ב-version.json ומוצג במסך הטעינה אחרי שהלקוח מעדכן.
+function Step-AppVersion([string]$version) {
+  $version = $(if ($version) { $version.Trim() } else { "" })
+  if ($version -match '^(.*?)(\d+)$') {
+    return $Matches[1] + ([int64]$Matches[2] + 1)
+  }
+  if (-not $version) { return "1.1" }
+  return ($version + ".1")
+}
+
 $versionFile = Join-Path $data "version.json"
-$version = "2.0"
+$version = "1.1"
+$appName = "מטריקס"
 try {
   $info = [System.IO.File]::ReadAllText($versionFile) | ConvertFrom-Json
   if ($info.version) { $version = [string]$info.version }
+  if ($info.name) { $appName = [string]$info.name }
 } catch {}
+$previousVersion = $version
+$suggested = Step-AppVersion $version
+Write-Host ""
+Write-Host "Current version: $previousVersion"
+Write-Host "Type the version number for this package, for example $suggested"
+Write-Host "Press Enter alone to use $suggested"
+while ($true) {
+  $typed = Read-Host "Version"
+  if ($null -eq $typed) { $typed = "" }
+  $typed = $typed.Trim()
+  if (-not $typed) { $typed = $suggested }
+  if ($typed -match '^[0-9A-Za-z][0-9A-Za-z.\-]{0,39}$') { $version = $typed; break }
+  Write-Host "Use a version such as 1.2" -ForegroundColor Yellow
+}
 $built = (Get-Date).ToString("s")
+Write-Host "This package will be version $version"
 
 $desktop = [Environment]::GetFolderPath("Desktop")
 $zipName = "מטריקס - עדכון " + $version + " - " + (Get-Date).ToString("yyyy-MM-dd") + ".zip"
@@ -61,8 +90,8 @@ try {
   Copy-Item -LiteralPath (Join-Path $root "עדכון את המערכת שלי.bat") -Destination $bundle -Force
   Copy-TreeFiltered $data (Join-Path $bundle "Data")
 
-  # The package carries the date it was built, shown to the client by the update.
-  $stamped = [ordered]@{ name = "מטריקס"; version = $version; built = $built }
+  # The package carries the raised version and the date it was built.
+  $stamped = [ordered]@{ name = $appName; version = $version; built = $built }
   [System.IO.File]::WriteAllText((Join-Path $bundle "Data\version.json"), ($stamped | ConvertTo-Json -Compress), (New-Object System.Text.UTF8Encoding $false))
 
   $leaks = @(Get-ChildItem -LiteralPath $bundle -Recurse -Force -File | Where-Object {
@@ -89,6 +118,8 @@ try {
     if ($names -notcontains $need) { Fail "חסר בחבילה: $need" }
   }
   $systems = @($names | Where-Object { $_ -match '^Data/systems/sys-[^/]+/meta\.json$' }).Count
+  $saved = [ordered]@{ name = $appName; version = $version; built = $built }
+  [System.IO.File]::WriteAllText($versionFile, ($saved | ConvertTo-Json -Compress), (New-Object System.Text.UTF8Encoding $false))
 } finally {
   try { Remove-Item -LiteralPath $stage -Recurse -Force } catch {}
 }
@@ -96,5 +127,5 @@ try {
 Write-Host ""
 Write-Host "החבילה מוכנה לשליחה:" -ForegroundColor Green
 Write-Host $zipPath
-Write-Host "מטריקס $version. כולל את תקן מצבה זרועי ועוד $systems מערכות. קובצי הנתונים והגיבויים לא נכללו."
+Write-Host "מטריקס $version (הגרסה הקודמת: $previousVersion). כולל את תקן מצבה זרועי ועוד $systems מערכות. קובצי הנתונים והגיבויים לא נכללו."
 Write-Host "הלקוח מחלץ את הקובץ, לוחץ «עדכון את המערכת שלי», ומדביק את כתובת התיקייה הקיימת."

@@ -173,6 +173,89 @@
     }
     .message strong { color: var(--ink); font-size: 20px; }
     [hidden] { display: none !important; }
+
+    body.boot-open { overflow: hidden; }
+    .boot-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 20px;
+      background-color: #07111f;
+      background-image:
+        radial-gradient(ellipse 560px 460px at 50% 42%, rgba(0, 100, 224, 0.34), transparent 68%),
+        linear-gradient(180deg, #10284a 0%, #07111f 52%, #04101c 100%);
+      transition: opacity 0.35s ease;
+    }
+    .boot-screen.is-done { opacity: 0; pointer-events: none; }
+    .boot-back {
+      position: absolute;
+      top: 16px;
+      inset-inline-start: 16px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 40px;
+      padding: 0 14px 0 12px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.95rem;
+      text-decoration: none;
+    }
+    .boot-back:hover { background: rgba(255, 255, 255, 0.16); }
+    .boot-back:focus-visible { outline: 3px solid #4da3ff; outline-offset: 2px; }
+    .boot-back svg { flex: none; }
+    .boot-card { display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .boot-loader {
+      display: block;
+      width: min(220px, 52vw);
+      height: auto;
+      border-radius: 28px;
+      background: #000;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+    .boot-title {
+      margin: 22px 0 0;
+      color: #fff;
+      font-size: clamp(1.6rem, 3vw, 2rem);
+      font-weight: 800;
+      line-height: 1.2;
+    }
+    .boot-status { margin: 8px 0 0; color: rgba(255, 255, 255, 0.78); font-size: 1rem; font-weight: 500; }
+    .boot-status:empty { display: none; }
+    .boot-status.is-denied { max-width: 22rem; color: #fff; font-size: 1.2rem; font-weight: 800; line-height: 1.45; }
+    .boot-version { margin: 16px 0 0; color: rgba(255, 255, 255, 0.62); font-size: 0.95rem; font-weight: 700; letter-spacing: 0.03em; }
+    .boot-bar {
+      width: 148px;
+      height: 3px;
+      margin-top: 22px;
+      overflow: hidden;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+    .boot-bar span {
+      display: block;
+      width: 42%;
+      height: 100%;
+      border-radius: inherit;
+      background: #4da3ff;
+      animation: boot-slide 1.15s ease-in-out infinite;
+    }
+    @keyframes boot-slide {
+      0% { transform: translateX(140%); }
+      100% { transform: translateX(-240%); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .boot-screen { transition: none; }
+      .boot-bar span { animation: none; width: 100%; }
+    }
+    @media print { .boot-screen { display: none !important; } }
+
     @media (max-width: 560px) {
       .appbar { padding: 0 14px; height: 58px; }
       .brand img { height: 36px; }
@@ -186,7 +269,29 @@
     }
   </style>
 </head>
-<body>
+<body class="boot-open">
+  <div class="boot-screen" id="boot-screen" role="status" aria-live="polite" aria-label="טוען את המערכת">
+    <a class="boot-back" href="portal.html"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path></svg>כל המערכות</a>
+    <div class="boot-card">
+      <img class="boot-loader" src="Heber_Loader.gif" alt="">
+      <p class="boot-title" id="boot-title">מטריקס</p>
+      <p class="boot-status" id="boot-status"></p>
+      <div class="boot-bar" aria-hidden="true"><span></span></div>
+      <p class="boot-version" id="boot-version">גרסה 1.1</p>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var el = document.getElementById("boot-version");
+      if (!el) return;
+      fetch("version.json", { cache: "no-store" }).then(function (res) {
+        return res.ok ? res.json() : null;
+      }).then(function (info) {
+        var v = info && info.version ? String(info.version).replace(/^\s+|\s+$/g, "") : "";
+        if (v) el.textContent = "גרסה " + v;
+      }).catch(function () {});
+    })();
+  </script>
   <header class="appbar">
     <div class="bar-start">
     <a class="btn btn-back" href="portal.html" aria-label="חזרה למסך המערכות" title="חזרה לכל המערכות"><svg class="back-arrow" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path></svg><span class="btn-label">כל המערכות</span></a>
@@ -209,7 +314,31 @@
       var id = (/[?&]id=([^&#]+)/.exec(location.search) || [])[1];
       try { id = id ? decodeURIComponent(id) : ""; } catch (e) { id = ""; }
 
+      var bootAt = Date.now();
+      var bootFinished = false;
+      function hideBootScreen() {
+        if (bootFinished) return;
+        bootFinished = true;
+        var screen = document.getElementById("boot-screen");
+        if (!screen) return;
+        screen.classList.add("is-done");
+        document.body.classList.remove("boot-open");
+        var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        window.setTimeout(function () { screen.hidden = true; }, reduce ? 0 : 360);
+      }
+      function finishBoot() {
+        var wait = 900 - (Date.now() - bootAt);
+        window.setTimeout(hideBootScreen, wait > 0 ? wait : 0);
+      }
+      function dismissBoot() {
+        bootFinished = true;
+        var screen = document.getElementById("boot-screen");
+        if (screen) screen.hidden = true;
+        document.body.classList.remove("boot-open");
+      }
+
       function fail(title, text) {
+        dismissBoot();
         document.getElementById("message-title").textContent = title;
         document.getElementById("message-text").textContent = text;
         document.getElementById("message").hidden = false;
@@ -217,35 +346,103 @@
       function pathUrl(path) {
         return String(path).split("/").map(encodeURIComponent).join("/");
       }
+      // api/access may return one id as a string (PowerShell JSON). Always read a list.
+      function blockedIds(data) {
+        var raw = data && data.blocked;
+        if (typeof raw === "string") raw = raw ? [raw] : [];
+        else if (!Array.isArray(raw)) raw = [];
+        return raw.map(function (item) { return String(item).toLowerCase(); });
+      }
+      // Stay on the loading screen, say why, then leave for the Matrix home.
+      function denyAccess(text) {
+        bootFinished = true;
+        var status = document.getElementById("boot-status");
+        var bar = document.querySelector("#boot-screen .boot-bar");
+        var loader = document.querySelector("#boot-screen .boot-loader");
+        if (status) {
+          status.textContent = text || "אין לך הרשאות. דבר עם המנהל.";
+          status.classList.add("is-denied");
+        }
+        if (bar) bar.hidden = true;
+        if (loader) loader.hidden = true;
+        window.setTimeout(function () { location.replace("portal.html"); }, 2800);
+      }
 
       if (!/^sys-[a-z0-9-]+$/.test(id)) { fail("המערכת לא נמצאה", "חזרו למסך המערכות ובחרו מערכת."); return; }
 
-      fetch("api/systems", { cache: "no-store" }).then(function (res) {
-        if (!res.ok) throw new Error("server");
+      // Permissions first, before the system page is requested. A direct link must
+      // not open the system for someone the admin left off the list.
+      fetch("api/access", { cache: "no-store" }).then(function (res) {
+        if (!res.ok) throw new Error("access");
         return res.json();
-      }).then(function (list) {
-        var meta = (Array.isArray(list) ? list : []).filter(function (m) { return m && m.id === id; })[0];
-        if (!meta || !meta.entry) {
-          // Hidden systems are left out of the list: tell "no permission" apart from "removed".
-          fetch("api/access", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (acc) {
-            if (acc && Array.isArray(acc.blocked) && acc.blocked.indexOf(id) >= 0) {
-              fail("אין לך הרשאה למערכת הזו", "היא פתוחה רק למשתמשים שהמנהל בחר. אם צריך גישה, פנה למנהל המטריקס.");
-            } else {
-              fail("המערכת לא נמצאה", "ייתכן שהיא הוסרה. חזרו למסך המערכות.");
-            }
-          }).catch(function () { fail("המערכת לא נמצאה", "ייתכן שהיא הוסרה. חזרו למסך המערכות."); });
+      }).then(function (acc) {
+        if (blockedIds(acc).indexOf(id.toLowerCase()) >= 0) {
           if (window.matrixUser) window.matrixUser("");
+          denyAccess("אין לך הרשאות. דבר עם המנהל.");
+          return null;
+        }
+        return fetch("api/systems", { cache: "no-store" }).then(function (res) {
+          if (!res.ok) throw new Error("server");
+          return res.json();
+        });
+      }).then(function (list) {
+        if (!list) return;
+        var meta = (Array.isArray(list) ? list : []).filter(function (m) { return m && m.id === id; })[0];
+        var link = meta ? String(meta.url || "") : "";
+        var isLink = meta && !meta.entry && /^https?:\/\//i.test(link);
+        if (!meta || (!meta.entry && !isLink)) {
+          fail("המערכת לא נמצאה", "ייתכן שהיא הוסרה. חזרו למסך המערכות.");
+          if (window.matrixUser) window.matrixUser("");
+          return;
+        }
+        if (isLink) {
+          location.replace(link);
           return;
         }
         var title = String(meta.title || "");
         document.title = title + " · מטריקס";
+        var bootTitle = document.getElementById("boot-title");
+        if (bootTitle && title) bootTitle.textContent = title;
         var frame = document.getElementById("frame");
+        var bootSeen = false;
+        function onBootMessage(e) {
+          if (bootSeen || bootFinished) return;
+          if (e.origin !== location.origin || e.source !== frame.contentWindow) return;
+          var msg = e.data;
+          if (!msg || msg.type !== "matrix-boot" || !msg.ready) return;
+          bootSeen = true;
+          window.removeEventListener("message", onBootMessage);
+          finishBoot();
+        }
+        window.addEventListener("message", onBootMessage);
+        frame.addEventListener("load", function onFrameLoad() {
+          frame.removeEventListener("load", onFrameLoad);
+          window.setTimeout(function () {
+            if (bootSeen || bootFinished) return;
+            var signaled = false;
+            try { signaled = !!(frame.contentWindow && frame.contentWindow.__matrixBoot); } catch (err) {}
+            if (signaled) return;
+            bootSeen = true;
+            window.removeEventListener("message", onBootMessage);
+            finishBoot();
+          }, 0);
+        });
+        window.setTimeout(function () {
+          if (bootSeen || bootFinished) return;
+          bootSeen = true;
+          window.removeEventListener("message", onBootMessage);
+          finishBoot();
+        }, 25000);
         frame.title = title;
         frame.src = "systems/" + encodeURIComponent(id) + "/" + pathUrl(meta.entry);
         frame.hidden = false;
         if (window.matrixUser) window.matrixUser(title);
-      }).catch(function () {
-        fail("לא הצלחנו לפתוח את המערכת", "פתחו את הפרויקט מהקיצור «מטריקס» ונסו שוב.");
+      }).catch(function (err) {
+        if (err && err.message === "server") {
+          fail("לא הצלחנו לפתוח את המערכת", "פתחו את הפרויקט מהקיצור «מטריקס» ונסו שוב.");
+        } else {
+          denyAccess("לא הצלחנו לבדוק את ההרשאות. חוזרים למטריקס.");
+        }
         if (window.matrixUser) window.matrixUser("");
       });
 

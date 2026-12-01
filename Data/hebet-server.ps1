@@ -189,6 +189,181 @@ if (-not $listener) {
   exit 1
 }
 
+try { $listener.IgnoreWriteExceptions = $true } catch {}
+
+# Files are served off the request thread. One open page asks for the document,
+# the fonts and the pictures together; when many people enter at once those
+# reads used to queue behind each other, and behind a save, on the only thread.
+# The cache keeps the last good bytes, so a file another computer is saving
+# does not make everyone wait and retry.
+Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Concurrent;
+using System.IO;
+using System.Net;
+using System.Text;
+using System.Threading;
+
+public static class HebetFast {
+  static int Port;
+  static readonly ConcurrentDictionary<string, Entry> Cache = new ConcurrentDictionary<string, Entry>(StringComparer.OrdinalIgnoreCase);
+  static readonly ConcurrentDictionary<string, object> Gates = new ConcurrentDictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+  const long RecheckTicks = 20000000L; // 2 seconds
+
+  class Entry {
+    public long Stamp;
+    public byte[] Bytes;
+    public string Etag;
+    public long CheckedUtc;
+  }
+
+  public static void Init(int port) { Port = port; }
+
+  public static void Drop(string path) {
+    Entry ignored;
+    Cache.TryRemove(path, out ignored);
+  }
+
+  static object GateFor(string path) {
+    return Gates.GetOrAdd(path, new object());
+  }
+
+  static bool IsText(string path) {
+    switch (Path.GetExtension(path).ToLowerInvariant()) {
+      case ".html": case ".htm": case ".js": case ".mjs": case ".css":
+      case ".json": case ".svg": case ".txt": case ".csv": case ".xml":
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  static Entry Load(string path, bool always) {
+    lock (GateFor(path)) {
+      Entry cur;
+      Cache.TryGetValue(path, out cur);
+      long now = DateTime.UtcNow.Ticks;
+      if (!always && cur != null && (now - cur.CheckedUtc) < RecheckTicks) return cur;
+
+      FileInfo info = new FileInfo(path);
+      if (!info.Exists) {
+        if (cur != null) Cache.TryRemove(path, out cur);
+        return null;
+      }
+      long stamp = 0;
+      try { stamp = info.LastWriteTimeUtc.Ticks; } catch { stamp = 0; }
+      if (cur != null && stamp != 0 && cur.Stamp == stamp) {
+        cur.CheckedUtc = now;
+        return cur;
+      }
+
+      byte[] bytes = null;
+      for (int i = 0; i < 3 && bytes == null; i++) {
+        try {
+          using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) {
+            int len = (int)Math.Min(fs.Length, int.MaxValue);
+            var buf = new byte[len];
+            int off = 0;
+            while (off < len) {
+              int n = fs.Read(buf, off, len - off);
+              if (n <= 0) break;
+              off += n;
+            }
+            if (off == len) bytes = buf;
+          }
+        } catch (IOException) {
+          Thread.Sleep(20);
+        } catch (UnauthorizedAccessException) {
+          Thread.Sleep(20);
+        }
+      }
+      if (bytes == null) {
+        if (cur != null) return cur;
+        throw new IOException("read failed");
+      }
+      if (IsText(path) && bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF) {
+        var stripped = new byte[bytes.Length - 3];
+        Buffer.BlockCopy(bytes, 3, stripped, 0, stripped.Length);
+        bytes = stripped;
+      }
+      var entry = new Entry();
+      entry.Stamp = stamp;
+      entry.Bytes = bytes;
+      entry.Etag = "\"" + stamp.ToString("x") + "-" + bytes.Length.ToString("x") + "\"";
+      entry.CheckedUtc = now;
+      Cache[path] = entry;
+      return entry;
+    }
+  }
+
+  public static string ReadText(string path, bool always) {
+    Entry entry = Load(path, always);
+    if (entry == null) return null;
+    return Encoding.UTF8.GetString(entry.Bytes);
+  }
+
+  static void Headers(HttpListenerResponse res, string cacheControl) {
+    res.Headers["X-Hebet-Project"] = "1";
+    res.Headers["Access-Control-Allow-Origin"] = "http://127.0.0.1:" + Port;
+    res.Headers["Access-Control-Allow-Methods"] = "GET, PUT, POST, DELETE, OPTIONS";
+    res.Headers["Access-Control-Allow-Headers"] = "Content-Type, X-Hebet-Root, X-System-Name, X-System-Subtitle, X-System-Version, X-System-Url, X-File-Name, X-Admin-Token, X-Base-Revision, X-Matrix-Conflict";
+    res.Headers["Access-Control-Expose-Headers"] = "X-Hebet-Project";
+    res.Headers["Vary"] = "Origin";
+    if (!string.IsNullOrEmpty(cacheControl)) res.Headers["Cache-Control"] = cacheControl;
+  }
+
+  static void Send(HttpListenerContext ctx, Entry entry, string type, string cacheControl, string method, string ifNoneMatch) {
+    HttpListenerResponse res = ctx.Response;
+    try {
+      Headers(res, cacheControl);
+      if (entry == null) {
+        byte[] msg = Encoding.UTF8.GetBytes("missing");
+        res.StatusCode = 404;
+        res.ContentType = "text/plain; charset=utf-8";
+        res.ContentLength64 = msg.Length;
+        res.OutputStream.Write(msg, 0, msg.Length);
+        res.OutputStream.Close();
+        return;
+      }
+      if (!string.IsNullOrEmpty(entry.Etag)) res.Headers["ETag"] = entry.Etag;
+      string match = ifNoneMatch == null ? "" : ifNoneMatch.Trim();
+      if (match.Length > 0 && string.Equals(match, entry.Etag, StringComparison.Ordinal)) {
+        res.StatusCode = 304;
+        res.ContentLength64 = 0;
+        res.OutputStream.Close();
+        return;
+      }
+      res.StatusCode = 200;
+      if (!string.IsNullOrEmpty(type)) res.ContentType = type;
+      bool head = string.Equals(method, "HEAD", StringComparison.OrdinalIgnoreCase);
+      res.ContentLength64 = entry.Bytes.Length;
+      if (!head && entry.Bytes.Length > 0) res.OutputStream.Write(entry.Bytes, 0, entry.Bytes.Length);
+      res.OutputStream.Close();
+    } catch {
+      try { res.Abort(); } catch { }
+    }
+  }
+
+  public static void QueueFile(HttpListenerContext ctx, string path, string type, string cacheControl, string method, string ifNoneMatch, bool always) {
+    ThreadPool.QueueUserWorkItem(delegate {
+      try { Send(ctx, Load(path, always), type, cacheControl, method, ifNoneMatch); }
+      catch { try { ctx.Response.Abort(); } catch { } }
+    });
+  }
+
+  public static void QueueBytes(HttpListenerContext ctx, byte[] body, string type, string etag, string cacheControl, string method, string ifNoneMatch) {
+    Entry entry = new Entry();
+    entry.Bytes = body == null ? new byte[0] : body;
+    entry.Etag = etag == null ? "" : etag;
+    ThreadPool.QueueUserWorkItem(delegate {
+      try { Send(ctx, entry, type, cacheControl, method, ifNoneMatch); }
+      catch { try { ctx.Response.Abort(); } catch { } }
+    });
+  }
+}
+'@
+[HebetFast]::Init($port)
+
 try { $Host.UI.RawUI.WindowTitle = "מטריקס - שמירת הפרויקט" } catch {}
 Write-Host "השמירה פועלת מקומית, בלי אינטרנט."
 Write-Host "השאירו את החלון הזה פתוח כל זמן העבודה."
@@ -206,7 +381,7 @@ function Add-HebetHeaders([System.Net.HttpListenerResponse]$res) {
   $res.Headers["X-Hebet-Project"] = "1"
   $res.Headers["Access-Control-Allow-Origin"] = "http://127.0.0.1:$port"
   $res.Headers["Access-Control-Allow-Methods"] = "GET, PUT, POST, DELETE, OPTIONS"
-  $res.Headers["Access-Control-Allow-Headers"] = "Content-Type, X-Hebet-Root, X-System-Name, X-System-Subtitle, X-System-Version, X-File-Name, X-Admin-Token, X-Base-Revision, X-Matrix-Conflict"
+  $res.Headers["Access-Control-Allow-Headers"] = "Content-Type, X-Hebet-Root, X-System-Name, X-System-Subtitle, X-System-Version, X-System-Url, X-File-Name, X-Admin-Token, X-Base-Revision, X-Matrix-Conflict"
   $res.Headers["Access-Control-Expose-Headers"] = "X-Hebet-Project"
   $res.Headers["Vary"] = "Origin"
   $res.Headers["Cache-Control"] = "no-store"
@@ -224,6 +399,17 @@ function Send-Bytes([System.Net.HttpListenerResponse]$res, [int]$status, [string
 
 function Send-Text([System.Net.HttpListenerResponse]$res, [int]$status, [string]$type, [string]$text) {
   Send-Bytes $res $status $type $utf8.GetBytes([string]$text)
+}
+
+# Pictures and fonts change only when the Matrix itself is updated, so a browser
+# may keep them. Pages and scripts are rechecked (ETag) so an update is seen
+# without sending the whole file again when it did not change.
+function Get-StaticCacheControl([string]$path) {
+  switch ([System.IO.Path]::GetExtension($path).ToLowerInvariant()) {
+    { $_ -in ".woff2", ".woff", ".ttf", ".otf" } { return "public, max-age=604800" }
+    { $_ -in ".png", ".gif", ".jpg", ".jpeg", ".webp", ".svg", ".ico" } { return "public, max-age=86400" }
+    default { return "no-cache" }
+  }
 }
 
 function Get-ContentType([string]$path) {
@@ -259,18 +445,10 @@ function Get-ContentType([string]$path) {
 }
 
 function Read-HebetData {
-  if (-not (Test-Path -LiteralPath $dataFile)) { return '{"version":1,"fresh":true}' }
-  for ($i = 0; $i -lt 8; $i++) {
-    try {
-      $text = [System.IO.File]::ReadAllText($dataFile, $utf8)
-      if ($text.Length -gt 0 -and [int][char]$text[0] -eq 0xFEFF) { $text = $text.Substring(1) }
-      if (-not $text.Trim()) { return '{"version":1,"fresh":true}' }
-      return $text
-    } catch {
-      Start-Sleep -Milliseconds 80
-    }
-  }
-  throw "read failed"
+  if (-not (Test-Path -LiteralPath $dataFile -PathType Leaf)) { return '{"version":1,"fresh":true}' }
+  try { $text = [HebetFast]::ReadText($dataFile, $true) } catch { throw "read failed" }
+  if (-not $text -or -not $text.Trim()) { return '{"version":1,"fresh":true}' }
+  return $text
 }
 
 function Write-Log([string]$msg) {
@@ -386,6 +564,7 @@ function Write-HebetData([string]$text) {
   }
   try { [System.IO.File]::Delete($tmp) } catch {}
   if (-not $ok) { throw $reason }
+  [HebetFast]::Drop($dataFile)
 }
 
 function Read-RequestText([System.Net.HttpListenerRequest]$req) {
@@ -409,7 +588,9 @@ function Read-RequestText([System.Net.HttpListenerRequest]$req) {
 }
 
 # ---- Systems added from the home screen -------------------------------------
-# Each system lives in its own folder: systems\<id>\meta.json + systems\<id>\files\...
+# Each system lives in its own folder: systems\<id>\meta.json, and for a file
+# system also systems\<id>\files\... A link system stores only the address in
+# meta.json (url) and has no pages here.
 # One folder per system (no shared list file), so a version update only adds
 # folders and never erases systems a client added on their own machine.
 $systemsDir = Join-Path $root "systems"
@@ -452,7 +633,17 @@ function Get-HeaderText([System.Net.HttpListenerRequest]$req, [string]$name) {
 function Test-SystemId([string]$id) { return ($id -match '^(sys-[a-z0-9-]{4,60}|builtin-[a-z0-9-]{2,30})$') }
 
 # $blocked: ids of systems this user may not open; they are left out of the list.
+$script:systemsListCache = $null
+$script:systemsListKey = ""
+$script:systemsListAt = [DateTime]::MinValue
+
+function Clear-SystemsListCache { $script:systemsListCache = $null }
+
 function Get-SystemsJson($blocked = @()) {
+  $key = ((@($blocked) | ForEach-Object { [string]$_ }) | Sort-Object) -join "|"
+  if ($script:systemsListCache -and $script:systemsListKey -eq $key -and ((Get-Date) - $script:systemsListAt).TotalSeconds -lt 3) {
+    return $script:systemsListCache
+  }
   $items = @()
   if (Test-Path -LiteralPath $systemsDir) {
     foreach ($dir in (Get-ChildItem -LiteralPath $systemsDir -Directory | Sort-Object Name)) {
@@ -467,12 +658,72 @@ function Get-SystemsJson($blocked = @()) {
       } catch {}
     }
   }
-  return "[" + ($items -join ",") + "]"
+  $json = "[" + ($items -join ",") + "]"
+  $script:systemsListCache = $json
+  $script:systemsListKey = $key
+  $script:systemsListAt = Get-Date
+  return $json
+}
+
+# The order of the cards on the home screen. It belongs to this installation:
+# an update does not replace Data\system-order.json, and a package does not ship it.
+$systemOrderFile = Join-Path $root "system-order.json"
+
+function Get-SystemOrderIds {
+  $clean = @()
+  if (-not (Test-Path -LiteralPath $systemOrderFile)) { return ,$clean }
+  try {
+    $text = [System.IO.File]::ReadAllText($systemOrderFile, $utf8)
+    if ($text.Length -gt 0 -and [int][char]$text[0] -eq 0xFEFF) { $text = $text.Substring(1) }
+    $obj = $text | ConvertFrom-Json
+    $raw = @()
+    if ($obj -and ($obj.PSObject.Properties.Name -contains "ids") -and $null -ne $obj.ids) { $raw = @($obj.ids) }
+    foreach ($id in $raw) {
+      $id = ([string]$id).Trim()
+      if ((Test-SystemId $id) -and ($clean -notcontains $id)) { $clean += $id }
+      if ($clean.Count -ge 200) { break }
+    }
+  } catch {}
+  return ,$clean
+}
+
+function ConvertTo-SystemOrderJson($ids) {
+  $parts = New-Object System.Collections.Generic.List[string]
+  foreach ($id in @($ids)) {
+    if ($id) { $parts.Add('"' + [string]$id + '"') }
+  }
+  return '{"ids":[' + ($parts -join ",") + ']}'
+}
+
+function Get-SystemOrderJson { return (ConvertTo-SystemOrderJson (Get-SystemOrderIds)) }
+
+function Save-SystemOrder($ids) {
+  $clean = @()
+  foreach ($id in @($ids)) {
+    if ($null -eq $id) { continue }
+    $id = ([string]$id).Trim()
+    if ((Test-SystemId $id) -and ($clean -notcontains $id)) { $clean += $id }
+    if ($clean.Count -ge 200) { break }
+  }
+  $json = ConvertTo-SystemOrderJson $clean
+  [System.IO.File]::WriteAllText($systemOrderFile, $json, $utf8)
+  return $json
+}
+
+function Set-SystemOrder([System.Net.HttpListenerRequest]$req) {
+  $body = Read-JsonBody $req
+  if (-not $body -or -not ($body.PSObject.Properties.Name -contains "ids")) {
+    return @{ Status = 400; Text = "bad-order" }
+  }
+  $json = Save-SystemOrder $body.ids
+  Write-Log "system order saved"
+  return @{ Status = 200; Text = $json }
 }
 
 function Save-SystemMeta([string]$dir, $meta) {
   $json = $meta | ConvertTo-Json -Compress
   [System.IO.File]::WriteAllText((Join-Path $dir "meta.json"), $json, $utf8)
+  Clear-SystemsListCache
 }
 
 # Extracts a ZIP into $target, refusing entries that would land outside it.
@@ -529,13 +780,60 @@ function Find-SystemIcon([string]$filesDir) {
   return $found[0].FullName.Substring($base.Length)
 }
 
+function Test-WebUrl([string]$url) {
+  if (-not $url -or $url.Length -gt 2000) { return $false }
+  if ($url -match '\s') { return $false }
+  try { $u = New-Object System.Uri $url } catch { return $false }
+  if (-not $u.IsAbsoluteUri) { return $false }
+  if ($u.Scheme -ne "http" -and $u.Scheme -ne "https") { return $false }
+  if (-not $u.Host) { return $false }
+  return $true
+}
+
+function Test-LinkMeta($meta) {
+  if (-not $meta) { return $false }
+  if ($meta.PSObject.Properties.Name -notcontains "url") { return $false }
+  return -not [string]::IsNullOrWhiteSpace([string]$meta.url)
+}
+
+function Add-LinkSystem([string]$title, [string]$subtitle, [string]$url) {
+  if (-not (Test-WebUrl $url)) { return @{ Status = 400; Text = "bad-url" } }
+  $id = "sys-" + (Get-Date).ToString("yyyyMMdd-HHmmss") + "-" + ([guid]::NewGuid().ToString("n").Substring(0, 6))
+  $dir = Join-Path $systemsDir $id
+  New-Item -ItemType Directory -Path $dir -Force | Out-Null
+  try {
+    $meta = [ordered]@{
+      id = $id
+      title = $title
+      subtitle = $subtitle
+      entry = ""
+      url = $url
+      icon = ""
+      added = (Get-Date).ToString("s")
+    }
+    Save-SystemMeta $dir $meta
+    Write-Log ("system link added: " + $id + " " + $title)
+    return @{ Status = 200; Text = ($meta | ConvertTo-Json -Compress) }
+  } catch {
+    try { Remove-Item -LiteralPath $dir -Recurse -Force } catch {}
+    throw
+  }
+}
+
 function Add-System([System.Net.HttpListenerRequest]$req) {
   $title = Get-HeaderText $req "X-System-Name"
   $subtitle = Get-HeaderText $req "X-System-Subtitle"
   $fileName = Get-HeaderText $req "X-File-Name"
+  $url = Get-HeaderText $req "X-System-Url"
   if (-not $title) { return @{ Status = 400; Text = "missing-name" } }
   if ($title.Length -gt 60) { $title = $title.Substring(0, 60) }
   if ($subtitle.Length -gt 90) { $subtitle = $subtitle.Substring(0, 90) }
+  if ($url) {
+    if ($req.ContentLength64 -gt 0) {
+      try { $null = Read-RequestBytes $req $systemMax } catch {}
+    }
+    return (Add-LinkSystem $title $subtitle $url)
+  }
   $ext = [System.IO.Path]::GetExtension($fileName).ToLowerInvariant()
   if ($ext -ne ".zip" -and $ext -ne ".html" -and $ext -ne ".htm") { return @{ Status = 400; Text = "bad-type" } }
 
@@ -616,8 +914,15 @@ function Update-System([System.Net.HttpListenerRequest]$req, [string]$id) {
     return @{ Status = 404; Text = "missing" }
   }
 
+  $url = Get-HeaderText $req "X-System-Url"
+  $isLink = Test-LinkMeta $meta
+  if ($url) {
+    if (-not $isLink -or -not (Test-WebUrl $url)) { return @{ Status = 400; Text = "bad-url" } }
+  }
+
   $meta.title = $title
   $meta.subtitle = $subtitle
+  if ($url -and $isLink) { Set-MetaField $meta "url" $url }
   Save-SystemMeta $dir $meta
   return @{ Status = 200; Text = ($meta | ConvertTo-Json -Compress) }
 }
@@ -822,6 +1127,8 @@ function Update-SystemVersion([System.Net.HttpListenerRequest]$req, [string]$id)
   if ($id.StartsWith("builtin-")) { return @{ Status = 400; Text = "builtin" } }
   $metaPath = Join-Path (Join-Path $systemsDir $id) "meta.json"
   if (-not (Test-Path -LiteralPath $metaPath)) { return @{ Status = 404; Text = "missing" } }
+  $meta = [System.IO.File]::ReadAllText($metaPath, $utf8) | ConvertFrom-Json
+  if (Test-LinkMeta $meta) { return @{ Status = 400; Text = "link" } }
   $fileName = Get-HeaderText $req "X-File-Name"
   if (-not $fileName) { return @{ Status = 400; Text = "no-file" } }
   $ext = [System.IO.Path]::GetExtension($fileName).ToLowerInvariant()
@@ -855,6 +1162,7 @@ function Remove-System([string]$id) {
   $bin = Join-Path $backupDir "removed-systems"
   if (-not (Test-Path -LiteralPath $bin)) { New-Item -ItemType Directory -Path $bin -Force | Out-Null }
   Move-Item -LiteralPath $dir -Destination (Join-Path $bin ($id + "-" + (Get-Date).ToString("yyyyMMdd-HHmmss")))
+  Clear-SystemsListCache
   Write-Log ("system removed: " + $id)
   return @{ Status = 204; Text = "" }
 }
@@ -901,25 +1209,13 @@ function Get-StoreRevisionOf([string]$text) {
 # Reads a file that another computer may be writing at this moment.
 # Returns $null when the file does not exist.
 function Read-SharedText([string]$path) {
-  for ($i = 0; $i -lt 8; $i++) {
-    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return $null }
-    try {
-      $text = [System.IO.File]::ReadAllText($path, $utf8)
-      if ($text.Length -gt 0 -and [int][char]$text[0] -eq 0xFEFF) { $text = $text.Substring(1) }
-      return $text
-    } catch [System.IO.FileNotFoundException] {
-      return $null
-    } catch {
-      Start-Sleep -Milliseconds 80
-    }
-  }
-  throw "read failed"
+  try { return [HebetFast]::ReadText($path, $true) } catch { throw "read failed" }
 }
 
 # Writes the whole file or nothing: the text goes to a temporary file first and
 # then replaces the old file in one step. With $previous, the replaced version is
 # kept under that name (a rename, no extra copying).
-function Write-FileSafely([string]$path, [string]$text, [string]$previous = "") {
+function Write-FileSafely([string]$path, [string]$text, [string]$previous = "", [int]$attempts = 12) {
   $tmp = $path + ".tmp"
   $bytes = $utf8.GetBytes($text)
   $out = [System.IO.File]::Open($tmp, [System.IO.FileMode]::Create, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)
@@ -931,7 +1227,7 @@ function Write-FileSafely([string]$path, [string]$text, [string]$previous = "") 
   }
   $reason = "save failed"
   try {
-    for ($i = 0; $i -lt 12; $i++) {
+    for ($i = 0; $i -lt $attempts; $i++) {
       try {
         if (Test-Path -LiteralPath $path -PathType Leaf) {
           try { (Get-Item -LiteralPath $path -Force).IsReadOnly = $false } catch {}
@@ -949,10 +1245,12 @@ function Write-FileSafely([string]$path, [string]$text, [string]$previous = "") 
         } else {
           [System.IO.File]::Move($tmp, $path)
         }
+        [HebetFast]::Drop($path)
+        if ($previous) { [HebetFast]::Drop($previous) }
         return
       } catch {
         $reason = $_.Exception.Message
-        Start-Sleep -Milliseconds 150
+        if ($i + 1 -lt $attempts) { Start-Sleep -Milliseconds ([Math]::Min(40 * ($i + 1), 150)) }
       }
     }
     throw $reason
@@ -1167,8 +1465,9 @@ function Invoke-StorageApi([System.Net.HttpListenerRequest]$req, [string]$id, [s
   return $null
 }
 
-# What a system page needs before its own scripts run: the saved data and the
-# keys the system keeps per browser (<meta name="matrix-local-keys" content="a,b,c*">).
+# What a system page needs before its own scripts run: the saved data, the
+# keys the system keeps per browser (<meta name="matrix-local-keys" content="a,b,c*">),
+# and the ready signal the entry screen waits for (matrix-boot.js).
 function Get-StorageBoot([string]$id, [string]$html) {
   $store = Read-SystemStore $id
   $local = @()
@@ -1184,7 +1483,31 @@ function Get-StorageBoot([string]$id, [string]$html) {
   # "<" never appears in JSON outside a string, and inside a string < means the same,
   # so nothing in the data can end the script element early.
   $json = $json.Replace("<", ("\" + "u003c"))
-  return '<script>window.__MATRIX_STORAGE__=' + $json + ';</script><script src="/matrix-storage.js"></script>'
+  return '<script>window.__MATRIX_STORAGE__=' + $json + ';</script><script src="/matrix-storage.js"></script><script src="/matrix-boot.js"></script>'
+}
+
+# The page plus its saved data, kept until the page file or the data file changes.
+# Opening the same system again does not read both files from the share again.
+$script:pageCache = @{}
+function Get-SystemPageBytes([string]$full, [string]$id) {
+  if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { return $null }
+  $htmlStamp = (Get-Item -LiteralPath $full).LastWriteTimeUtc.Ticks
+  $store = Get-StorePath $id
+  $storeStamp = 0L
+  if (Test-Path -LiteralPath $store -PathType Leaf) { $storeStamp = (Get-Item -LiteralPath $store).LastWriteTimeUtc.Ticks }
+  $key = $id + "|" + $full + "|" + $htmlStamp + "|" + $storeStamp
+  if ($script:pageCache.ContainsKey($key)) { return $script:pageCache[$key] }
+  $html = [HebetFast]::ReadText($full, $true)
+  if (-not $html) { return $null }
+  $html = Add-ToPageHead $html (Get-StorageBoot $id $html)
+  $bytes = $utf8.GetBytes($html)
+  $entry = @{
+    Bytes = $bytes
+    Etag = ('"' + $htmlStamp.ToString("x") + "-" + $storeStamp.ToString("x") + "-" + $bytes.Length.ToString("x") + '"')
+  }
+  if ($script:pageCache.Count -gt 24) { $script:pageCache = @{} }
+  $script:pageCache[$key] = $entry
+  return $entry
 }
 
 # Puts $snippet right after <head>, before any script of the page.
@@ -1971,7 +2294,8 @@ function Register-Visit([string]$place) {
   if ($newSession -or ($now - $script:loginWritten).TotalSeconds -ge 60) {
     try {
       if (-not (Test-Path -LiteralPath $loginsDir)) { New-Item -ItemType Directory -Path $loginsDir -Force | Out-Null }
-      Write-FileSafely $path (ConvertTo-Json -InputObject $rec -Depth 5 -Compress)
+      # A login note must not hold up the page. Two short tries, then the next visit.
+      Write-FileSafely $path (ConvertTo-Json -InputObject $rec -Depth 5 -Compress) "" 2
       $script:loginWritten = $now
     } catch { Write-Log ("logins: " + $_.Exception.Message) }
   }
@@ -2034,15 +2358,29 @@ function Get-Permissions {
         }
       }
     } catch {
-      # A damaged file must not lock everyone out, but it must not open hidden systems either:
-      # keep the last good rules.
+      # A damaged file must not lock everyone out of a good copy, and it must not
+      # open hidden systems. With no good copy, every system stays closed.
       Write-Log ("permissions: " + $_.Exception.Message)
       if ($script:permCache) { return $script:permCache }
+      $script:permUnreadable = $true
+      return @{}
     }
   }
+  $script:permUnreadable = $false
   $script:permCache = $rules
   $script:permStamp = $stamp
   return $rules
+}
+
+# Every system id, used when the permissions file cannot be read.
+function Get-KnownSystemIds {
+  $ids = @("builtin-tekken")
+  if (Test-Path -LiteralPath $systemsDir) {
+    foreach ($dir in (Get-ChildItem -LiteralPath $systemsDir -Directory)) {
+      if ($dir.Name -match '^sys-[a-z0-9-]{4,60}$') { $ids += $dir.Name.ToLowerInvariant() }
+    }
+  }
+  return $ids
 }
 
 function Get-PermissionsJson($rules) {
@@ -2075,6 +2413,7 @@ function Get-BlockedSystems([System.Net.HttpListenerRequest]$req) {
   if (Test-AdminViewer $req) { return @() }
   Update-FromDirectory
   $rules = Get-Permissions
+  if ($script:permUnreadable) { return @(Get-KnownSystemIds) }
   $blocked = @()
   foreach ($id in $rules.Keys) {
     $r = $rules[$id]
@@ -2091,15 +2430,19 @@ function Test-SystemBlocked([System.Net.HttpListenerRequest]$req, [string]$id) {
 }
 
 # The page shown instead of a system this person may not open.
+# A direct link to the system's file never runs the system: this screen says why
+# and sends them to the Matrix home. The address is absolute so it still works
+# from systems\<id>\files\.
 function Get-NoAccessPage([string]$title) {
   $t = [System.Net.WebUtility]::HtmlEncode($title)
   $who = [System.Net.WebUtility]::HtmlEncode([string]$script:me.name)
   return @"
 <!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>אין הרשאה · מטריקס</title>
-<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f4f6f8;font-family:"Segoe UI",Arial,sans-serif;color:#050505}
-.box{max-width:420px;margin:24px;padding:32px 28px;background:#fff;border-radius:16px;box-shadow:0 14px 30px rgba(16,24,40,.12);text-align:center}
-h1{margin:0 0 8px;font-size:22px}p{margin:0 0 20px;color:#65676b;line-height:1.5}a{display:inline-block;padding:10px 18px;border-radius:8px;background:#0064e0;color:#fff;text-decoration:none;font-weight:700}</style></head>
-<body><div class="box"><h1>אין לך הרשאה ל$t</h1><p>המערכת הזו פתוחה רק למשתמשים שהמנהל בחר. נכנסת בתור $who. אם צריך גישה, פנה למנהל המטריקס.</p><a href="portal.html">חזרה לכל המערכות</a></div></body></html>
+<meta http-equiv="refresh" content="3;url=/portal.html">
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#07111f;font-family:"Segoe UI",Arial,sans-serif;color:#fff;text-align:center}
+.box{max-width:24rem;margin:24px;padding:28px}h1{margin:0 0 10px;font-size:1.7rem}p{margin:0;color:rgba(255,255,255,.8);line-height:1.5}</style></head>
+<body><div class="box"><h1>אין לך הרשאות. דבר עם המנהל.</h1><p>הכניסה ל$t חסומה. נכנסת בתור $who. חוזרים למטריקס.</p></div>
+<script>setTimeout(function(){location.replace("/portal.html");},2800);</script></body></html>
 "@
 }
 
@@ -2219,8 +2562,12 @@ try {
       # Which systems are hidden from the person on this computer (empty for the admin).
       if ($path -eq "/api/access" -and $req.HttpMethod -eq "GET") {
         try {
-          $out = [ordered]@{ blocked = @(Get-BlockedSystems $req); admin = (Test-AdminViewer $req) }
-          Send-Text $res 200 "application/json; charset=utf-8" (ConvertTo-Json -InputObject $out -Compress)
+          # A one-item list must stay a JSON array. ConvertTo-Json would unwrap it,
+          # and the page would then treat this person as allowed.
+          $ids = New-Object System.Collections.Generic.List[string]
+          foreach ($item in @(Get-BlockedSystems $req)) { if ($item) { $ids.Add((ConvertTo-Json -InputObject ([string]$item) -Compress)) } }
+          $adminJson = $(if (Test-AdminViewer $req) { "true" } else { "false" })
+          Send-Text $res 200 "application/json; charset=utf-8" ("{`"blocked`":[" + ($ids -join ",") + "],`"admin`":" + $adminJson + "}")
         } catch {
           Write-Log ("access: " + $_.Exception.Message)
           try { Send-Text $res 500 "text/plain; charset=utf-8" "failed" } catch {}
@@ -2323,6 +2670,10 @@ try {
             Send-Text $res 200 "application/json; charset=utf-8" (Get-SystemsJson (Get-BlockedSystems $req))
             continue
           }
+          if ($path -eq "/api/systems/order" -and $req.HttpMethod -eq "GET") {
+            Send-Text $res 200 "application/json; charset=utf-8" (Get-SystemOrderJson)
+            continue
+          }
           if (-not (Test-OwnPage $req)) {
             Send-Text $res 403 "text/plain; charset=utf-8" "forbidden"
             continue
@@ -2333,7 +2684,9 @@ try {
             continue
           }
           $result = $null
-          if ($path -eq "/api/systems" -and $req.HttpMethod -eq "POST") {
+          if ($path -eq "/api/systems/order" -and $req.HttpMethod -eq "PUT") {
+            $result = Set-SystemOrder $req
+          } elseif ($path -eq "/api/systems" -and $req.HttpMethod -eq "POST") {
             $result = Add-System $req
           } else {
             $m = [regex]::Match($path, '^/api/systems/([^/]+)(/(icon|version))?$')
@@ -2368,7 +2721,12 @@ try {
       }
 
       if ($path -eq "/api/data" -and $req.HttpMethod -eq "GET") {
-        Send-Text $res 200 "application/json; charset=utf-8" (Read-HebetData)
+        if (-not (Test-Path -LiteralPath $dataFile -PathType Leaf)) {
+          Send-Text $res 200 "application/json; charset=utf-8" '{"version":1,"fresh":true}'
+          continue
+        }
+        [HebetFast]::QueueFile($ctx, $dataFile, "application/json; charset=utf-8", "no-cache", $req.HttpMethod, [string]$req.Headers["If-None-Match"], $true)
+        $ctx = $null
         continue
       }
 
@@ -2461,7 +2819,7 @@ try {
       # Data files are read only through the API, never as plain files.
       $relLower = $rel.ToLowerInvariant()
       $relLeaf = [System.IO.Path]::GetFileName($relLower)
-      if ($relLower.StartsWith("backups\") -or $relLower.StartsWith("system-data\") -or $relLower.StartsWith("logins\") -or $relLower -eq "permissions.json" -or $relLeaf -like "hebet-data*" -or $relLeaf -eq "hebet-server.log" -or $relLower -eq "admin.json") {
+      if ($relLower.StartsWith("backups\") -or $relLower.StartsWith("system-data\") -or $relLower.StartsWith("logins\") -or $relLower -eq "permissions.json" -or $relLower -eq "system-order.json" -or $relLeaf -like "hebet-data*" -or $relLeaf -eq "hebet-server.log" -or $relLower -eq "admin.json") {
         Send-Text $res 403 "text/plain; charset=utf-8" "forbidden"
         continue
       }
@@ -2480,21 +2838,32 @@ try {
         continue
       }
       $type = Get-ContentType $full
-      if (-not $type -or -not (Test-Path -LiteralPath $full -PathType Leaf)) {
+      if (-not $type) {
         Send-Text $res 404 "text/plain; charset=utf-8" "missing"
         continue
       }
+      $method = $req.HttpMethod
+      $match = [string]$req.Headers["If-None-Match"]
       # Pages of an added system get their saved data and matrix-storage.js first.
       $systemPage = [regex]::Match($rel, '^systems\\(sys-[A-Za-z0-9-]{4,60})\\files\\.+\.html?$', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
-      if ($systemPage.Success -and $req.HttpMethod -eq "GET") {
-        $html = [System.IO.File]::ReadAllText($full, $utf8)
-        $html = Add-ToPageHead $html (Get-StorageBoot $systemPage.Groups[1].Value.ToLowerInvariant() $html)
-        Send-Text $res 200 $type $html
+      if ($systemPage.Success -and $method -eq "GET") {
+        $page = $null
+        $pageFailed = $false
+        try { $page = Get-SystemPageBytes $full $systemPage.Groups[1].Value.ToLowerInvariant() } catch { $pageFailed = $true }
+        if ($pageFailed) {
+          Send-Text $res 500 "text/plain; charset=utf-8" "failed"
+          continue
+        }
+        if (-not $page) {
+          Send-Text $res 404 "text/plain; charset=utf-8" "missing"
+          continue
+        }
+        [HebetFast]::QueueBytes($ctx, $page.Bytes, $type, $page.Etag, "no-cache", $method, $match)
+        $ctx = $null
         continue
       }
-      $fileBytes = [System.IO.File]::ReadAllBytes($full)
-      if ($req.HttpMethod -eq "HEAD") { $fileBytes = New-Object byte[] 0 }
-      Send-Bytes $res 200 $type $fileBytes
+      [HebetFast]::QueueFile($ctx, $full, $type, (Get-StaticCacheControl $full), $method, $match, $false)
+      $ctx = $null
     } catch {
       try { Write-Log $_.Exception.Message } catch {}
       try { if ($ctx) { $ctx.Response.Abort() } } catch {}

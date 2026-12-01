@@ -21,6 +21,7 @@
 param(
   [string]$Source,
   [string]$Target,
+  [string]$Version,
   [switch]$PickTarget,
   [switch]$Yes
 )
@@ -116,7 +117,76 @@ function Get-AppVersion([string]$dir) {
   return "?"
 }
 
-# "מטריקס 2.0 (25/11/2026)" from Data\version.json; older versions do not have it.
+function Test-VersionText([string]$text) {
+  if (-not $text) { return $false }
+  return [bool]($text -match '^[0-9A-Za-z][0-9A-Za-z.\-]{0,39}$')
+}
+
+# 1.1 becomes 1.2, 1.9 becomes 1.10. Used when the package did not already raise the number.
+function Step-AppVersion([string]$version) {
+  $version = $(if ($version) { $version.Trim() } else { "" })
+  if ($version -match '^(.*?)(\d+)$') {
+    return $Matches[1] + ([int64]$Matches[2] + 1)
+  }
+  if (-not $version) { return "1.1" }
+  return ($version + ".1")
+}
+
+function Compare-VersionText([string]$a, [string]$b) {
+  $pa = @($(if ($a) { $a } else { "0" }) -split '\.' | ForEach-Object { if ($_ -match '^\d+$') { [int64]$_ } else { [int64]0 } })
+  $pb = @($(if ($b) { $b } else { "0" }) -split '\.' | ForEach-Object { if ($_ -match '^\d+$') { [int64]$_ } else { [int64]0 } })
+  $n = [Math]::Max($pa.Count, $pb.Count)
+  for ($i = 0; $i -lt $n; $i++) {
+    $da = $(if ($i -lt $pa.Count) { $pa[$i] } else { [int64]0 })
+    $db = $(if ($i -lt $pb.Count) { $pb[$i] } else { [int64]0 })
+    if ($da -gt $db) { return 1 }
+    if ($da -lt $db) { return -1 }
+  }
+  return 0
+}
+
+# The number offered in the CMD prompt. A newer number already in the package is kept.
+# The same number as the one installed (the 1.1 that did not move) is offered as the next one.
+function Get-SuggestedVersion([string]$installed, [string]$package) {
+  if ($package -and ((-not $installed) -or (Compare-VersionText $package $installed) -gt 0)) { return $package }
+  if ($installed -and $package -and (Compare-VersionText $package $installed) -lt 0) { return $installed }
+  $base = $(if ($installed) { $installed } elseif ($package) { $package } else { "" })
+  return (Step-AppVersion $base)
+}
+
+function Read-VersionChoice([string]$installed, [string]$package, [string]$suggested) {
+  $shownInstalled = $(if ($installed) { $installed } else { "(none)" })
+  $shownPackage = $(if ($package) { $package } else { "(none)" })
+  Write-Host ""
+  Write-Host "========================================" -ForegroundColor Cyan
+  Write-Host " Version number" -ForegroundColor Cyan
+  Write-Host " Installed now: $shownInstalled"
+  Write-Host " Package file:  $shownPackage"
+  Write-Host " Type the version to show after this update, for example 1.2"
+  Write-Host " Press Enter alone to use $suggested"
+  Write-Host "========================================" -ForegroundColor Cyan
+  while ($true) {
+    $typed = Read-Host "Version"
+    if ($null -eq $typed) { $typed = "" }
+    $typed = $typed.Trim()
+    if (-not $typed) { $typed = $suggested }
+    if (Test-VersionText $typed) { return $typed }
+    Write-Host "Use a version such as 1.2" -ForegroundColor Yellow
+  }
+}
+
+function Format-ChosenVersion([string]$version, [string]$built, [bool]$english) {
+  $text = $(if ($english) { "Matrix $version" } else { "מטריקס $version" })
+  if ($built) {
+    try {
+      $day = ([DateTime]::Parse($built)).ToString("dd/MM/yyyy")
+      $text += $(if ($english) { " from $day" } else { " מ-$day" })
+    } catch {}
+  }
+  return $text
+}
+
+# "מטריקס 1.1" from Data\version.json. The number written by this update replaces it.
 function Get-MatrixVersionText([string]$dataDir) {
   $info = Read-JsonFile (Join-Path $dataDir "version.json")
   $ver = ""
@@ -186,8 +256,8 @@ function Test-SkippedRelative([string]$rel) {
   $name = $parts[$parts.Length - 1]
   if ($name -like "hebet-data*") { return $true }
   if ($name -eq "hebet-server.log") { return $true }
-  # The admin's choice of who sees which system belongs to the client.
-  if ($parts.Length -eq 1 -and $name -eq "permissions.json") { return $true }
+  # Who sees which system, and the order of the cards, belong to the client.
+  if ($parts.Length -eq 1 -and ($name -eq "permissions.json" -or $name -eq "system-order.json")) { return $true }
   if ($name -like "*.tmp" -or $name -eq "thumbs.db" -or $name -eq "desktop.ini") { return $true }
   return $false
 }
@@ -634,9 +704,30 @@ try {
     Fail "The update folder and the Matrix folder are inside each other. Extract the update to a separate place."
   }
 
+  # ---- Version number (typed in this CMD window, then saved into version.json) ----
+  $installedVer = ""
+  $packageVer = ""
+  $installedInfo = Read-JsonFile (Join-Path $installData "version.json")
+  $packageInfo = Read-JsonFile (Join-Path $srcData "version.json")
+  if ($installedInfo -and $installedInfo.version) { $installedVer = ([string]$installedInfo.version).Trim() }
+  if ($packageInfo -and $packageInfo.version) { $packageVer = ([string]$packageInfo.version).Trim() }
+  $suggestedVersion = Get-SuggestedVersion $installedVer $packageVer
+  if ($Version) {
+    $Version = $Version.Trim()
+    if (-not (Test-VersionText $Version)) { Fail "Version number is not valid. Use a number such as 1.2." }
+    $chosenVersion = $Version
+    Write-Host ""
+    Write-Host "Version number: $chosenVersion"
+  } elseif ($Yes) {
+    $chosenVersion = $(if ($packageVer) { $packageVer } elseif ($installedVer) { $installedVer } else { $suggestedVersion })
+  } else {
+    $chosenVersion = Read-VersionChoice $installedVer $packageVer $suggestedVersion
+  }
+  $chosenBuilt = (Get-Date).ToString("s")
+
   # ---- What is installed, what comes in the update, what is kept ---------------------
   $fromText = Get-MatrixVersionText $installData
-  $toText = Get-MatrixVersionText $srcData
+  $toText = Format-ChosenVersion $chosenVersion $chosenBuilt $false
   $dataFile = Join-Path $installData "hebet-data.txt"
   $soldierCount = Get-SoldierCount $dataFile
   $systemDataDir = Join-Path $installData "system-data"
@@ -693,7 +784,7 @@ try {
   [void]$keptLinesEn.Add("- Events, images, flash messages, and links you added")
 
   $fromEn = Get-VersionEnglish $installData
-  $toEn = Get-VersionEnglish $srcData
+  $toEn = Format-ChosenVersion $chosenVersion $chosenBuilt $true
   $question = "לעדכן את המטריקס?`r`n`r`n$installRoot`r`nמ: $fromText`r`nל: $toText`r`n`r`n" +
     "מה מתעדכן: " + ($names -join ", ") + "`r`n`r`n" +
     "הנתונים שלכם נשארים כמו שהם ולא יידרסו:`r`n" + ($keptLines -join "`r`n") + "`r`n`r`n" +
@@ -833,6 +924,16 @@ try {
     }
     $instructions = Join-Path $installRoot "איך מעדכנים.txt"
     if (Test-Path -LiteralPath $instructions) { Remove-Item -LiteralPath $instructions -Force }
+
+    # The number typed in this window wins over the 1.1 that arrived inside the package.
+    $appName = "מטריקס"
+    if ($packageInfo -and $packageInfo.name) { $appName = [string]$packageInfo.name }
+    elseif ($installedInfo -and $installedInfo.name) { $appName = [string]$installedInfo.name }
+    Write-JsonFile (Join-Path $installData "version.json") ([ordered]@{
+      name = $appName
+      version = $chosenVersion
+      built = $chosenBuilt
+    })
   } catch {
     Restore-ClientData $dataFile $hadData
     Fail ("Copy failed: " + $_.Exception.Message)
