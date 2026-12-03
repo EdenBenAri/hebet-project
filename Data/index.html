@@ -2944,7 +2944,53 @@
       white-space: nowrap;
     }
 
-    .finder .search-wrap-block { flex: 1 1 260px; min-width: 0; max-width: 440px; }
+    .finder .search-wrap-block { flex: 1 1 220px; min-width: 0; max-width: 400px; }
+
+    .search-realm {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      flex: none;
+      padding: 3px;
+      border-radius: 12px;
+      background: var(--chip);
+      align-self: flex-end;
+      margin-bottom: 0;
+    }
+
+    .search-realm-btn {
+      height: 34px;
+      padding: 0 12px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--secondary);
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background 140ms ease, color 140ms ease;
+    }
+
+    .search-realm-btn:hover { color: var(--ink); background: rgba(255, 255, 255, 0.7); }
+
+    .search-realm-btn.is-on,
+    .search-realm-btn.is-on:hover {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+    }
+
+    .search-realm-btn:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(0, 100, 224, 0.18);
+    }
+
+    body.units-home.home-tabs-lomda .search-realm-btn[data-search-realm="lomda"].is-on {
+      color: #0f6a45;
+    }
 
     .finder .filters {
       display: flex;
@@ -3294,38 +3340,38 @@
     }
 
     .lomda-keys-panel {
-      --lomda: #1f7a52;
-      --lomda-soft: #eef7f2;
-      --lomda-line: #dde8e1;
-      --lomda-muted: #5f7268;
+      --lomda: #0f6a45;
+      --lomda-soft: #e8f5ee;
+      --lomda-line: var(--line);
+      --lomda-muted: var(--secondary);
       width: 100%;
       max-width: none;
-      padding: 4px 0 32px;
+      padding: 0;
     }
 
     .lomda-keys-head {
       display: flex;
       flex-wrap: wrap;
-      align-items: flex-end;
+      align-items: flex-start;
       justify-content: space-between;
       gap: 12px 16px;
-      margin-bottom: 16px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--lomda-line);
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
     }
 
     .lomda-keys-head h2 {
       margin: 0 0 4px;
-      font-size: 1.45rem;
+      font-size: 1.7rem;
       font-weight: 800;
       letter-spacing: -0.03em;
       color: var(--ink);
     }
 
     .lomda-keys-head p {
-      margin: 0;
-      color: var(--lomda-muted);
-      font-size: 0.9rem;
+      margin: 0 0 18px;
+      color: var(--secondary);
+      font-size: 0.95rem;
       font-weight: 600;
       line-height: 1.4;
     }
@@ -3334,8 +3380,8 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      color: var(--lomda-muted);
-      font-size: 0.84rem;
+      color: var(--secondary);
+      font-size: 0.9rem;
       font-weight: 700;
     }
 
@@ -3351,10 +3397,10 @@
       gap: 6px;
       margin: 0 0 14px;
       padding: 42px 20px;
-      border: 1px dashed #c9d7cf;
-      border-radius: 14px;
-      background: #fafbfa;
-      color: var(--lomda-muted);
+      border: 1px dashed #d0d5dd;
+      border-radius: var(--radius);
+      background: #f7f8fa;
+      color: var(--secondary);
       font-size: 0.92rem;
       font-weight: 600;
       text-align: center;
@@ -3367,31 +3413,38 @@
     }
 
     .lomda-grid {
+      --card-w: 292px;
       width: 100%;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 12px;
-      align-items: start;
+      grid-template-columns: repeat(auto-fill, minmax(var(--card-w), 1fr));
+      gap: 14px;
+      align-items: stretch;
     }
 
     .lomda-card {
-      background: #fff;
-      border: 1px solid var(--lomda-line);
-      border-radius: 14px;
+      min-width: 0;
+      background: var(--surface);
+      border: none;
+      border-radius: var(--radius);
+      border-top: 6px solid var(--lomda);
+      box-shadow: var(--shadow-card);
       overflow: hidden;
-      transition: border-color 160ms ease, box-shadow 160ms ease;
+      transition: box-shadow 160ms ease, transform 160ms ease;
     }
 
     .lomda-card:hover {
-      border-color: #c5d5cb;
-      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 20px rgba(16, 24, 40, 0.05);
+      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 10px 28px rgba(16, 24, 40, 0.08);
+    }
+
+    .lomda-card.is-hit {
+      outline: 2px solid rgba(15, 106, 69, 0.28);
+      outline-offset: 2px;
     }
 
     .lomda-card.is-open,
     .lomda-card.is-editing {
       grid-column: 1 / -1;
-      border-color: #c5d5cb;
-      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 10px 28px rgba(16, 24, 40, 0.06);
+      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 12px 32px rgba(16, 24, 40, 0.08);
     }
 
     .lomda-card-open {
@@ -3402,6 +3455,7 @@
         "copy chevron";
       gap: 4px 14px;
       width: 100%;
+      min-height: 148px;
       padding: 16px 16px 14px;
       border: none;
       background: transparent;
@@ -3412,11 +3466,12 @@
     }
 
     .lomda-card.is-open .lomda-card-open {
-      border-bottom: 1px solid var(--lomda-line);
-      background: #fbfcfc;
+      min-height: 0;
+      border-bottom: 1px solid var(--line);
+      background: #f7f9fc;
     }
 
-    .lomda-card-open:hover { background: #f7faf8; }
+    .lomda-card-open:hover { background: #f7f9fc; }
 
     .lomda-card-copy {
       grid-area: copy;
@@ -3447,7 +3502,7 @@
       display: inline-flex;
       align-items: baseline;
       gap: 4px;
-      padding: 4px 9px;
+      padding: 5px 10px;
       border-radius: 999px;
       background: var(--lomda-soft);
       color: var(--lomda);
@@ -3455,6 +3510,96 @@
       font-weight: 800;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
+    }
+
+    .lomda-hit-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 8px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--lomda-soft);
+      color: var(--lomda);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      width: fit-content;
+    }
+
+    .lomda-hit-mark i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      flex: none;
+    }
+
+    .lomda-search-hits {
+      margin: 0 0 16px;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      box-shadow: var(--shadow-card);
+      border-top: 4px solid var(--lomda, #0f6a45);
+    }
+
+    .lomda-search-hits-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .lomda-search-hits-head strong {
+      font-size: 0.95rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .lomda-search-hits-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .lomda-search-hit {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
+      gap: 8px 14px;
+      align-items: center;
+      padding: 10px 12px;
+      border-top: 1px solid #eef0f3;
+      background: #fff;
+    }
+
+    .lomda-search-hit:first-child { border-top: none; }
+
+    .lomda-search-hit:hover { background: #f7f9fc; }
+
+    .lomda-search-hit-name {
+      font-weight: 800;
+      font-size: 0.92rem;
+      letter-spacing: -0.01em;
+    }
+
+    .lomda-search-hit-meta {
+      color: var(--secondary);
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .lomda-soldier.is-hit {
+      background: #f3faf6 !important;
+      box-shadow: inset 3px 0 0 var(--lomda);
     }
 
     .lomda-card-count strong {
@@ -3524,7 +3669,7 @@
       display: flex;
       flex-direction: column;
       gap: 0;
-      border: 1px solid var(--lomda-line);
+      border: 1px solid var(--line);
       border-radius: 12px;
       overflow: hidden;
       background: #fff;
@@ -3591,10 +3736,10 @@
 
     .lomda-soldiers-empty {
       padding: 22px 16px;
-      border: 1px dashed #c9d7cf;
+      border: 1px dashed #d0d5dd;
       border-radius: 12px;
-      background: #fafbfa;
-      color: var(--lomda-muted);
+      background: #f7f8fa;
+      color: var(--secondary);
       font-size: 0.88rem;
       font-weight: 600;
       text-align: center;
@@ -3686,21 +3831,23 @@
       display: flex;
       align-items: center;
       gap: 12px;
-      min-height: 92px;
+      min-height: 148px;
       padding: 16px;
-      border: 1px dashed #c9d7cf;
-      border-radius: 14px;
-      background: #fafbfa;
+      border: 1px dashed #d0d5dd;
+      border-top: 6px dashed #c5cad3;
+      border-radius: var(--radius);
+      background: #f7f8fa;
       color: var(--lomda);
       font: inherit;
       text-align: start;
       cursor: pointer;
       transition: background 140ms ease, border-color 140ms ease;
+      box-shadow: none;
     }
 
     .lomda-add-tile:hover {
-      background: var(--lomda-soft);
-      border-color: #9fbfad;
+      background: #eef0f3;
+      border-color: #c5cad3;
     }
 
     .lomda-add-tile strong {
@@ -4682,108 +4829,102 @@
       line-height: 1;
     }
 
-    .prio-seat-stack {
-      display: inline-flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 1px;
-      line-height: 1;
-    }
-
-    .prio-seat-parts {
-      direction: ltr;
-      display: inline-flex;
-      align-items: center;
-      gap: 1px;
-      color: rgba(26, 29, 33, 0.62);
-      font-size: 0.62rem;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: 0.01em;
-      line-height: 1;
-    }
-
-    .prio-seat-parts i {
-      font-style: normal;
-      opacity: 0.7;
-      padding: 0 1px;
-    }
-
-    .prio-seat.is-split {
-      min-height: 40px;
-      padding-block: 4px;
-    }
-
     .prio-calc {
       margin: 14px 0 0;
-      padding: 14px 16px;
+      padding: 12px 14px;
       border: 1px solid var(--line);
       border-radius: 14px;
-      background: linear-gradient(180deg, #fbfcfe 0%, #f4f6f9 100%);
+      background: #f8fafc;
     }
 
-    .prio-calc-title {
-      margin: 0 0 8px;
-      font-size: 0.92rem;
-      font-weight: 800;
-      letter-spacing: -0.01em;
-    }
-
-    .prio-calc-steps {
-      margin: 0;
-      padding: 0 18px 0 0;
-      color: var(--secondary);
-      font-size: 0.84rem;
-      font-weight: 600;
-      line-height: 1.55;
-    }
-
-    .prio-calc-steps li + li { margin-top: 4px; }
-
-    .prio-calc-steps b {
-      color: var(--ink);
-      font-weight: 800;
-    }
-
-    .prio-calc-sum {
+    .prio-calc-bar {
       display: flex;
-      flex-wrap: wrap;
-      gap: 8px 14px;
-      margin: 12px 0 0;
+      align-items: stretch;
+      gap: 8px;
+    }
+
+    .prio-calc-chip {
+      flex: 1 1 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
       padding: 10px 12px;
-      border-radius: 10px;
+      border-radius: 12px;
       background: #fff;
       border: 1px solid rgba(16, 24, 40, 0.06);
+    }
+
+    .prio-calc-chip span {
+      color: var(--secondary);
+      font-size: 0.74rem;
+      font-weight: 800;
+    }
+
+    .prio-calc-chip b {
+      direction: ltr;
       color: var(--ink);
-      font-size: 0.84rem;
-      font-weight: 700;
-    }
-
-    .prio-calc-sum b {
-      font-variant-numeric: tabular-nums;
+      font-size: 1.35rem;
       font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
     }
 
-    .prio-calc-list {
+    .prio-calc-chip b i {
+      margin-inline-start: 1px;
+      color: rgba(26, 29, 33, 0.45);
+      font-size: 0.92rem;
+      font-style: normal;
+      font-weight: 800;
+    }
+
+    .prio-calc-chip small {
+      color: var(--secondary);
+      font-size: 0.72rem;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    .prio-calc-chip.is-result {
+      background: #ffe14a;
+      border-color: rgba(120, 90, 0, 0.16);
+    }
+
+    .prio-calc-chip.is-result span,
+    .prio-calc-chip.is-result small {
+      color: rgba(26, 29, 33, 0.62);
+    }
+
+    .prio-calc-plus {
+      align-self: center;
+      color: #98a2b3;
+      font-size: 1.1rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .prio-calc-help {
       margin: 10px 0 0;
-      padding: 0 16px 0 0;
-      max-height: 180px;
-      overflow: auto;
       color: var(--secondary);
       font-size: 0.8rem;
       font-weight: 600;
       line-height: 1.45;
     }
 
-    .prio-calc-list li + li { margin-top: 3px; }
+    .prio-calc-help b {
+      color: var(--ink);
+      font-weight: 800;
+    }
 
-    .prio-calc-empty {
-      margin: 10px 0 0;
-      color: var(--secondary);
-      font-size: 0.82rem;
-      font-weight: 600;
-      line-height: 1.45;
+    .prio-seat-of {
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 640px) {
+      .prio-calc-bar { flex-wrap: wrap; }
+      .prio-calc-chip { flex: 1 1 calc(50% - 8px); }
+      .prio-calc-chip.is-result { flex-basis: 100%; }
+      .prio-calc-plus { display: none; }
     }
 
     .prio-seat.is-custom {
@@ -4919,19 +5060,41 @@
       opacity: 0.48;
     }
 
-    .prio-grid tbody tr.is-aside .prio-cell.is-short .prio-mark,
-    .prio-grid tbody tr.is-aside .prio-seat,
-    .prio-grid tbody tr.is-aside .prio-seat .prio-mark {
+    /* מתחת לקו: המספר נשאר כתוב, בלי הדגשה בצהוב. */
+    .prio-grid tbody tr.is-aside .prio-seat:not(.is-editing),
+    .prio-grid tbody tr.is-aside .prio-seat.is-custom:not(.is-editing),
+    .prio-grid tbody tr.is-aside .prio-seat.is-boost:not(.is-editing),
+    .prio-seat.is-muted:not(.is-editing) {
+      background: transparent !important;
+      color: #5b6370;
+      box-shadow: none;
       opacity: 1;
+      transform: none;
     }
 
-    .prio-grid tbody tr.is-aside .prio-seat-parts {
-      color: rgba(26, 29, 33, 0.55);
-    }
-
-    .prio-grid tbody tr.is-aside .prio-cell.is-short .prio-mark {
-      background: #ffe14a;
+    .prio-grid tbody tr.is-aside .prio-seat:not(.is-editing):hover,
+    .prio-seat.is-muted:not(.is-editing):hover {
+      background: rgba(255, 255, 255, 0.75) !important;
+      box-shadow: inset 0 0 0 1px #c3c8d0;
       color: #1a1d21;
+      transform: none;
+    }
+
+    .prio-grid tbody tr.is-aside .prio-seat.is-empty:not(.is-editing),
+    .prio-grid tbody tr.is-aside .prio-seat.is-full-seat:not(.is-editing) {
+      color: #98a2b3;
+      box-shadow: inset 0 0 0 1px dashed #c5cad3;
+    }
+
+    .prio-grid tbody tr.is-aside .prio-seat-of,
+    .prio-seat.is-muted .prio-seat-of {
+      background: rgba(16, 24, 40, 0.06);
+      color: #8b919a;
+    }
+
+    .prio-grid tbody tr.is-aside .prio-seat.is-editing {
+      background: #fff;
+      box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--blue);
     }
 
     .prio-grid tbody tr.is-aside:hover .prio-name,
@@ -5940,6 +6103,196 @@
       font-weight: 700;
     }
 
+    .soldier-tip {
+      position: fixed;
+      z-index: 55;
+      width: min(308px, calc(100vw - 20px));
+      border: 1px solid var(--line);
+      border-top: 3px solid var(--tip-tone, var(--blue));
+      border-radius: 18px;
+      background: #fff;
+      box-shadow: 0 18px 44px rgba(16, 24, 40, 0.18);
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .soldier-tip-head {
+      display: grid;
+      grid-template-columns: 76px minmax(0, 1fr);
+      gap: 12px;
+      align-items: center;
+      padding: 14px 14px 12px;
+      background: linear-gradient(180deg, #f7f9fc 0%, #fff 72%);
+    }
+
+    .soldier-tip .avatar-tip {
+      width: 76px;
+      height: 76px;
+      border-radius: 50%;
+      border: 3px solid #fff;
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      box-shadow: 0 4px 14px rgba(4, 24, 64, 0.16);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .soldier-tip .avatar-tip.has-photo {
+      display: block;
+      padding: 0;
+    }
+
+    .soldier-tip .avatar-tip .avatar-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .soldier-tip-id { min-width: 0; }
+
+    .soldier-tip-name {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 800;
+      line-height: 1.25;
+      color: var(--ink);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .soldier-tip-prof {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #f2f4f7;
+      color: #475467;
+      font-size: 0.74rem;
+      font-weight: 700;
+      line-height: 1.2;
+      max-width: 100%;
+    }
+
+    .soldier-tip-prof i {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      flex: none;
+    }
+
+    .soldier-tip.tone-edit .soldier-tip-prof { background: #e7f3ff; color: #0064e0; }
+    .soldier-tip.tone-edit .soldier-tip-prof i { background: #0064e0; }
+    .soldier-tip.tone-design .soldier-tip-prof { background: #f3e8ff; color: #6d28d9; }
+    .soldier-tip.tone-design .soldier-tip-prof i { background: #7c3aed; }
+    .soldier-tip.tone-photo .soldier-tip-prof { background: #ffe4e6; color: #be123c; }
+    .soldier-tip.tone-photo .soldier-tip-prof i { background: #e11d2e; }
+    .soldier-tip.tone-none .soldier-tip-prof { background: #f2f4f7; color: #475467; }
+    .soldier-tip.tone-none .soldier-tip-prof i { background: #667085; }
+
+    .soldier-tip-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 8px;
+    }
+
+    .soldier-tip-unit {
+      margin-top: 8px;
+      color: var(--secondary);
+      font-size: 0.74rem;
+      font-weight: 600;
+      line-height: 1.35;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .soldier-tip-facts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      background: #eef0f3;
+      border-top: 1px solid #eef0f3;
+    }
+
+    .soldier-tip-fact {
+      min-width: 0;
+      padding: 8px 12px;
+      background: #fff;
+    }
+
+    .soldier-tip-fact.is-wide { grid-column: 1 / -1; }
+
+    .soldier-tip-fact span {
+      display: block;
+      color: var(--secondary);
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      margin-bottom: 2px;
+    }
+
+    .soldier-tip-fact b {
+      display: block;
+      overflow: hidden;
+      color: var(--ink);
+      font-size: 0.82rem;
+      font-weight: 700;
+      line-height: 1.3;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .soldier-tip-fact.is-wide b {
+      white-space: normal;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+    }
+
+    .soldier-tip-fact b.is-empty {
+      color: #98a2b3;
+      font-weight: 600;
+    }
+
+    .soldier-tip.is-released { position: relative; }
+    .soldier-tip.is-released .avatar-tip { filter: grayscale(0.55); opacity: 0.88; }
+    .soldier-tip.is-released .soldier-tip-name { color: #4b5563; }
+
+    .soldier-tip-veil {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background: linear-gradient(180deg, rgba(120, 124, 132, 0.1), rgba(120, 124, 132, 0.18));
+      pointer-events: none;
+    }
+
+    .soldier-tip-stamp {
+      position: absolute;
+      z-index: 2;
+      top: 12px;
+      inset-inline-start: 12px;
+      padding: 4px 10px;
+      border: 1.5px solid rgba(75, 85, 99, 0.45);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.82);
+      color: #4b5563;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      box-shadow: 0 4px 14px rgba(16, 24, 40, 0.08);
+      pointer-events: none;
+    }
+
     .sidebar-head {
       position: relative;
       z-index: 3;
@@ -6924,6 +7277,119 @@
     .dir-group.is-released .dir-name { color: #65676b; }
 
     body.released-open .dir-group.is-released .dir-name { color: var(--ink); }
+
+    .dir-row.is-released {
+      background: linear-gradient(180deg, #fafbfc 0%, #f3f4f6 100%);
+    }
+
+    .dir-row.is-released .dir-who .avatar {
+      filter: grayscale(0.5);
+      opacity: 0.82;
+    }
+
+    .dir-row.is-released:hover {
+      background: color-mix(in srgb, #98a2b3 12%, #fff);
+    }
+
+    .dir-row.is-released:hover::before { background: #98a2b3; }
+
+    .dir-meta {
+      margin-top: 2px;
+      color: var(--secondary);
+      font-size: 0.74rem;
+      font-weight: 600;
+      line-height: 1.3;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .dir-name-btn {
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      text-align: start;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .dir-name-btn:hover { color: var(--blue); }
+
+    .dir-col-label {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+      height: 26px;
+      padding: 0 6px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .directory.unit-board {
+      --dir-cols: 28px minmax(210px, 1.05fr) minmax(0, 1fr) 96px;
+    }
+
+    .directory.unit-board.is-soon {
+      --dir-facts: minmax(110px, 0.9fr) minmax(130px, 1fr);
+    }
+
+    .directory.unit-board.is-transfers {
+      --dir-facts: minmax(100px, 0.9fr) minmax(120px, 1.15fr) minmax(100px, 0.95fr) minmax(92px, 0.75fr);
+    }
+
+    .directory.unit-board.is-study {
+      --dir-facts: minmax(130px, 1.1fr) minmax(110px, 0.9fr);
+    }
+
+    .directory.unit-board.search-results-board {
+      --dir-facts: minmax(90px, 0.85fr) minmax(100px, 0.9fr) minmax(110px, 1fr) minmax(120px, 1.15fr);
+    }
+
+    .directory.unit-board .dir-actions {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .directory.unit-board .dir-actions .text-btn {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+    }
+
+    .directory.unit-board .dir-actions .study-done {
+      margin: 0;
+    }
+
+    .unit-board-note {
+      margin: 0 0 12px;
+    }
+
+    .profile-scroll:has(.unit-board-wrap) { padding: 14px 16px 28px; }
+
+    .unit-board-wrap { min-width: 0; }
+
+    .dir-banner-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-inline-start: auto;
+      flex-wrap: wrap;
+    }
 
     @media (hover: hover) {
       .dir-who .avatar-cam,
@@ -9040,7 +9506,7 @@
         height: auto;
         background: #fff;
       }
-      .skip, .appbar, .finder-bar, .file-note, .save-pill, .workspace, .hit-pop, .palette { display: none !important; }
+      .skip, .appbar, .finder-bar, .file-note, .save-pill, .workspace, .hit-pop, .soldier-tip, .palette { display: none !important; }
       .print-root { display: block; }
       .cycle-group { display: block; }
       .profile-frame.is-released .dossier,
@@ -9447,6 +9913,11 @@
             <kbd class="search-kbd" title="קיצור מקלדת">/</kbd>
           </div>
         </div>
+        <div class="search-realm" id="search-realm" role="group" aria-label="תחום חיפוש">
+          <button class="search-realm-btn is-on" type="button" data-search-realm="all" aria-pressed="true">הכול</button>
+          <button class="search-realm-btn" type="button" data-search-realm="video" aria-pressed="false">וידאו</button>
+          <button class="search-realm-btn" type="button" data-search-realm="lomda" aria-pressed="false">מפתחות לומדה</button>
+        </div>
         <div class="filters">
           <label class="filter">
             <span class="field-label">מקצוע</span>
@@ -9490,6 +9961,7 @@
     </section>
   </div>
   <div class="hit-pop" id="hit-pop" role="tooltip" hidden></div>
+  <div class="soldier-tip" id="soldier-tip" role="tooltip" hidden></div>
   <div class="pie-tip" id="pie-tip" role="tooltip" hidden><i></i><b></b><span></span></div>
   <div class="print-root" id="print-root" aria-hidden="true"></div>
   <noscript><p style="padding:24px">כדי לראות את הרשימה צריך להפעיל JavaScript.</p></noscript>
@@ -10044,6 +10516,7 @@
       lomdaView: "active",
       logTab: "transfers",
       logSource: "video",
+      searchRealm: "all",
       archiveOpen: false,
       archiveQuery: "",
       archiveFilter: "all",
@@ -10271,13 +10744,14 @@
     function avatarMarkup(name, photo, opts) {
       opts = opts || {};
       var url = safePhoto(photo);
-      var cls = (opts.large ? "avatar-lg" : "avatar") + (url ? " has-photo" : "");
+      var sizeClass = opts.tip ? "avatar-tip" : (opts.large ? "avatar-lg" : "avatar");
+      var cls = sizeClass + (url ? " has-photo" : "");
       var style = avatarStyle(name);
       var inner = url
         ? '<img class="avatar-img" src="' + esc(url) + '" alt="">'
         : esc(initials(name));
       if (!opts.interactive) {
-        var tag = opts.large ? "div" : "span";
+        var tag = (opts.tip || opts.large) ? "div" : "span";
         return "<" + tag + ' class="' + cls + '" style="' + style + '" aria-hidden="true">' + inner + "</" + tag + ">";
       }
       var who = clean(name) || "החייל";
@@ -11142,18 +11616,106 @@
       "</form>";
     }
 
-    function renderLomdaSoldierRow(unit, soldier) {
+    function searchRealmValue() {
+      var realm = state.searchRealm;
+      return realm === "video" || realm === "lomda" ? realm : "all";
+    }
+
+    function syncSearchRealmUi() {
+      var root = document.getElementById("search-realm");
+      if (!root) return;
+      var realm = searchRealmValue();
+      var buttons = root.querySelectorAll("[data-search-realm]");
+      for (var i = 0; i < buttons.length; i++) {
+        var btn = buttons[i];
+        var on = btn.getAttribute("data-search-realm") === realm;
+        btn.classList.toggle("is-on", on);
+        btn.setAttribute("aria-pressed", on ? "true" : "false");
+      }
+      var filters = document.querySelector(".finder .filters");
+      if (filters) filters.hidden = realm === "lomda";
+      document.body.classList.toggle("search-realm-lomda", realm === "lomda");
+      document.body.classList.toggle("search-realm-video", realm === "video");
+    }
+
+    function lomdaSoldierSearchBlob(unit, soldier) {
+      return [
+        soldier && soldier.name,
+        soldier && soldier.framework,
+        soldier && soldier.tatash,
+        soldier && soldier.enlistDate,
+        lomdaRankFor(soldier),
+        lomdaServiceType(soldier),
+        unit && unit.regUnit,
+        unit && unit.command
+      ];
+    }
+
+    function lomdaSoldierMatches(unit, soldier, query) {
+      if (!query) return true;
+      return logQueryHit(lomdaSoldierSearchBlob(unit, soldier), query);
+    }
+
+    function lomdaSearchHits(query) {
+      var q = clean(query).toLowerCase();
+      if (!q) return [];
+      var rows = [];
+      LOMDA_UNITS.forEach(function (unit) {
+        (unit.soldiers || []).forEach(function (soldier) {
+          if (!lomdaSoldierMatches(unit, soldier, q)) return;
+          rows.push({ unit: unit, soldier: soldier });
+        });
+      });
+      rows.sort(function (a, b) {
+        var byName = compareHe(a.soldier.name || "", b.soldier.name || "");
+        if (byName) return byName;
+        return compareHe(a.unit.regUnit || "", b.unit.regUnit || "");
+      });
+      return rows;
+    }
+
+    function renderLomdaSearchHits(hits, query) {
+      if (!hits.length) return "";
+      var rows = hits.slice(0, 8).map(function (row) {
+        var soldier = row.soldier;
+        var released = isReleased(soldier);
+        var meta = [
+          clean(row.unit.regUnit) || "ללא יחידה",
+          clean(row.unit.command),
+          clean(soldier.framework),
+          released ? "משוחררת" : ""
+        ].filter(Boolean).join(" · ");
+        return '<li class="lomda-search-hit">' +
+          '<div><div class="lomda-search-hit-name">' + highlight(clean(soldier.name) || "ללא שם", query) + "</div>" +
+            (meta ? '<div class="lomda-search-hit-meta">' + esc(meta) + "</div>" : "") +
+          "</div>" +
+          '<div class="lomda-search-hit-meta">' + esc(released ? "משוחררת" : "פעילה") + "</div>" +
+          '<button class="text-btn" type="button" data-action="lomda-open-hit" data-unit="' + esc(row.unit.id) + '" data-soldier="' + esc(soldier.id) + '">פתיחה</button>' +
+        "</li>";
+      }).join("");
+      var more = hits.length > 8 ? '<p class="lomda-keys-summary" style="margin-top:8px">ועוד ' + (hits.length - 8) + "</p>" : "";
+      return '<section class="lomda-search-hits" aria-label="תוצאות במפתחות לומדה">' +
+        '<div class="lomda-search-hits-head"><strong>מפתחות לומדה</strong><span class="lomda-hit-mark"><i aria-hidden="true"></i>' + hits.length + " " + countWord(hits.length, "תוצאה", "תוצאות") + "</span></div>" +
+        '<ul class="lomda-search-hits-list">' + rows + "</ul>" + more +
+      "</section>";
+    }
+
+    function renderLomdaSoldierRow(unit, soldier, opts) {
+      opts = opts || {};
       var serviceType = lomdaServiceType(soldier);
       var rank = lomdaRankFor(soldier);
+      var query = opts.query || "";
+      var hit = !!opts.hit;
       var meta = "";
       if (present(serviceType)) meta += "<span>שירות <b>" + esc(serviceType) + "</b></span>";
       if (present(rank)) meta += "<span>דרגה <b>" + esc(rank) + "</b></span>";
       if (present(soldier.enlistDate)) meta += "<span>גיוס <b>" + esc(soldier.enlistDate) + "</b></span>";
       if (present(soldier.tatash)) meta += "<span>תת״ש <b>" + esc(soldier.tatash) + "</b></span>";
-      return '<article class="lomda-soldier">' +
+      return '<article class="lomda-soldier' + (hit ? " is-hit" : "") + '">' +
         '<div class="lomda-soldier-main">' +
-          '<span class="lomda-soldier-name">' + esc(soldier.name || "ללא שם") + "</span>" +
-          (present(soldier.framework) ? '<span class="lomda-soldier-framework">' + esc(soldier.framework) + "</span>" : "") +
+          '<span class="lomda-soldier-name">' + highlight(soldier.name || "ללא שם", query) + "</span>" +
+          (present(soldier.framework) ? '<span class="lomda-soldier-framework">' + highlight(soldier.framework, query) + "</span>" : "") +
+          (hit ? '<span class="lomda-hit-mark"><i aria-hidden="true"></i>נמצאה בחיפוש</span>' : "") +
         "</div>" +
         (meta ? '<div class="lomda-soldier-meta">' + meta + "</div>" : '<div class="lomda-soldier-meta"></div>') +
         '<div class="lomda-soldier-actions">' +
@@ -11163,12 +11725,19 @@
       "</article>";
     }
 
-    function renderLomdaUnitCard(unit) {
+    function renderLomdaUnitCard(unit, opts) {
+      opts = opts || {};
+      var query = opts.query || "";
       var open = state.lomdaOpenUnit === unit.id;
       var editingUnit = state.lomdaEditUnit === unit.id;
       var editingSoldier = state.lomdaSoldierUnit === unit.id && state.lomdaEditSoldier;
       var people = Array.isArray(unit.soldiers) ? unit.soldiers : [];
       var active = people.filter(function (soldier) { return !isReleased(soldier); });
+      var hitActive = query
+        ? active.filter(function (soldier) { return lomdaSoldierMatches(unit, soldier, query); })
+        : active;
+      var unitHit = query ? (hitActive.length > 0 || logQueryHit([unit.regUnit, unit.command], query)) : false;
+      if (query && !unitHit && !editingUnit && state.lomdaOpenUnit !== unit.id) return "";
       var releasedCount = people.length - active.length;
       var count = active.length;
       var releasedNote = releasedCount === 1 ? "משוחררת אחת" : (releasedCount ? releasedCount + " משוחררות" : "");
@@ -11179,13 +11748,19 @@
       }
       var body = "";
       if (open) {
-        var list = count
-          ? '<p class="lomda-section-label">חיילות פעילות</p><div class="lomda-soldiers">' + active.map(function (soldier) {
-              return renderLomdaSoldierRow(unit, soldier);
+        var shown = query ? hitActive : active;
+        var list = shown.length
+          ? '<p class="lomda-section-label">' + (query ? "תוצאות ביחידה" : "חיילות פעילות") + '</p><div class="lomda-soldiers">' + shown.map(function (soldier) {
+              return renderLomdaSoldierRow(unit, soldier, {
+                query: query,
+                hit: query ? lomdaSoldierMatches(unit, soldier, query) : false
+              });
             }).join("") + "</div>"
-          : '<div class="lomda-soldiers-empty">' + (releasedCount
-            ? "אין חיילות פעילות. מי שתאריך התת״ש שלה עבר מופיעה בטאב «משוחררות»."
-            : "עדיין אין חיילות ביחידה.") + "</div>";
+          : '<div class="lomda-soldiers-empty">' + (query
+            ? "אין חיילות תואמות ביחידה הזו."
+            : (releasedCount
+              ? "אין חיילות פעילות. מי שתאריך התת״ש שלה עבר מופיעה בטאב «משוחררות»."
+              : "עדיין אין חיילות ביחידה.")) + "</div>";
         var form = editingSoldier ? renderLomdaSoldierForm(unit.id) : "";
         body = '<div class="lomda-card-body">' +
           '<div class="lomda-card-toolbar">' +
@@ -11200,12 +11775,13 @@
           list + form +
         "</div>";
       }
-      return '<article class="lomda-card' + (open ? " is-open" : "") + '" data-lomda-unit="' + esc(unit.id) + '">' +
+      return '<article class="lomda-card' + (open ? " is-open" : "") + (unitHit && query ? " is-hit" : "") + '" data-lomda-unit="' + esc(unit.id) + '">' +
         '<button class="lomda-card-open" type="button" data-action="lomda-toggle-unit" data-unit="' + esc(unit.id) + '" aria-expanded="' + (open ? "true" : "false") + '">' +
           '<span class="lomda-card-copy">' +
-            '<span class="lomda-card-title">' + esc(unit.regUnit || "ללא יחידה") + "</span>" +
-            '<span class="lomda-card-sub">פיקוד · ' + esc(unit.command || "—") + "</span>" +
+            '<span class="lomda-card-title">' + highlight(unit.regUnit || "ללא יחידה", query) + "</span>" +
+            '<span class="lomda-card-sub">פיקוד · ' + highlight(unit.command || "—", query) + "</span>" +
             (releasedNote ? '<span class="lomda-card-note">' + esc(releasedNote) + "</span>" : "") +
+            (unitHit && query ? '<span class="lomda-hit-mark"><i aria-hidden="true"></i>' + (hitActive.length ? hitActive.length + " " + countWord(hitActive.length, "חיילת תואמת", "חיילות תואמות") : "תואם לחיפוש") + "</span>" : "") +
           "</span>" +
           '<span class="lomda-card-count"><strong>' + count + "</strong> " + esc(count === 1 ? "חיילת" : "חיילות") + "</span>" +
           '<span class="lomda-card-enter">' + (open ? "סגירה" : "פתיחה") + " " + svg("chevronDown", 14) + "</span>" +
@@ -11238,27 +11814,43 @@
           if (!isReleased(soldier)) activeN += 1;
         });
       });
-      var summary = '<span class="lomda-keys-summary"><b>' + LOMDA_UNITS.length + "</b> יחידות · <b>" + activeN + "</b> חיילות</span>";
+      var searchEl = document.getElementById("search");
+      var queryRaw = clean(searchEl ? searchEl.value : "");
+      var query = queryRaw.toLowerCase();
+      var hits = query ? lomdaSearchHits(query) : [];
+      var summaryText = query
+        ? (hits.length
+          ? hits.length + " " + countWord(hits.length, "חיילת תואמת", "חיילות תואמות") + " במפתחות לומדה"
+          : "אין תוצאות במפתחות לומדה")
+        : (LOMDA_UNITS.length + " " + countWord(LOMDA_UNITS.length, "יחידה", "יחידות") + " · " + activeN + " " + countWord(activeN, "חיילת", "חיילות"));
       var view = state.lomdaView === "released" ? "released" : "active";
-      var head = '<div class="lomda-keys-head"><div><h2>מפתחות לומדה</h2>' + summary + "</div></div>";
+      var head = '<div class="lomda-keys-head"><div class="units-board-head-copy"><h2>מפתחות לומדה</h2><p>' + esc(summaryText) + "</p></div></div>";
       if (view === "released") {
         return '<section class="lomda-keys-panel" id="lomda-keys-panel" aria-label="מפתחות לומדה · משוחררות">' +
           head + renderLomdaReleasedList() +
         "</section>";
       }
-      var cards = LOMDA_UNITS.map(renderLomdaUnitCard).join("");
+      var cards = LOMDA_UNITS.map(function (unit) {
+        return renderLomdaUnitCard(unit, { query: query });
+      }).join("");
       var addTile = editingNew
         ? '<article class="lomda-card is-editing">' +
             '<div class="lomda-card-body">' + renderLomdaUnitForm() + "</div>" +
           "</article>"
-        : '<button class="lomda-add-tile" type="button" data-action="lomda-add-unit">' +
+        : (query ? "" : '<button class="lomda-add-tile" type="button" data-action="lomda-add-unit">' +
             '<span class="lomda-add-mark" aria-hidden="true">' + svg("plus", 18) + "</span>" +
             "<span><strong>יחידה חדשה</strong><span>יחידה ופיקוד</span></span>" +
-          "</button>";
-      var body = (LOMDA_UNITS.length || editingNew)
-        ? '<div class="lomda-grid">' + cards + addTile + "</div>"
-        : '<div class="lomda-keys-empty"><strong>עדיין אין יחידות</strong>הוסיפו יחידה ראשונה, ואז חיילות לכרטיס.</div>' +
+          "</button>");
+      var hasCards = /lomda-card/.test(cards);
+      var body;
+      if (!LOMDA_UNITS.length && !editingNew) {
+        body = '<div class="lomda-keys-empty"><strong>עדיין אין יחידות</strong>הוסיפו יחידה ראשונה, ואז חיילות לכרטיס.</div>' +
           '<div class="lomda-grid">' + addTile + "</div>";
+      } else if (query && !hasCards && !editingNew) {
+        body = '<div class="lomda-keys-empty"><strong>אין תוצאות</strong>לא נמצאו חיילות או יחידות תואמות לחיפוש.</div>';
+      } else {
+        body = '<div class="lomda-grid">' + cards + addTile + "</div>";
+      }
       return '<section class="lomda-keys-panel" id="lomda-keys-panel" aria-label="מפתחות לומדה">' +
         head + body +
       "</section>";
@@ -11267,34 +11859,36 @@
     // טאב «משוחררות» במפתחות לומדה (לשעבר «יומן»). מסונן לפי שדה החיפוש העליון.
     function renderLomdaReleasedList() {
       var searchEl = document.getElementById("search");
-      var query = clean(searchEl ? searchEl.value : "").toLowerCase();
+      var queryRaw = clean(searchEl ? searchEl.value : "");
+      var query = queryRaw.toLowerCase();
       var all = lomdaReleasedEntries();
       var rows = all.filter(function (row) {
-        var soldier = row.soldier;
-        return logQueryHit([
-          soldier.name, soldier.framework, soldier.tatash, soldier.enlistDate,
-          lomdaRankFor(soldier), lomdaServiceType(soldier),
-          row.unit.regUnit, row.unit.command
-        ], query);
+        return lomdaSoldierMatches(row.unit, row.soldier, query);
       });
       var summary = all.length
         ? (query ? "מוצגות " + rows.length + " מתוך " + all.length : (all.length === 1 ? "משוחררת אחת" : all.length + " משוחררות"))
         : "אין משוחררות";
-      var table = rows.length
-        ? '<div class="transfer-log-wrap"><table class="transfer-log"><thead><tr><th>חיילת</th><th>יחידה</th><th>פיקוד</th><th>גיוס</th><th>תת״ש</th><th>דרגה</th><th>סטטוס</th><th></th></tr></thead><tbody>' +
-          rows.map(function (row) {
+      var board = rows.length
+        ? '<div class="directory unit-board is-soon" style="--row-accent:#98a2b3"><div class="dir-columns"><span></span><span class="dir-col-label">חיילת</span><span class="dir-facts"><span class="dir-col-label">יחידה</span><span class="dir-col-label">תת״ש</span></span><span></span></div><section class="dir-group is-released">' +
+          rows.map(function (row, index) {
             var soldier = row.soldier;
-            return "<tr><td><span>" + esc(clean(soldier.name) || "ללא שם") + "</span>" +
-              (present(soldier.framework) ? '<span class="log-sub">' + esc(soldier.framework) + "</span>" : "") +
-              "</td><td>" + esc(clean(row.unit.regUnit) || "—") + "</td><td>" + esc(clean(row.unit.command) || "—") +
-              "</td><td>" + esc(clean(soldier.enlistDate) || "—") + "</td><td>" + esc(clean(soldier.tatash) || "—") +
-              "</td><td>" + esc(lomdaRankFor(soldier) || "—") + '</td><td><span class="flag flag-released">משוחררת</span></td><td>' +
-              '<button class="text-btn" type="button" data-action="lomda-edit-released" data-unit="' + esc(row.unit.id) + '" data-soldier="' + esc(soldier.id) + '">עריכה</button></td></tr>';
+            var facts = '<div class="dir-facts">' +
+              dirCell("יחידה", esc([clean(row.unit.regUnit), clean(row.unit.command)].filter(Boolean).join(" · ") || "—")) +
+              dirCell("תת״ש", present(soldier.tatash) ? highlight(clean(soldier.tatash), queryRaw) : "") +
+              "</div>";
+            return '<article class="dir-row is-released' + (query ? " is-hit" : "") + '">' +
+              '<span class="dir-index">' + (index + 1) + "</span>" +
+              '<div class="dir-who"><div class="dir-id"><div class="dir-name-row"><h3 class="dir-name">' + highlight(clean(soldier.name) || "ללא שם", queryRaw) + '</h3><span class="released-badge">משוחררת</span></div>' +
+                (present(soldier.framework) ? '<div class="dir-meta">' + highlight(soldier.framework, queryRaw) + "</div>" : "") +
+              "</div></div>" +
+              facts +
+              '<div class="dir-actions"><button class="text-btn" type="button" data-action="lomda-edit-released" data-unit="' + esc(row.unit.id) + '" data-soldier="' + esc(soldier.id) + '">עריכה</button></div>' +
+            "</article>";
           }).join("") +
-          "</tbody></table></div>"
+          "</section></div>"
         : '<div class="log-empty">' + (all.length ? "אין משוחררות תואמות" : "חיילת שתאריך התת״ש שלה הגיע מופיעה כאן.") + "</div>";
-      return '<p class="lomda-released-note">' + esc(summary) + ". חיילת שתאריך התת״ש שלה הגיע עוברת לכאן.</p>" +
-        '<div id="lomda-released-panel">' + table + "</div>";
+      return '<p class="unit-notice-note unit-board-note">' + esc(summary) + ". חיילת שתאריך התת״ש שלה הגיע עוברת לכאן.</p>" +
+        '<div id="lomda-released-panel">' + board + "</div>";
     }
 
     function captureLomdaUnitForm() {
@@ -11835,6 +12429,10 @@
       if (released) badges += '<span class="released-badge">משוחרר</span>';
       if (isUntrained(soldier)) badges += '<span class="flag flag-untrained">ללא הכשרה</span>';
       if (needsStudyDay(soldier)) badges += '<span class="flag flag-study-due">צריך יום עיון</span>';
+      if (opts.showPlace) {
+        var place = currentPlacementName(soldier);
+        if (place) badges += '<span class="flag">' + esc(place) + "</span>";
+      }
       var nameCopy = opts.interactive && present(soldier.name) ? copyButton(clean(soldier.name), "העתק שם", "copy-name") : "";
       var undoAction = opts.interactive && soldier.transfers && soldier.transfers.length
         ? '<button class="dir-icon dir-icon-danger" type="button" data-action="undo-transfer" data-key="' + esc(key) + '" title="מחיקת שינוי השיבוץ" aria-label="מחיקת שינוי השיבוץ של ' + esc(name) + '">' + svg("trash", 16) + "</button>"
@@ -11846,9 +12444,9 @@
             '<button class="dir-icon" type="button" data-action="edit-soldier" data-key="' + esc(key) + '" title="עריכה" aria-label="עריכת ' + esc(name) + '">' + svg("pencil", 16) + "</button>" +
           "</div>"
         : "";
-      return '<article class="dir-row' + (tone ? " " + tone : "") + (released ? " is-released" : "") + '" data-soldier="' + esc(key) + '" tabindex="-1"' + (selected ? ' aria-current="true"' : "") + ">" +
+      return '<article class="dir-row' + (tone ? " " + tone : "") + (released ? " is-released" : "") + '" data-soldier="' + esc(key) + '" data-soldier-tip="' + esc(key) + '" tabindex="-1"' + (selected ? ' aria-current="true"' : "") + ">" +
         '<span class="dir-index">' + (index + 1) + "</span>" +
-        '<div class="dir-who">' +
+        '<div class="dir-who" data-soldier-tip="' + esc(key) + '">' +
           avatarMarkup(name, soldier.photo, { large: false, interactive: !!opts.interactive, key: key }) +
           '<div class="dir-id"><div class="dir-name-row"><h3 class="dir-name" title="' + esc(name) + '">' + highlight(name, query) + "</h3>" +
             secondPostingMark(soldier) + badges + nameCopy +
@@ -11938,7 +12536,7 @@
         var people = group.items.map(function (soldier) {
           var key = keyOf(soldier);
           var current = key === state.selectedKey ? ' aria-current="true"' : "";
-          return '<div role="listitem"><button class="person' + (isReleased(soldier) ? " is-released" : "") + '" type="button" data-key="' + esc(key) + '"' + current + ' aria-controls="profile">' +
+          return '<div role="listitem"><button class="person' + (isReleased(soldier) ? " is-released" : "") + '" type="button" data-key="' + esc(key) + '" data-soldier-tip="' + esc(key) + '"' + current + ' aria-controls="profile">' +
             avatarMarkup(soldier.name, soldier.photo, { large: false }) +
             '<span class="person-copy"><span class="person-name"><span class="person-name-text">' + highlight(clean(soldier.name) || "ללא שם", query) + "</span>" + secondPostingMark(soldier) + "</span>" +
             '<span class="person-sub"><span class="person-sub-text">' + esc(subline(soldier)) + "</span>" + flags(soldier) + "</span></span>" +
@@ -12103,6 +12701,7 @@
       var tourBtn = document.getElementById("tour-btn");
       if (tourBtn) tourBtn.hidden = Boolean(busy);
       syncHomeTabsBar();
+      syncSearchRealmUi();
     }
 
     function blankDraft() {
@@ -13613,19 +14212,36 @@
 
     function matchesElsewhere(query, filters) {
       var byUnit = {};
+      var outside = 0;
+      var released = 0;
       SOLDIERS.forEach(function (soldier) {
+        if (!matches(soldier, query, filters)) return;
+        if (isUnassigned(soldier)) {
+          outside += 1;
+          return;
+        }
         var id = unitId(soldier.unit);
-        if (!id || id === state.unit || !matches(soldier, query, filters)) return;
-        if (state.releasedOpen ? !isReleased(soldier) : isReleased(soldier)) return;
+        if (!id || id === state.unit) return;
+        if (isReleased(soldier)) {
+          released += 1;
+          return;
+        }
         byUnit[id] = (byUnit[id] || 0) + 1;
       });
       var ids = Object.keys(byUnit);
-      var total = 0;
+      var total = outside + released;
       ids.forEach(function (id) { total += byUnit[id]; });
       if (!total) return "";
-      var noun = total + " " + countWord(total, "חייל", "חיילים");
-      if (ids.length === 1) return noun + " ב" + unitName(ids[0]);
-      return noun + " ביחידות אחרות";
+      var parts = [];
+      if (ids.length === 1) parts.push(byUnit[ids[0]] + " " + countWord(byUnit[ids[0]], "חייל", "חיילים") + " ב" + unitName(ids[0]));
+      else if (ids.length > 1) {
+        var activeN = 0;
+        ids.forEach(function (id) { activeN += byUnit[id]; });
+        parts.push(activeN + " " + countWord(activeN, "חייל", "חיילים") + " ביחידות אחרות");
+      }
+      if (released) parts.push(released + " " + countWord(released, "משוחרר", "משוחררים"));
+      if (outside) parts.push(outside + " " + countWord(outside, "חייל ללא יחידה", "חיילים ללא יחידה"));
+      return parts.join(" · ");
     }
 
     function unitIdOfKey(key) {
@@ -13739,6 +14355,55 @@
       });
     }
 
+    // כל חייל במערכת שתואם לחיפוש/סינון — בלי לסנן לפי סטטוס או שיבוץ.
+    function allMatchingSoldiers(query, filters) {
+      return SOLDIERS.filter(function (soldier) {
+        return matches(soldier, query, filters || homeScopeFilters());
+      }).slice().sort(function (a, b) {
+        var byName = compareHe(a.name || "", b.name || "");
+        if (byName) return byName;
+        return compareHe(a.personalId || "", b.personalId || "");
+      });
+    }
+
+    function soldierStatusLabel(soldier) {
+      if (isReleased(soldier)) return "משוחרר";
+      if (freshUnassigned(soldier)) return "ממתין לשיבוץ";
+      if (clean(soldier && soldier.external)) return clean(soldier.external);
+      if (isUnassigned(soldier)) return "ללא יחידה";
+      return "פעיל";
+    }
+
+    function renderGlobalSearchBoard(rows, query) {
+      if (!rows.length) {
+        return '<div class="log-empty">אין חיילים תואמים לחיפוש. בדקו את האיות או נקו סינון.</div>';
+      }
+      var items = rows.map(function (soldier, index) {
+        var tone = professionTone(soldierProfession(soldier));
+        var released = isReleased(soldier);
+        var place = currentPlacementName(soldier);
+        var status = soldierStatusLabel(soldier);
+        var id = present(soldier.personalId) ? clean(soldier.personalId) : "";
+        var facts = '<div class="dir-facts">' +
+          dirCell("מקצוע", '<span class="dir-prof"><i></i>' + highlight(soldierProfession(soldier), query) + "</span>") +
+          dirCell("מ״א", id ? '<bdi dir="ltr" class="num">' + highlight(id, query) + "</bdi>" : "") +
+          dirCell("סטטוס", esc(status)) +
+          dirCell("מיקום", place ? highlight(place, query) : "") +
+          "</div>";
+        return '<article class="dir-row' + (tone ? " " + tone : "") + (released ? " is-released" : "") + '" data-soldier-tip="' + esc(keyOf(soldier)) + '">' +
+          '<span class="dir-index">' + (index + 1) + "</span>" +
+          unitBoardWho(soldier, query, { place: status === place ? "" : status }) +
+          facts +
+          '<div class="dir-actions"><button class="text-btn" type="button" data-action="' + unitBoardOpenAction(soldier) + '" data-key="' + esc(keyOf(soldier)) + '">פתיחה</button></div>' +
+        "</article>";
+      }).join("");
+      return '<div class="directory unit-board is-soon search-results-board">' +
+        '<div class="dir-columns"><span></span><span class="dir-col-label">חייל</span><span class="dir-facts">' +
+          '<span class="dir-col-label">מקצוע</span><span class="dir-col-label">מ״א</span><span class="dir-col-label">סטטוס</span><span class="dir-col-label">מיקום</span>' +
+        "</span><span></span></div>" +
+        '<section class="dir-group">' + items + "</section></div>";
+    }
+
     function closeUnitEditor() {
       state.unitEdit = "";
       state.unitDraft = null;
@@ -13840,6 +14505,10 @@
     var pieAnimFills = null;
     var hitPopTimer = 0;
     var hitPointer = { x: 0, y: 0, ready: false };
+    var soldierTipKey = "";
+    var soldierTipAnchor = null;
+    var soldierTipTimer = 0;
+    var soldierTipHideTimer = 0;
 
     function highlightMatch(text, query) {
       var raw = String(text == null ? "" : text);
@@ -13924,6 +14593,174 @@
       pop.style.removeProperty("width");
       hitPopUnit = "";
       clearHitDesc();
+    }
+
+    function tipToneColor(tone) {
+      if (tone === "tone-edit") return "#0064e0";
+      if (tone === "tone-photo") return "#e11d2e";
+      if (tone === "tone-design") return "#7c3aed";
+      if (tone === "tone-none") return "#667085";
+      return "#0064e0";
+    }
+
+    function soldierTipFact(label, value, opts) {
+      opts = opts || {};
+      var text = clean(value);
+      var shown = text
+        ? (opts.ltr ? '<bdi dir="ltr">' + esc(text) + "</bdi>" : esc(text))
+        : "—";
+      return '<div class="soldier-tip-fact' + (opts.wide ? " is-wide" : "") + '"><span>' + esc(label) + "</span><b" +
+        (text ? "" : ' class="is-empty"') + ">" + shown + "</b></div>";
+    }
+
+    function renderSoldierTip(soldier) {
+      var name = clean(soldier.name) || "ללא שם";
+      var profession = soldierProfession(soldier);
+      var tone = professionTone(profession);
+      var place = currentPlacementName(soldier);
+      var phone = clean(soldier.phone);
+      var id = present(soldier.personalId) ? clean(soldier.personalId) : "";
+      var study = shortDate(effectiveStudyStamp(soldier)) || clean(effectiveStudyStamp(soldier));
+      var train = trainingDate(soldier) || (isUntrained(soldier) ? "ללא הכשרה" : "");
+      var badges = "";
+      if (isReleased(soldier)) badges += '<span class="released-badge">משוחרר</span>';
+      if (isUntrained(soldier)) badges += '<span class="flag flag-untrained">ללא הכשרה</span>';
+      if (needsStudyDay(soldier)) badges += '<span class="flag flag-study-due">צריך יום עיון</span>';
+      badges += genderMark(soldier);
+      badges += secondPostingMark(soldier);
+      var facts = soldierTipFact("מ״א", id, { ltr: true }) +
+        soldierTipFact("טלפון", phone, { ltr: true }) +
+        soldierTipFact("מחזור", soldier.cycle) +
+        soldierTipFact("מדרג", soldier.grade) +
+        soldierTipFact("תת״ש", soldier.tatash) +
+        soldierTipFact("הכשרה", train) +
+        soldierTipFact("מגורים", soldier.residence) +
+        soldierTipFact("יום עיון", study);
+      if (present(soldier.detail)) facts += soldierTipFact("פרט", soldier.detail, { wide: true });
+      if (present(soldier.notes)) facts += soldierTipFact("הערות", soldier.notes, { wide: true });
+      if (present(soldier.external)) facts += soldierTipFact("יעד", soldier.external, { wide: true });
+      var released = isReleased(soldier);
+      return {
+        tone: tone,
+        color: released ? "#98a2b3" : tipToneColor(tone),
+        label: name,
+        released: released,
+        html:
+          (released ? '<div class="soldier-tip-veil" aria-hidden="true"></div><span class="soldier-tip-stamp">משוחרר</span>' : "") +
+          '<div class="soldier-tip-head">' +
+            avatarMarkup(name, soldier.photo, { tip: true }) +
+            '<div class="soldier-tip-id">' +
+              '<p class="soldier-tip-name">' + esc(name) + "</p>" +
+              '<span class="soldier-tip-prof"><i aria-hidden="true"></i>' + esc(profession) + "</span>" +
+              (badges ? '<div class="soldier-tip-badges">' + badges + "</div>" : "") +
+              (place ? '<div class="soldier-tip-unit">' + esc(place) + "</div>" : "") +
+            "</div>" +
+          "</div>" +
+          '<div class="soldier-tip-facts">' + facts + "</div>"
+      };
+    }
+
+    function hideSoldierTip() {
+      clearTimeout(soldierTipTimer);
+      clearTimeout(soldierTipHideTimer);
+      var tip = document.getElementById("soldier-tip");
+      if (tip) {
+        tip.hidden = true;
+        tip.innerHTML = "";
+        tip.className = "soldier-tip";
+        tip.removeAttribute("aria-label");
+        tip.style.removeProperty("--tip-tone");
+      }
+      soldierTipKey = "";
+      soldierTipAnchor = null;
+    }
+
+    function placeSoldierTip(anchor) {
+      var tip = document.getElementById("soldier-tip");
+      if (!tip || tip.hidden || !anchor || !anchor.getBoundingClientRect) return;
+      var rect = anchor.getBoundingClientRect();
+      var width = tip.offsetWidth;
+      var height = tip.offsetHeight;
+      var margin = 10;
+      var gap = 12;
+      var spaceLeft = rect.left - margin;
+      var spaceRight = window.innerWidth - rect.right - margin;
+      var left;
+      if (spaceLeft >= width + gap || spaceLeft >= spaceRight) {
+        left = rect.left - width - gap;
+      } else {
+        left = rect.right + gap;
+      }
+      if (left < margin) left = margin;
+      if (left + width > window.innerWidth - margin) left = Math.max(margin, window.innerWidth - margin - width);
+      var top = rect.top + (rect.height - height) / 2;
+      if (top < margin) top = margin;
+      if (top + height > window.innerHeight - margin) top = Math.max(margin, window.innerHeight - margin - height);
+      tip.style.left = Math.round(left) + "px";
+      tip.style.top = Math.round(top) + "px";
+    }
+
+    function soldierTipHost(node) {
+      if (!node || !node.closest) return null;
+      if (node.closest("#soldier-tip, .dossier, .editor, .intake-form, .prio-intake-form, .lomda-form, .lomda-soldier")) {
+        return null;
+      }
+      return node.closest("[data-soldier-tip]");
+    }
+
+    function showSoldierTip(host, immediate) {
+      clearTimeout(soldierTipHideTimer);
+      if (!host || !host.isConnected) {
+        hideSoldierTip();
+        return;
+      }
+      if (freshDragKey || document.querySelector(".fresh-row.is-dragging, .prio-row.is-dragging")) {
+        hideSoldierTip();
+        return;
+      }
+      var key = clean(host.getAttribute("data-soldier-tip"));
+      if (!key) {
+        hideSoldierTip();
+        return;
+      }
+      if (soldierTipKey === key && soldierTipAnchor === host) {
+        placeSoldierTip(host);
+        return;
+      }
+      clearTimeout(soldierTipTimer);
+      var delay = immediate ? 0 : 160;
+      soldierTipTimer = setTimeout(function () {
+        if (!host.isConnected) {
+          hideSoldierTip();
+          return;
+        }
+        var soldier = findSoldier(SOLDIERS, key);
+        var tip = document.getElementById("soldier-tip");
+        if (!soldier || !tip) {
+          hideSoldierTip();
+          return;
+        }
+        var card = renderSoldierTip(soldier);
+        tip.className = "soldier-tip" + (card.tone ? " " + card.tone : "") + (isReleased(soldier) ? " is-released" : "");
+        tip.style.setProperty("--tip-tone", card.color);
+        tip.setAttribute("aria-label", "כרטיסית חייל · " + card.label);
+        tip.innerHTML = card.html;
+        tip.hidden = false;
+        soldierTipKey = key;
+        soldierTipAnchor = host;
+        placeSoldierTip(host);
+      }, delay);
+    }
+
+    function finishSoldierTip() {
+      clearTimeout(soldierTipTimer);
+      clearTimeout(soldierTipHideTimer);
+      soldierTipHideTimer = setTimeout(function () {
+        var el = hitPointer.ready ? document.elementFromPoint(hitPointer.x, hitPointer.y) : null;
+        var host = soldierTipHost(el);
+        if (host) showSoldierTip(host, true);
+        else hideSoldierTip();
+      }, 40);
     }
 
     function clearPieHot() {
@@ -14177,7 +15014,7 @@
         ? '<span class="arch-muted">' + esc(row.detail) + "</span>"
         : (row.dest ? '<span class="arch-dest">' + esc(row.dest) + "</span>" : "") +
           (row.detail ? '<span class="log-sub">' + esc(row.detail) + "</span>" : (row.dest ? "" : '<span class="arch-muted">—</span>'));
-      return '<tr class="arch-row" data-kind="' + row.kind + '">' +
+      return '<tr class="arch-row" data-kind="' + row.kind + '" data-soldier-tip="' + key + '">' +
         '<td class="arch-who">' + avatarMarkup(name, soldier.photo) +
           '<span class="arch-who-copy"><button class="log-jump" type="button" data-action="' + action + '" data-key="' + key + '">' + esc(name) + "</button>" +
           (sub ? '<span class="log-sub">' + esc(sub) + "</span>" : "") + "</span></td>" +
@@ -14305,7 +15142,7 @@
           "</span>";
         if (opts.bare) {
           var editingRow = state.cycleEditKey && state.cycleEditKey === soldierKey;
-          return '<div class="fresh-row prio-fresh-row' + (editingRow ? " is-editing" : "") + '" data-key="' + esc(soldierKey) + '">' +
+          return '<div class="fresh-row prio-fresh-row' + (editingRow ? " is-editing" : "") + '" data-key="' + esc(soldierKey) + '" data-soldier-tip="' + esc(soldierKey) + '">' +
             '<button class="fresh-main" type="button" data-action="open-fresh" data-key="' + esc(soldierKey) + '" title="פתיחת החייל">' +
               body +
             "</button>" +
@@ -14313,7 +15150,7 @@
               svg("pencil", 15) +
             "</button></div>";
         }
-        return '<button class="fresh-row" type="button"' + (embedded ? "" : ' draggable="true"') + ' data-action="open-fresh" data-key="' + esc(soldierKey) + '" title="' + (embedded ? "פתיחת החייל" : "גרירה אל כרטיס יחידה") + '">' +
+        return '<button class="fresh-row" type="button"' + (embedded ? "" : ' draggable="true"') + ' data-action="open-fresh" data-key="' + esc(soldierKey) + '" data-soldier-tip="' + esc(soldierKey) + '" title="' + (embedded ? "פתיחת החייל" : "גרירה אל כרטיס יחידה") + '">' +
           body +
           "</button>";
       }).join("");
@@ -15249,63 +16086,52 @@
       return left;
     }
 
-    function prioSeatPartsHtml(cell) {
-      var openNow = cell.openNow || 0;
-      var releasing = cell.releasing || 0;
-      if (!releasing) return "";
-      var text = openNow > 0 ? (openNow + "<i>+</i>" + releasing) : ("+" + releasing);
-      return '<span class="prio-seat-parts" aria-hidden="true" title="פנויים ביום הפיזור ' + openNow + ' + משתחררים עד ההכשרה הבאה ' + releasing + '">' +
-        text +
-      "</span>";
-    }
-
-    function prioCellHtml(unit, cell, qty, when) {
+    function prioCellHtml(unit, cell, qty, when, aside) {
       var scope = cell.profession === GENERAL_PROFESSION ? " (כולל כל המקצועות)" : "";
       var whenText = when || "";
       var missing = cell.missing || 0;
       var openNow = cell.openNow || 0;
       var releasing = cell.releasing || 0;
       var quota = cell.quota || 0;
+      // המספר השמאלי = סה״כ לשיבוץ (פנויים + משתחררים). הימני = התקן.
       var want = cell.want != null ? cell.want : missing;
       var editing = prioUi.seatEdit && prioUi.seatEdit.unit === unit.id && prioUi.seatEdit.profession === cell.profession;
-      // בתא בלי תקן / מלא — בפתיחת עריכה מציעים 1 כדי שאפשר יהיה להוסיף מקום בלחיצה.
       var editValue = want;
       if (editing && !cell.custom && missing <= 0) editValue = 1;
-      var showRatio = cell.custom || editing || cell.boost || (quota > 0 && missing > 0 && !cell.custom);
-      var ofHtml = showRatio || (editing && cell.kind === "none") ? '<span class="prio-seat-of" aria-hidden="true">' + quota + "</span>" : "";
-      var partsHtml = !cell.custom && !editing ? prioSeatPartsHtml(cell) : "";
+      var showRatio = quota > 0 || cell.custom || editing || cell.boost;
+      var ofHtml = showRatio ? '<span class="prio-seat-of" aria-hidden="true">' + quota + "</span>" : "";
       var zero = cell.custom && want === 0 ? " is-zero" : "";
       var customCls = cell.custom ? " is-custom" : "";
       var boostCls = cell.boost ? " is-boost" : "";
-      var splitCls = partsHtml ? " is-split" : "";
+      var mutedCls = aside ? " is-muted" : "";
       var fk = "seat-" + encodeURIComponent(unit.id) + "-" + encodeURIComponent(cell.profession);
       var mathText = releasing
-        ? " · " + openNow + " פנויים בתקן + " + releasing + " משתחררים עד ההכשרה הבאה = " + missing
-        : (openNow > 0 ? " · " + openNow + " מקומות פנויים בתקן" : "");
+        ? " · " + openNow + " פנויים + " + releasing + " משתחררים = " + missing
+        : (openNow > 0 ? " · " + openNow + " מקומות פנויים" : "");
       var label;
       if (cell.custom) {
-        label = unit.name + ", " + cell.profession + ", במחזור הזה " + want + " מתוך תקן " + quota + ". התקן עצמו לא משתנה" + scope + whenText;
+        label = unit.name + ", " + cell.profession + ", במחזור הזה " + want + "/" + quota + ". התקן עצמו לא משתנה" + scope + whenText;
       } else if (cell.kind === "none") {
         label = unit.name + ", " + cell.profession + ", אין תקן למקצוע. לחיצה מוסיפה מקום לשיבוץ במחזור הזה" + scope + whenText;
       } else if (missing <= 0) {
-        label = unit.name + ", " + cell.profession + ", התקן מלא, תקן " + quota + ". לחיצה מאפשרת לשבץ מעל התקן במחזור הזה" + scope + whenText;
+        label = unit.name + ", " + cell.profession + ", התקן מלא " + "0/" + quota + ". לחיצה מאפשרת לשבץ מעל התקן במחזור הזה" + scope + whenText;
       } else {
-        label = unit.name + ", " + cell.profession + ", לשבץ " + missing + " מתוך תקן " + quota + mathText + ". לחיצה קובעת כמה לשבץ במחזור הזה" + scope + whenText;
+        label = unit.name + ", " + cell.profession + ", " + missing + "/" + quota + " לשיבוץ" + mathText + scope + whenText;
       }
       var cellKind = cell.boost ? "is-open" : (cell.kind === "none" && !cell.custom ? "is-none" : (missing <= 0 && !cell.custom ? "is-full" : "is-short"));
       if (editing) {
         return '<td class="prio-cell ' + cellKind + customCls + boostCls + '">' +
-          '<span class="prio-seat is-editing' + customCls + zero + boostCls + (cell.kind === "none" ? " is-boost" : "") + '">' +
+          '<span class="prio-seat is-editing' + customCls + zero + boostCls + mutedCls + (cell.kind === "none" ? " is-boost" : "") + '">' +
             '<input class="prio-seat-input" data-fk="seat-in" data-unit="' + esc(unit.id) + '" data-prof="' + esc(cell.profession) + '" data-missing="' + missing + '" data-max="99" value="' + editValue + '" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="' + esc(label) + '">' +
             ofHtml +
           "</span></td>";
       }
-      var mark = cell.kind === "none" && !cell.custom ? "+" : String(want);
-      var numHtml = cell.custom || cell.kind === "short" || cell.boost
-        ? '<span class="prio-seat-stack"><span class="prio-seat-num">' + mark + "</span>" + partsHtml + "</span>"
-        : '<span class="prio-mark">' + mark + "</span>";
+      var empty = cell.kind === "none" && !cell.custom;
+      var full = missing <= 0 && !cell.custom && cell.kind !== "none";
+      var mark = empty ? "+" : String(want);
+      var numHtml = '<span class="prio-seat-num">' + mark + "</span>";
       return '<td class="prio-cell ' + cellKind + customCls + boostCls + '">' +
-        '<button type="button" class="prio-seat' + customCls + zero + boostCls + splitCls + (cell.kind === "none" && !cell.custom ? " is-empty" : "") + (missing <= 0 && !cell.custom && cell.kind !== "none" ? " is-full-seat" : "") + '" data-prio="seat" data-unit="' + esc(unit.id) + '" data-prof="' + esc(cell.profession) + '" data-fk="' + fk + '" title="' + esc(label) + '" aria-label="' + esc(label) + '">' +
+        '<button type="button" class="prio-seat' + customCls + zero + boostCls + mutedCls + (empty ? " is-empty" : "") + (full ? " is-full-seat" : "") + '" data-prio="seat" data-unit="' + esc(unit.id) + '" data-prof="' + esc(cell.profession) + '" data-fk="' + fk + '" title="' + esc(label) + '" aria-label="' + esc(label) + '">' +
           numHtml +
           ofHtml +
         "</button></td>";
@@ -15319,31 +16145,15 @@
       var total = openNow + releasing;
       var scatter = clean(plan.scatter) || "—";
       var nextTrain = clean(plan.nextTrain) || "—";
-      var bits = [];
-      matrix.rows.forEach(function (row) {
-        row.cells.forEach(function (cell) {
-          if (!cell || cell.kind === "none" || !(cell.missing > 0)) return;
-          var line = row.unit.name + " · " + cell.profession + ": ";
-          if (cell.releasing > 0) {
-            line += cell.openNow + " פנויים + " + cell.releasing + " משתחררים = " + cell.missing + " מתוך תקן " + cell.quota;
-          } else {
-            line += cell.openNow + " פנויים מתוך תקן " + cell.quota;
-          }
-          bits.push(line);
-        });
-      });
-      var detail = bits.length
-        ? '<ul class="prio-calc-list">' + bits.map(function (line) { return "<li>" + esc(line) + "</li>"; }).join("") + "</ul>"
-        : '<p class="prio-calc-empty">אין כרגע חוסר בתקן עד ההכשרה הבאה. אפשר ללחוץ על + בתא בלי תקן — או על 0 בתקן מלא — כדי להוסיף מקום למחזור הזה.</p>';
       return '<aside class="prio-calc" aria-label="איך מחושבים המקומות">' +
-        '<h4 class="prio-calc-title">איך מחושבים המקומות</h4>' +
-        '<ol class="prio-calc-steps">' +
-          '<li><b>מקומות פנויים ביחידות</b> — תקן פחות משובצים שעדיין שם ביום הפיזור (' + esc(scatter) + ').</li>' +
-          '<li><b>שחרורים עד ההכשרה הבאה</b> — חיילים שתת״ש שלהם עד ' + esc(nextTrain) + ' מפנים עוד מקום.</li>' +
-          '<li><b>הסכום</b> מופיע בצהוב בטבלה. אם יש שחרורים, מתחת למספר מופיע פירוט כמו 5+2.</li>' +
-        "</ol>" +
-        '<p class="prio-calc-sum"><span>פנויים עכשיו <b>' + openNow + "</b></span><span>משתחררים <b>" + releasing + "</b></span><span>סה״כ לשיבוץ <b>" + total + "</b></span></p>" +
-        detail +
+        '<div class="prio-calc-bar">' +
+          '<div class="prio-calc-chip"><span>פנויים</span><b>' + openNow + "</b><small>ביום הפיזור · " + esc(scatter) + "</small></div>" +
+          '<span class="prio-calc-plus" aria-hidden="true">+</span>' +
+          '<div class="prio-calc-chip"><span>משתחררים</span><b>' + releasing + "</b><small>עד ההכשרה · " + esc(nextTrain) + "</small></div>" +
+          '<span class="prio-calc-plus" aria-hidden="true">=</span>' +
+          '<div class="prio-calc-chip is-result"><span>סה״כ לשיבוץ</span><b>' + total + "</b><small>זה המספר השמאלי בטבלה</small></div>" +
+        "</div>" +
+        '<p class="prio-calc-help">בכל תא מופיע <b>לשיבוץ / תקן</b> — משמאל הסכום (פנויים + משתחררים), מימין התקן. מתחת לקו אותם מספרים בלי צהוב.</p>' +
       "</aside>";
     }
 
@@ -15629,8 +16439,8 @@
       matrix.rows.forEach(function (row, index) {
         if (index === cut) parts.push(cutRow);
         var accent = unitAccent(row.unit);
-        var cells = row.cells.map(function (cell) { return prioCellHtml(row.unit, cell, true, when); }).join("");
         var aside = index >= cut;
+        var cells = row.cells.map(function (cell) { return prioCellHtml(row.unit, cell, true, when, aside); }).join("");
         var rowLabel = row.unit.name + (aside ? ", מתחת לקו, החוסר בתקן עדיין מופיע" : ", מעל הקו");
         parts.push('<tr' + (aside ? ' class="is-aside"' : "") + ' data-unit="' + esc(row.unit.id) + '" tabindex="0" aria-label="' + esc(rowLabel) + '">' +
           '<th class="prio-name" scope="row"><span class="prio-name-inner">' +
@@ -15651,7 +16461,7 @@
           " · סה״כ " + ((matrix.openNowTotal || 0) + (matrix.releasingTotal || 0))
         : "";
       var tableHtml = savedPlan
-        ? '<p class="prio-flow-lead">קודם נספרים המקומות הפנויים בתקן ביום הפיזור, ואליהם מתווספים שחרורים עד ההכשרה הבאה. המספר הצהוב הוא הסכום לשיבוץ; אם יש שחרורים מופיע מתחתיו פירוט כמו 5+2. בתא בלי תקן מופיע + — לחיצה מוסיפה מקום למחזור הזה.</p>' +
+        ? '<p class="prio-flow-lead">בכל תא: <b>לשיבוץ / תקן</b>. משמאל סה״כ (פנויים + משתחררים), מימין התקן. לחיצה על + מוסיפה מקום גם בלי תקן.</p>' +
           '<p class="prio-sheet-meta"><span>' + cycleLine + "</span><span>" + summary + "</span></p>" +
           '<p class="prio-sheet-meta"><span>במחזור: ' + esc(intakeBits) + "</span>" +
             (seatSummary ? "<span>" + esc(seatSummary) + "</span>" : "") +
@@ -15662,7 +16472,7 @@
               "<tbody>" + sheetRows + "</tbody>" +
             "</table>" +
           "</div>" +
-          '<p class="prio-legend"><span class="is-short">צהוב — סה״כ לשיבוץ, לחיצה לעריכה</span><span class="is-ratio">5+2 / 9 — 5 פנויים + 2 משתחררים מתוך תקן 9</span><span class="is-open">1/0 — שיבוץ מעל התקן</span><span class="is-full">0 — התקן מלא, לחיצה מאפשרת להעלות</span><span class="is-none">+ — אין תקן, לחיצה מוסיפה מקום למחזור</span><span class="is-aside">אפור — מתחת לקו, המספר נשאר</span></p>' +
+          '<p class="prio-legend"><span class="is-short">צהוב מעל הקו</span><span class="is-ratio">7/9 — לשיבוץ / תקן</span><span class="is-open">1/0 — מעל התקן</span><span class="is-none">+ — הוספה בלי תקן</span><span class="is-aside">מתחת לקו — בלי צהוב</span></p>' +
           prioCalcNoteHtml(matrix)
         : '<p class="prio-flow-wait">אחרי אישור המחזור תופיע כאן טבלה של מקומות פנויים ביחידות, ועליהם שחרורים עד ההכשרה הבאה.</p>';
       dock.innerHTML =
@@ -16561,6 +17371,7 @@
       profile.addEventListener("dragstart", function (event) {
         var row = event.target.closest && event.target.closest(".fresh-row");
         if (!row || !state.unitsHome) return;
+        hideSoldierTip();
         freshDragKey = row.getAttribute("data-key") || "";
         suppressFreshClick = true;
         if (event.dataTransfer) {
@@ -17499,6 +18310,7 @@
       var queryRaw = clean(document.getElementById("search").value);
       var filters = homeScopeFilters();
       var narrowed = homeNarrowed();
+      var realm = searchRealmValue();
       var totalUnits = UNITS.length;
       var totalSoldiers = 0;
       SOLDIERS.forEach(function (soldier) {
@@ -17507,7 +18319,8 @@
       });
       var matched = 0;
       var hitNames = [];
-      if (narrowed) {
+      var lomdaHits = (realm === "video") ? [] : lomdaSearchHits(queryRaw);
+      if (narrowed && realm !== "lomda") {
         UNITS.forEach(function (unit) {
           var n = soldiersInUnit(unit.id).length;
           if (n) {
@@ -17515,6 +18328,14 @@
             hitNames.push(unit.name);
           }
         });
+        var releasedHits = 0;
+        UNITS.forEach(function (unit) {
+          releasedHits += releasedInUnit(unit.id).length;
+        });
+        if (releasedHits) {
+          matched += releasedHits;
+          hitNames.push("משוחררים");
+        }
         var freshHits = SOLDIERS.filter(function (soldier) {
           return freshUnassigned(soldier) && matches(soldier, queryRaw.toLowerCase(), filters);
         }).length;
@@ -17522,15 +18343,27 @@
           matched += freshHits;
           hitNames.push("חדשים ללא יחידה");
         }
+        var departedHits = SOLDIERS.filter(function (soldier) {
+          return isUnassigned(soldier) && !freshUnassigned(soldier) && matches(soldier, queryRaw.toLowerCase(), filters);
+        }).length;
+        if (departedHits) {
+          matched += departedHits;
+          hitNames.push("ללא יחידה");
+        }
+      }
+      if (narrowed && realm !== "video" && lomdaHits.length) {
+        matched += lomdaHits.length;
+        hitNames.push("מפתחות לומדה");
       }
       var summary = narrowed
-        ? matched + " " + countWord(matched, "חייל תואם", "חיילים תואמים") + (hitNames.length === 1 ? " · " + hitNames[0] : (hitNames.length ? " · " + hitNames.length + " " + countWord(hitNames.length, "יחידה", "יחידות") : ""))
+        ? matched + " " + countWord(matched, "חייל תואם", "חיילים תואמים") + (hitNames.length === 1 ? " · " + hitNames[0] : (hitNames.length ? " · " + hitNames.length + " " + countWord(hitNames.length, "מקור", "מקורות") : ""))
         : totalUnits + " " + countWord(totalUnits, "יחידה", "יחידות") + " · " + totalSoldiers + " " + countWord(totalSoldiers, "חייל", "חיילים");
-      document.body.classList.toggle("home-query", narrowed && tab === "units");
+      document.body.classList.toggle("home-query", narrowed && (tab === "units" || tab === "lomda"));
       var result = document.getElementById("result-line");
       var clearBtn = document.getElementById("clear-btn");
-      if (result) result.textContent = (narrowed && tab === "units") ? [filterSummary(filters, queryRaw), summary].filter(Boolean).join(" · ") : "";
-      if (clearBtn) clearBtn.hidden = !(narrowed && tab === "units");
+      var showResult = narrowed && (tab === "units" || tab === "lomda" || realm === "lomda");
+      if (result) result.textContent = showResult ? [filterSummary(filters, queryRaw), summary].filter(Boolean).join(" · ") : "";
+      if (clearBtn) clearBtn.hidden = !(narrowed || realm !== "all");
       var addTile = state.unitEdit === "new"
         ? '<article class="unit-tile is-editing">' + unitDetailsForm("new") + "</article>"
         : '<button class="unit-tile-add" type="button" data-action="add-unit"><span class="unit-tile-plus" aria-hidden="true">+</span><span class="unit-tile-name">יחידה חדשה</span><span class="unit-tile-sub">הוספת כרטיס לגריד</span></button>';
@@ -17541,17 +18374,17 @@
       var ariaLabel = "יחידות";
       var pageTitle = CONFIG.title;
       var announce = "בחירת יחידה. " + summary;
-      if (tab === "stats") {
+      if (tab === "stats" && realm !== "lomda") {
         ariaLabel = "סטטיסטיקות";
         pageTitle = "סטטיסטיקות · " + CONFIG.title;
         announce = "סטטיסטיקות תקן";
         boardHtml = '<div class="home-stats-panel">' + renderUnitStats() + "</div>";
-      } else if (tab === "prio") {
+      } else if (tab === "prio" && realm !== "lomda") {
         ariaLabel = "הקמת מחזור חדש";
         pageTitle = "הקמת מחזור חדש · " + CONFIG.title;
         announce = "הקמת מחזור חדש";
         boardHtml = '<aside class="prio-dock home-prio-panel" id="prio-dock" aria-label="הקמת מחזור חדש"></aside>';
-      } else if (tab === "lomda") {
+      } else if (realm === "lomda" || (tab === "lomda" && realm !== "video")) {
         ariaLabel = "מפתחות לומדה";
         pageTitle = "מפתחות לומדה · " + CONFIG.title;
         announce = "מפתחות לומדה · " + LOMDA_UNITS.length + " יחידות";
@@ -17559,17 +18392,35 @@
         if (state.lomdaView === "released") {
           pageTitle = "משוחררות · מפתחות לומדה · " + CONFIG.title;
           announce = "מפתחות לומדה · משוחררות";
-          var lomdaQuery = clean(document.getElementById("search").value);
-          if (clearBtn) clearBtn.hidden = !lomdaQuery;
         }
       } else {
-        boardHtml =
-          '<div class="units-board-head"><div class="units-board-head-copy"><h2>היחידות</h2><p>' + esc(summary) + "</p></div></div>" +
-          '<div class="units-stage"><div class="units-stage-main"><div class="unit-grid">' + homeUnitCardsHtml() + addTile + "</div></div></div>";
+        var lomdaStrip = (realm === "all" && narrowed && lomdaHits.length)
+          ? renderLomdaSearchHits(lomdaHits, queryRaw)
+          : "";
+        var globalHits = (realm !== "lomda" && narrowed)
+          ? allMatchingSoldiers(queryRaw.toLowerCase(), filters)
+          : [];
+        if (narrowed && realm !== "lomda") {
+          var hitSummary = globalHits.length
+            ? globalHits.length + " " + countWord(globalHits.length, "חייל נמצא", "חיילים נמצאו") + " בכל המערכת · כולל משוחררים וללא יחידה"
+            : "אין חיילים תואמים בכל המערכת";
+          if (result) result.textContent = [filterSummary(filters, queryRaw), hitSummary].filter(Boolean).join(" · ");
+          if (clearBtn) clearBtn.hidden = false;
+          boardHtml =
+            '<div class="units-board-head"><div class="units-board-head-copy"><h2>תוצאות חיפוש</h2><p>' + esc(hitSummary) + "</p></div></div>" +
+            lomdaStrip +
+            renderGlobalSearchBoard(globalHits, queryRaw);
+        } else {
+          boardHtml =
+            '<div class="units-board-head"><div class="units-board-head-copy"><h2>היחידות</h2><p>' + esc(summary) + "</p></div></div>" +
+            lomdaStrip +
+            '<div class="units-stage"><div class="units-stage-main"><div class="unit-grid">' + homeUnitCardsHtml() + addTile + "</div></div></div>";
+        }
       }
       profile.setAttribute("aria-label", ariaLabel);
       profile.innerHTML = '<div class="units-board" id="units-board">' + boardHtml + "</div>";
-      if (tab === "prio") renderPrioDock(prioKeep);
+      if (tab === "prio" && realm !== "lomda") renderPrioDock(prioKeep);
+      syncSearchRealmUi();
       document.getElementById("add-btn").hidden = true;
       document.getElementById("print-root").innerHTML = "";
       document.title = pageTitle;
@@ -18198,7 +19049,8 @@
           '<button class="unit-color-btn" type="button" data-action="pick-color" data-unit="' + esc(unit.id) + '" title="צבע היחידה" aria-label="צבע של ' + esc(unit.name) + '" aria-expanded="' + (state.colorUnit === unit.id ? "true" : "false") + '">' + colorFill(unitColor(unit)) + "</button>" +
           '<button class="icon-btn" type="button" data-action="edit-unit" data-unit="' + esc(unit.id) + '" title="עריכת היחידה" aria-label="עריכת ' + esc(unit.name) + '">' + svg("pencil", 16) + "</button>" +
         "</div>";
-      var searchState = !editing && interactive && narrowed ? (count ? " is-hit" : " is-quiet") : "";
+      var releasedHitN = interactive && narrowed ? releasedInUnit(unit.id).length : 0;
+      var searchState = !editing && interactive && narrowed ? ((count || releasedHitN) ? " is-hit" : " is-quiet") : "";
       var bareClass = unitHasQuota(unit) ? "" : " is-bare";
       return '<article class="unit-tile' + (editing ? " is-editing" : "") + searchState + bareClass + (accent ? " has-color" : "") + '"' + (accent ? ' style="--unit:' + accent + '"' : "") + ">" +
         body + tools +
@@ -18298,6 +19150,156 @@
       });
     }
 
+    function unitBoardOpenAction(soldier) {
+      if (freshUnassigned(soldier)) return "open-fresh";
+      if (isUnassigned(soldier)) return "open-unassigned";
+      return "open-posted";
+    }
+
+    function unitBoardWho(soldier, query, opts) {
+      opts = opts || {};
+      var name = clean(soldier.name) || "ללא שם";
+      var key = keyOf(soldier);
+      var profession = soldierProfession(soldier);
+      var metaParts = [profession, clean(soldier.personalId)];
+      if (opts.place) metaParts.push(opts.place);
+      var meta = metaParts.filter(Boolean).join(" · ");
+      var badges = genderMark(soldier);
+      if (isReleased(soldier)) badges += '<span class="released-badge">משוחרר</span>';
+      if (isUntrained(soldier)) badges += '<span class="flag flag-untrained">ללא הכשרה</span>';
+      if (needsStudyDay(soldier)) badges += '<span class="flag flag-study-due">צריך יום עיון</span>';
+      badges += secondPostingMark(soldier);
+      if (opts.extraBadge) badges += opts.extraBadge;
+      var openAction = unitBoardOpenAction(soldier);
+      return '<div class="dir-who" data-soldier-tip="' + esc(key) + '">' +
+        avatarMarkup(name, soldier.photo) +
+        '<div class="dir-id"><div class="dir-name-row">' +
+          '<button class="dir-name-btn" type="button" data-action="' + openAction + '" data-key="' + esc(key) + '" title="' + esc(name) + '">' + highlight(name, query) + "</button>" +
+          badges +
+        "</div>" +
+        (meta ? '<div class="dir-meta">' + highlight(meta, query) + "</div>" : "") +
+        "</div></div>";
+    }
+
+    function unitBoardColumns(mode) {
+      var map = {
+        soon: ["תת״ש", "נשאר"],
+        transfers: ["שיבוץ קודם", "סבב ב׳", "סיבה", "תאריך"],
+        study: ["יום עיון", "הכשרה"]
+      };
+      var facts = (map[mode] || []).map(function (label) {
+        return '<span class="dir-col-label">' + esc(label) + "</span>";
+      }).join("");
+      return '<div class="dir-columns"><span></span><span class="dir-col-label">חייל</span><span class="dir-facts">' + facts + "</span><span></span></div>";
+    }
+
+    function unitBoardShell(mode, bodyHtml) {
+      var accent = unitAccent(currentUnit());
+      return '<div class="directory unit-board is-' + esc(mode) + '"' + (accent ? ' style="--row-accent:' + accent + '"' : "") + ">" +
+        unitBoardColumns(mode) + bodyHtml +
+      "</div>";
+    }
+
+    function renderSoonBoard(rows, query) {
+      if (!rows.length) return "";
+      var items = rows.map(function (soldier, index) {
+        var days = releaseDayCount(soldier);
+        var tone = professionTone(soldierProfession(soldier));
+        var facts = '<div class="dir-facts">' +
+          dirCell("תת״ש", present(soldier.tatash) ? highlight(clean(soldier.tatash), query) : "") +
+          dirCell("נשאר", days == null ? "" : '<span class="flag flag-release-soon">' + esc(relativeDay(days)) + "</span>") +
+          "</div>";
+        var actions = '<div class="dir-actions">' + dismissNoticeButton(soonAlertId(soldier), soldier.name) + "</div>";
+        return '<article class="dir-row' + (tone ? " " + tone : "") + '" data-soldier-tip="' + esc(keyOf(soldier)) + '">' +
+          '<span class="dir-index">' + (index + 1) + "</span>" +
+          unitBoardWho(soldier, query) +
+          facts + actions +
+        "</article>";
+      }).join("");
+      return unitBoardShell("soon", '<section class="dir-group">' + items + "</section>");
+    }
+
+    function renderTransfersBoard(rows, query) {
+      if (!rows.length) return "";
+      var items = rows.map(function (row, index) {
+        var soldier = row.soldier;
+        var move = row.move;
+        var tone = professionTone(soldierProfession(soldier));
+        var key = keyOf(soldier);
+        var history = soldier.transfers || [];
+        var latest = history.length && history[history.length - 1] === move;
+        var facts = '<div class="dir-facts">' +
+          dirCell("שיבוץ קודם", present(move.fromName) ? highlight(clean(move.fromName), query) : "") +
+          dirCell("סבב ב׳", present(move.toName) ? highlight(clean(move.toName), query) : "") +
+          dirCell("סיבה", present(move.reason) ? '<span class="log-reason">' + highlight(clean(move.reason), query) + "</span>" : "") +
+          dirCell("תאריך", present(move.date) ? highlight(clean(move.date), query) : "") +
+          "</div>";
+        var actions = '<div class="dir-actions">';
+        if (clean(soldier.external)) {
+          actions += '<button class="dir-icon" type="button" data-action="open-transfer" data-key="' + esc(key) + '" title="סבב ב׳" aria-label="סבב ב׳ ל' + esc(clean(soldier.name) || "חייל") + '">' + svg("route", 16) + "</button>";
+        }
+        if (latest) {
+          actions += '<button class="text-btn text-btn-danger" type="button" data-action="undo-transfer" data-stay="log" data-key="' + esc(key) + '">מחיקה</button>';
+        }
+        actions += "</div>";
+        return '<article class="dir-row' + (tone ? " " + tone : "") + (isReleased(soldier) ? " is-released" : "") + '" data-soldier-tip="' + esc(key) + '">' +
+          '<span class="dir-index">' + (index + 1) + "</span>" +
+          unitBoardWho(soldier, query, { place: clean(soldier.external) || "" }) +
+          facts + actions +
+        "</article>";
+      }).join("");
+      return unitBoardShell("transfers", '<section class="dir-group">' + items + "</section>");
+    }
+
+    function renderStudyBoard(rows, query) {
+      var groups = studyCycleGroups(rows);
+      if (!groups.length) return "";
+      var body = groups.map(function (group) {
+        var shared = group.dates.length === 1 ? group.dates[0] : "";
+        var dateNote = shared
+          ? "הכשרה " + shared
+          : group.dates.length > 1
+            ? "תאריכי הכשרה שונים"
+            : "";
+        var people = group.items.map(function (soldier, index) {
+          var tone = professionTone(soldierProfession(soldier));
+          var studyStamp = effectiveStudyStamp(soldier);
+          var parts = dateParts(studyStamp);
+          var studyHtml = "";
+          if (present(studyStamp)) {
+            studyHtml = "<strong>" + esc(parts.pretty || parts.raw) + "</strong>" +
+              (parts.relative ? '<span class="dir-when">' + esc(parts.relative) + "</span>" : "") +
+              '<span class="flag flag-study-due">צריך יום עיון</span>';
+          }
+          var train = shared ? "" : (trainingDate(soldier) || "");
+          var facts = '<div class="dir-facts">' +
+            dirCell("יום עיון", studyHtml, "dir-study") +
+            dirCell("הכשרה", train ? esc(train) : (shared ? '<span class="dir-empty">—</span>' : (isUntrained(soldier) ? '<span class="dir-empty">ללא</span>' : ""))) +
+            "</div>";
+          var actions = '<div class="dir-actions">' +
+            studyDoneBox(soldier) +
+            dismissNoticeButton(studyAlertId(soldier), soldier.name) +
+          "</div>";
+          return '<article class="dir-row' + (tone ? " " + tone : "") + '" data-soldier-tip="' + esc(keyOf(soldier)) + '">' +
+            '<span class="dir-index">' + (index + 1) + "</span>" +
+            unitBoardWho(soldier, query) +
+            facts + actions +
+          "</article>";
+        }).join("");
+        return '<section class="dir-group">' +
+          '<h2 class="dir-banner"><span>' + esc(cycleLabel(group.key)) + '</span><span class="pill-count">' + group.items.length + "</span>" +
+            (dateNote ? '<span class="log-cycle-date">' + esc(dateNote) + "</span>" : "") +
+            '<span class="flag flag-study-due">צריך יום עיון</span>' +
+            '<span class="dir-banner-actions">' +
+              '<label class="study-done"><input type="checkbox" data-action="study-done-cycle" aria-label="' + esc("יום העיון של " + cycleLabel(group.key) + " בוצע") + '"><span>המחזור ביצע</span></label>' +
+              '<button class="text-btn text-btn-danger" type="button" data-action="dismiss-study-cycle" data-cycle="' + esc(group.key) + '" aria-label="' + esc("מחיקת ההתראה של " + cycleLabel(group.key)) + '">מחיקת ההתראה</button>' +
+            "</span></h2>" +
+          people +
+        "</section>";
+      }).join("");
+      return unitBoardShell("study", body);
+    }
+
     function renderUnitTransfers(opts) {
       opts = opts || {};
       var id = state.unit;
@@ -18334,29 +19336,15 @@
         : "אין מעברים ב" + unitLabel;
       var note = "מחיקת השינוי האחרון מחזירה את החייל לשיבוץ שממנו יצא.";
       var title = "מעברים · " + unitLabel;
-      var table = rows.length
-        ? '<div class="transfer-log-wrap"><table class="transfer-log"><thead><tr><th>חייל</th><th>שיבוץ קודם</th><th>סבב ב׳</th><th>סיבה</th><th>תאריך</th><th></th></tr></thead><tbody>' +
-          rows.map(function (row) {
-            var soldier = row.soldier;
-            var again = clean(soldier.external)
-              ? '<button class="text-btn" type="button" data-action="open-transfer" data-key="' + esc(keyOf(soldier)) + '">סבב ב׳</button>'
-              : "";
-            var history = soldier.transfers || [];
-            var latest = history.length && history[history.length - 1] === row.move;
-            var undo = latest
-              ? '<button class="text-btn text-btn-danger" type="button" data-action="undo-transfer" data-stay="log" data-key="' + esc(keyOf(soldier)) + '">מחיקה</button>'
-              : "";
-            return "<tr><td>" + logWho(soldier) + again + "</td><td>" + esc(row.move.fromName) + "</td><td>" + esc(row.move.toName) +
-              '</td><td class="log-reason">' + esc(row.move.reason) + "</td><td>" + esc(row.move.date) + "</td><td>" + undo + "</td></tr>";
-          }).join("") +
-          "</tbody></table></div>"
+      var board = rows.length
+        ? renderTransfersBoard(rows, queryRaw)
         : '<div class="log-empty">' + (all.length ? "אין מעברים תואמים" : "סבב ב׳ נרשם מכרטיס החייל. השיבוץ הקודם נשאר במסלול, עם סיבת המעבר.") + "</div>";
       var result = document.getElementById("result-line");
       var clearBtn = document.getElementById("clear-btn");
       if (result) result.textContent = summary;
       if (clearBtn) clearBtn.hidden = !narrowed;
       document.getElementById("profile").innerHTML =
-        '<div class="unit-notice"><p class="unit-notice-note">' + esc(note) + "</p>" + table + "</div>";
+        '<div class="unit-board-wrap"><p class="unit-notice-note unit-board-note">' + esc(note) + "</p>" + board + "</div>";
       document.getElementById("print-root").innerHTML = "";
       document.title = title + " · " + CONFIG.title;
       syncHash("");
@@ -18403,7 +19391,7 @@
       var unitLabel = unitName(id);
       var summary = "";
       var note = "";
-      var table = "";
+      var board = "";
       var title = "";
       if (kind === "study") {
         var groups = studyCycleGroups(rows);
@@ -18414,8 +19402,8 @@
             : "אין מחזורים תואמים";
         note = "יום עיון של חיילי " + unitLabel + ", 10 חודשים אחרי תחילת ההכשרה. «בוצע» מסמן שהיום נעשה. מחיקה מסירה רק את ההתראה, ואפשר גם להשאיר אותה.";
         title = "ימי עיון · " + unitLabel;
-        table = groups.length
-          ? renderStudyCycleLog(rows, { hidePlace: true })
+        board = groups.length
+          ? renderStudyBoard(rows, queryRaw)
           : '<div class="log-empty">' + (all.length ? "אין מחזורים תואמים" : "כשמגיע תאריך יום העיון אצל חייל ביחידה, 10 חודשים אחרי תחילת ההכשרה, הוא מופיע כאן.") + "</div>";
       } else {
         summary = all.length
@@ -18423,13 +19411,8 @@
           : "אין חיילים לפני שחרור ב" + unitLabel;
         note = "חייל ב" + unitLabel + " שתאריך התת״ש שלו בחצי השנה הקרובה מופיע כאן, כדי לתכנן שיבוץ לפני שהמקום בתקן מתפנה. אפשר למחוק התראה אחרי שקוראים, או להשאיר אותה עד יום השחרור.";
         title = "לפני שחרור · " + unitLabel;
-        table = rows.length
-          ? '<div class="transfer-log-wrap"><table class="transfer-log"><thead><tr><th>חייל</th><th>תת״ש</th><th>נשאר</th><th></th></tr></thead><tbody>' +
-            rows.map(function (soldier) {
-              var days = releaseDayCount(soldier);
-              return "<tr><td>" + logWho(soldier) + "</td><td>" + esc(clean(soldier.tatash)) + '</td><td><span class="flag flag-release-soon">' + esc(days == null ? "" : relativeDay(days)) + "</span></td><td>" + dismissNoticeButton(soonAlertId(soldier), soldier.name) + "</td></tr>";
-            }).join("") +
-            "</tbody></table></div>"
+        board = rows.length
+          ? renderSoonBoard(rows, queryRaw)
           : '<div class="log-empty">' + (all.length ? "אין חיילים תואמים" : "אין חיילים ביחידה שמשתחררים בחצי השנה הקרובה.") + "</div>";
       }
       var result = document.getElementById("result-line");
@@ -18437,7 +19420,7 @@
       if (result) result.textContent = summary;
       if (clearBtn) clearBtn.hidden = !narrowed;
       document.getElementById("profile").innerHTML =
-        '<div class="unit-notice"><p class="unit-notice-note">' + esc(note) + "</p>" + table + "</div>";
+        '<div class="unit-board-wrap"><p class="unit-notice-note unit-board-note">' + esc(note) + "</p>" + board + "</div>";
       document.getElementById("print-root").innerHTML = "";
       document.title = title + " · " + CONFIG.title;
       syncHash("");
@@ -19473,7 +20456,7 @@
             ? "תאריכי הכשרה שונים"
             : "";
         var people = group.items.map(function (soldier) {
-          return '<div class="log-person' + (opts.hidePlace ? " is-local" : "") + '">' +
+          return '<div class="log-person' + (opts.hidePlace ? " is-local" : "") + '" data-soldier-tip="' + esc(keyOf(soldier)) + '">' +
             '<div class="log-person-who">' + logWho(soldier) + "</div>" +
             (opts.hidePlace ? "" : '<div class="log-person-place">' + esc(logPlace(soldier)) + "</div>") +
             '<div class="log-person-done">' + studyDoneBox(soldier) + dismissNoticeButton(studyAlertId(soldier), soldier.name) + "</div>" +
@@ -19520,10 +20503,11 @@
 
     function logWho(soldier) {
       var outside = Boolean(clean(soldier.external)) || !unitId(soldier.unit);
+      var key = keyOf(soldier);
       var name = esc(clean(soldier.name) || "ללא שם");
       var who = outside
-        ? "<span>" + name + "</span>"
-        : '<button class="log-jump" type="button" data-action="open-posted" data-key="' + esc(keyOf(soldier)) + '">' + name + "</button>";
+        ? '<span data-soldier-tip="' + esc(key) + '">' + name + "</span>"
+        : '<button class="log-jump" type="button" data-action="open-posted" data-key="' + esc(key) + '" data-soldier-tip="' + esc(key) + '">' + name + "</button>";
       var sub = [clean(soldier.profession), clean(soldier.personalId)].filter(Boolean).join(" · ");
       if (clean(soldier.external)) sub = (sub ? sub + " · " : "") + "מחוץ ליחידות";
       return who + (sub ? '<span class="log-sub">' + esc(sub) + "</span>" : "");
@@ -19734,7 +20718,7 @@
           { phase: "home", homeTab: "prio", sel: "#prio-plan", icon: "plus", title: "הקמת מחזור", text: "מחזור, תאריך פיזור ותאריך הכשרה הבאה. האישור מסדר את הטבלה לפי מקומות פנויים ביום הפיזור, ועוד שחרורים עד ההכשרה הבאה.", manual: true, open: true },
           { phase: "home", homeTab: "prio", sel: "#prio-quota-step", icon: "users", title: "חלוקה למקצועות", text: "רק מספרים: " + intakeHowManyPhrase() + ". אפשר גם 0. את השמות ממלאים בשלב הבא.", manual: true, open: true },
           { phase: "home", homeTab: "prio", sel: "#prio-soldier-form", icon: "users", title: "מוסיפים חיילים", text: "כל פרטי החייל: מקצוע, שם, מגורים, מדרג, ללא הכשרה ועוד. המחזור והמכסות כבר נקבעו.", manual: true, open: true },
-          { phase: "home", homeTab: "prio", sel: "#prio-sheet", icon: "sort", title: "לאן לשבץ", text: "המספר הצהוב הוא סה״כ לשיבוץ: מקומות פנויים בתקן, ועליהם שחרורים עד ההכשרה הבאה. אם יש שחרורים מופיע פירוט כמו 5+2. לחיצה מאפשרת גם לשנות מעל התקן.", manual: true, open: true }
+          { phase: "home", homeTab: "prio", sel: "#prio-sheet", icon: "sort", title: "לאן לשבץ", text: "המספר הצהוב הוא סה״כ לשיבוץ: מקומות פנויים בתקן, ועליהם שחרורים עד ההכשרה הבאה, מתוך התקן הכולל (למשל 7/9). לחיצה מאפשרת גם לשנות מעל התקן.", manual: true, open: true }
         ]
       },
       {
@@ -20801,6 +21785,7 @@
       releaseAssignOverview();
       hideHitPop();
       hidePieTip();
+      hideSoldierTip();
       var openPalette = document.getElementById("color-palette");
       if (openPalette) openPalette.remove();
       syncShell();
@@ -20819,6 +21804,7 @@
       }
       document.body.classList.remove("home-query");
       var noticeTab = state.rosterTab === "study" || state.rosterTab === "soon" || state.rosterTab === "transfers";
+      var searchRawNow = clean(document.getElementById("search").value);
       document.getElementById("add-btn").hidden = state.transferring || state.releasedOpen || noticeTab;
       document.getElementById("profile").setAttribute("aria-label", state.rosterTab === "study" ? "ימי עיון" : state.rosterTab === "soon" ? "לפני שחרור" : state.rosterTab === "transfers" ? "מעברים" : state.releasedOpen ? "משוחררים" : "רשימת חיילים");
       if (!unitId(state.unit)) state.unit = UNITS[0].id;
@@ -20826,7 +21812,8 @@
       if (state.rosterTab === "soon") acknowledgeReleaseSoon(state.unit);
       syncRosterTabs();
       renderUnitSide();
-      if (!state.creating && state.editingIndex < 0 && !state.transferring && !state.outsideOpen && noticeTab) {
+      // בלי טקסט חיפוש — מציגים את לוח הטאב. עם חיפוש — עוברים לחיפוש בכל המערכת.
+      if (!state.creating && state.editingIndex < 0 && !state.transferring && !state.outsideOpen && noticeTab && !searchRawNow) {
         renderUnitNotice(state.rosterTab, opts);
         return;
       }
@@ -20842,7 +21829,10 @@
         date: document.getElementById("filter-date").value,
         tatash: document.getElementById("filter-tatash").value
       };
-      var view = SOLDIERS.filter(function (soldier) { return soldierInView(soldier); });
+      var searchingAll = Boolean(query) && !state.outsideOpen;
+      var view = searchingAll
+        ? SOLDIERS.slice()
+        : SOLDIERS.filter(function (soldier) { return soldierInView(soldier); });
 
       fillSelect(document.getElementById("filter-profession"), professionValues(view, "profession"), "כל המקצועות");
       fillSelect(document.getElementById("filter-cycle"), valuesOf(view, "cycle"), "כל המחזורים");
@@ -20854,11 +21844,13 @@
         el.classList.toggle("is-active", el.value !== "");
       });
 
-      var placeLabel = state.outsideOpen ? (state.outsideKind === "fresh" ? "חיילים חדשים ללא יחידה" : "ללא יחידה") : (state.releasedOpen ? unitName(state.unit) + " · משוחררים" : unitName(state.unit));
+      var placeLabel = searchingAll
+        ? "חיפוש בכל המערכת"
+        : (state.outsideOpen ? (state.outsideKind === "fresh" ? "חיילים חדשים ללא יחידה" : "ללא יחידה") : (state.releasedOpen ? unitName(state.unit) + " · משוחררים" : unitName(state.unit)));
       var inUnit = view.length;
       var visibleTotal = view.length;
       var professions = new Set(valuesOf(view, "profession")).size;
-      var stats = placeLabel + " · " + inUnit + " " + countWord(inUnit, state.releasedOpen ? "משוחרר" : "חייל", state.releasedOpen ? "משוחררים" : "חיילים") + " · " + professions + " " + countWord(professions, "מקצוע", "מקצועות");
+      var stats = placeLabel + " · " + inUnit + " " + countWord(inUnit, state.releasedOpen && !searchingAll ? "משוחרר" : "חייל", state.releasedOpen && !searchingAll ? "משוחררים" : "חיילים") + " · " + professions + " " + countWord(professions, "מקצוע", "מקצועות");
       var filtered = view.filter(function (soldier) { return matches(soldier, query, filters); });
       var active = Boolean(query || filters.profession || filters.cycle || filters.grade || filters.date || filters.tatash);
       var result = document.getElementById("result-line");
@@ -20912,8 +21904,9 @@
       } else if (!soldier) {
         mainHtml = emptyProfile("none");
       } else {
-        mainHtml = renderDirectory(filtered, { interactive: true, query: queryRaw });
+        mainHtml = renderDirectory(filtered, { interactive: true, query: queryRaw, showPlace: searchingAll });
       }
+      syncSearchRealmUi();
       var profileScroll = opts.keepProfileScroll ? profile.scrollTop : 0;
       profile.innerHTML = mainHtml;
       if (opts.keepProfileScroll) {
@@ -21014,6 +22007,8 @@
       document.getElementById("filter-grade").value = "";
       document.getElementById("filter-date").value = "";
       document.getElementById("filter-tatash").value = "";
+      state.searchRealm = "all";
+      syncSearchRealmUi();
       render();
     }
 
@@ -21216,6 +22211,27 @@
       });
       document.getElementById("clear-btn").addEventListener("click", clearFilters);
       document.getElementById("add-btn").addEventListener("click", openCreator);
+      var searchRealmEl = document.getElementById("search-realm");
+      if (searchRealmEl) {
+        searchRealmEl.addEventListener("click", function (event) {
+          var btn = event.target.closest("[data-search-realm]");
+          if (!btn) return;
+          var nextRealm = btn.getAttribute("data-search-realm") || "all";
+          if (nextRealm !== "video" && nextRealm !== "lomda") nextRealm = "all";
+          if (nextRealm === searchRealmValue()) return;
+          state.searchRealm = nextRealm;
+          if (nextRealm === "lomda" && currentHomeTab() !== "lomda") {
+            setHomeTab("lomda", { keepLomda: true });
+            return;
+          }
+          if (nextRealm === "video" && currentHomeTab() === "lomda") {
+            setHomeTab(state.videoTab || "units");
+            return;
+          }
+          syncSearchRealmUi();
+          render();
+        });
+      }
       document.getElementById("home-tabs-bar").addEventListener("click", function (event) {
         var groupBtn = event.target.closest("[data-home-group]");
         if (groupBtn) {
@@ -21268,7 +22284,29 @@
         hitPointer.x = event.clientX;
         hitPointer.y = event.clientY;
         hitPointer.ready = true;
+        if (soldierTipAnchor && !soldierTipAnchor.isConnected) hideSoldierTip();
+        else if (soldierTipAnchor) placeSoldierTip(soldierTipAnchor);
       });
+      document.addEventListener("pointerover", function (event) {
+        if (event.pointerType && event.pointerType !== "mouse") return;
+        var host = soldierTipHost(event.target);
+        if (host) showSoldierTip(host);
+      });
+      document.addEventListener("pointerout", function (event) {
+        if (!soldierTipKey && !soldierTipTimer) return;
+        var from = soldierTipHost(event.target);
+        if (!from) return;
+        var next = event.relatedTarget;
+        if (next && from.contains(next)) return;
+        if (next && soldierTipHost(next) === from) return;
+        finishSoldierTip();
+      });
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") hideSoldierTip();
+      }, true);
+      document.addEventListener("scroll", function () {
+        if (soldierTipAnchor) placeSoldierTip(soldierTipAnchor);
+      }, true);
       document.getElementById("profile").addEventListener("mouseover", function (event) {
         if (!document.body.classList.contains("units-home")) return;
         var tile = event.target.closest(".unit-tile.is-hit");
@@ -21320,6 +22358,7 @@
           var statsPane = document.getElementById("units-stats");
           if (statsStage && statsPane) statsPane.style.width = Math.max(0, Math.round((statsStage.clientWidth - 16) * 0.3)) + "px";
         }
+        if (soldierTipAnchor) placeSoldierTip(soldierTipAnchor);
         if (!hitPopUnit) return;
         var openHit = document.querySelector(unitTileSelector(hitPopUnit));
         var hitTile = openHit && openHit.closest(".unit-tile");
@@ -21854,6 +22893,22 @@
           closeLomdaEditors();
           saveLomdaUnits();
           render();
+          return;
+        }
+        var lomdaOpenHitBtn = event.target.closest("[data-action='lomda-open-hit']");
+        if (lomdaOpenHitBtn) {
+          var lomdaHitUnitId = lomdaOpenHitBtn.getAttribute("data-unit") || "";
+          var lomdaHitSoldierId = lomdaOpenHitBtn.getAttribute("data-soldier") || "";
+          var lomdaHitUnit = findLomdaUnit(lomdaHitUnitId);
+          var lomdaHitSoldier = findLomdaSoldier(lomdaHitUnit, lomdaHitSoldierId);
+          if (!lomdaHitUnit || !lomdaHitSoldier) return;
+          state.searchRealm = "lomda";
+          state.lomdaView = isReleased(lomdaHitSoldier) ? "released" : "active";
+          closeLomdaEditors();
+          if (state.lomdaView === "active") setLomdaOpenUnit(lomdaHitUnitId);
+          else setLomdaOpenUnit("");
+          if (!state.unitsHome || currentHomeTab() !== "lomda") setHomeTab("lomda", { keepLomda: true });
+          else render();
           return;
         }
         var lomdaToggleUnitBtn = event.target.closest("[data-action='lomda-toggle-unit']");

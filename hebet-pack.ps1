@@ -1,5 +1,6 @@
-﻿# בונה ZIP לשליחה ללקוח: כל המטריקס (המסך הראשי, תקן מצבה זרועי, כל המערכות,
-# התמונות, המבזקון, יומן האירועים והקישורים), בלי שום נתונים של לקוח ובלי גיבויים.
+﻿# בונה ZIP לשליחה ללקוח: המטריקס ותקן מצבה זרועי (המסך הראשי, התמונות,
+# המבזקון, יומן האירועים והקישורים), בלי מערכות שנוספו (כמו ניהול פרויקטים),
+# בלי שום נתונים של לקוח ובלי גיבויים.
 # הלקוח מחלץ את הקובץ ומריץ «עדכון את המערכת שלי».
 $ErrorActionPreference = "Stop"
 
@@ -31,8 +32,11 @@ $skipFolders = @("backups", ".git", "system-data", "logins")
 
 function Copy-TreeFiltered([string]$from, [string]$to) {
   if (-not (Test-Path -LiteralPath $to)) { New-Item -ItemType Directory -Path $to -Force | Out-Null }
+  $parentLeaf = Split-Path -Leaf $from
   Get-ChildItem -LiteralPath $from -Force | ForEach-Object {
     if ($skipFolders -contains $_.Name.ToLowerInvariant()) { return }
+    # Added systems (sys-*) are updated separately, not as part of Matrix software updates.
+    if ($parentLeaf -eq "systems" -and $_.PSIsContainer -and $_.Name -like "sys-*") { return }
     if (-not $_.PSIsContainer) {
       if (Test-SkippedName $_.Name) { return }
       Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $to $_.Name) -Force
@@ -117,7 +121,11 @@ try {
   foreach ($need in @("Data/index.html", "Data/portal.html", "Data/system.html", "Data/matrix-storage.js", "Data/matrix-user.js","Data/version.json", "Data/hebet-update.ps1", "Data/hebet-server.ps1", $launcherName, "עדכון את המערכת שלי.bat")) {
     if ($names -notcontains $need) { Fail "חסר בחבילה: $need" }
   }
-  $systems = @($names | Where-Object { $_ -match '^Data/systems/sys-[^/]+/meta\.json$' }).Count
+  $leakedSystems = @($names | Where-Object { $_ -match '^Data/systems/sys-[^/]+/' })
+  if ($leakedSystems.Count -gt 0) {
+    Remove-Item -LiteralPath $zipPath -Force
+    Fail "החבילה כוללת מערכות שנוספו (sys-*) ולכן נמחקה. עדכון התוכנה מיועד רק למטריקס ולתקן מצבה זרועי."
+  }
   $saved = [ordered]@{ name = $appName; version = $version; built = $built }
   [System.IO.File]::WriteAllText($versionFile, ($saved | ConvertTo-Json -Compress), (New-Object System.Text.UTF8Encoding $false))
 } finally {
@@ -127,5 +135,5 @@ try {
 Write-Host ""
 Write-Host "החבילה מוכנה לשליחה:" -ForegroundColor Green
 Write-Host $zipPath
-Write-Host "מטריקס $version (הגרסה הקודמת: $previousVersion). כולל את תקן מצבה זרועי ועוד $systems מערכות. קובצי הנתונים והגיבויים לא נכללו."
+Write-Host "מטריקס $version (הגרסה הקודמת: $previousVersion). כולל את תקן מצבה זרועי בלבד (בלי ניהול פרויקטים ומערכות שנוספו). קובצי הנתונים והגיבויים לא נכללו."
 Write-Host "הלקוח מחלץ את הקובץ, לוחץ «עדכון את המערכת שלי», ומדביק את כתובת התיקייה הקיימת."

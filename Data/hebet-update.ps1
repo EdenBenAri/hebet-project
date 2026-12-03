@@ -6,17 +6,19 @@
 # אצל מי שכבר מותקן (גרירה על Data\עדכון גרסה.bat):
 #   powershell -File hebet-update.ps1 -Source <תיקייה או zip>
 #
-# מה מתעדכן: כל המטריקס - המסך הראשי, תקן מצבה זרועי, כל המערכות שנוספו
-# (ניהול פרויקטים וכל מערכת שתתווסף בעתיד), התמונות, המבזקון, יומן האירועים והקישורים.
+# מה מתעדכן: המטריקס ותקן מצבה זרועי - המסך הראשי, התמונות, המבזקון,
+# יומן האירועים והקישורים. מערכות שנוספו (כמו ניהול פרויקטים) לא נכללות
+# בעדכון התוכנה: לא מותקנות, לא מתעדכנות ולא מוסרות.
 #
 # מה לא נדרס לעולם:
 #   hebet-data.txt          - הנתונים של תקן מצבה זרועי
 #   system-data\            - הנתונים של כל המערכות שנוספו (למשל ניהול פרויקטים)
+#   systems\sys-*           - דפי מערכות שנוספו (למשל ניהול פרויקטים)
 #   backups\                - כל הגיבויים
 #   hebet-server.log
 #   app-location.json       - תיקיית התוכנה שהמנהל הגדיר (מגיע בעדכון רק ללקוח שאין לו עדיין)
 # אירועים, תמונות, הודעות מבזקון וקישורים שהלקוח הוסיף בעצמו נשארים, ומה שבא
-# בעדכון מתווסף אליהם (מיזוג לפי מזהה). מערכת שהלקוח הסיר לא חוזרת בעדכון.
+# בעדכון מתווסף אליהם (מיזוג לפי מזהה).
 # לפני כל עדכון נשמר עותק מלא של תיקיית Data ב-backups\pre-update-<תאריך>.
 # את המרת הנתונים למבנה חדש עושה המערכת עצמה בפתיחה הבאה.
 param(
@@ -288,6 +290,8 @@ function Test-SkippedRelative([string]$rel) {
   if (-not $rel) { return $true }
   $parts = $rel.ToLowerInvariant().Split('\')
   if ($parts[0] -eq "backups" -or $parts[0] -eq ".git" -or $parts[0] -eq "system-data" -or $parts[0] -eq "logins") { return $true }
+  # Added systems are outside Matrix software updates (updated only from their own card).
+  if ($parts.Length -ge 2 -and $parts[0] -eq "systems" -and $parts[1].StartsWith("sys-")) { return $true }
   $name = $parts[$parts.Length - 1]
   if ($name -like "hebet-data*") { return $true }
   if ($name -eq "hebet-server.log") { return $true }
@@ -770,49 +774,34 @@ try {
   $baseline = Read-JsonFile $baselineFile
   $removedDir = Join-Path $installData "backups\removed-systems"
 
-  $packageSystems = @(Get-SystemList $srcData)
+  # Matrix software updates only cover Matrix + תקן מצבה זרועי (builtin).
+  # Added systems (sys-*, e.g. project manager) are left exactly as the client has them.
+  $allPackageSystems = @(Get-SystemList $srcData)
+  $packageSystems = @($allPackageSystems | Where-Object { -not $_.Added })
   $clientSystems = @(Get-SystemList $installData)
   $clientIds = @($clientSystems | ForEach-Object { $_.Id })
   $baselineSystems = @(Get-Items $baseline "systems")
-  # A system the client removed (it went to backups\removed-systems) does not come back.
   $skipSystems = @{}
-  foreach ($sys in $packageSystems) {
+  foreach ($sys in $allPackageSystems) {
+    if ($sys.Added) { $skipSystems[$sys.Id] = $true; continue }
     if ($clientIds -contains $sys.Id) { continue }
     $removedHere = (Test-Path -LiteralPath $removedDir) -and @(Get-ChildItem -LiteralPath $removedDir -Directory -Filter ($sys.Id + "-*") -ErrorAction SilentlyContinue).Count -gt 0
     if ($removedHere -or $baselineSystems -contains $sys.Id) { $skipSystems[$sys.Id] = $true }
   }
-  # A system that an earlier update installed and that is no longer in the update was removed by its makers.
-  $retireSystems = @($clientSystems | Where-Object { $baselineSystems -contains $_.Id -and -not (@($packageSystems | ForEach-Object { $_.Id }) -contains $_.Id) })
+  # Only builtin systems can be retired by a Matrix update. Added systems stay.
+  $packageIds = @($packageSystems | ForEach-Object { $_.Id })
+  $retireSystems = @($clientSystems | Where-Object {
+    -not $_.Added -and ($baselineSystems -contains $_.Id) -and ($packageIds -notcontains $_.Id)
+  })
 
-  # Systems the client already updated to a newer version keep their pages and card.
+  # Kept for compatibility with older packages that still shipped added systems.
   $keepSystems = @{}
-  # The card as the client has it, so a picture chosen for the card stays.
   $clientMetaBefore = @{}
-  foreach ($sys in $packageSystems) {
-    if (-not $sys.Added -or $skipSystems.ContainsKey($sys.Id) -or $clientIds -notcontains $sys.Id) { continue }
-    $clientMetaBefore[$sys.Id] = Read-JsonFile (Join-Path (Join-Path (Join-Path $installData "systems") $sys.Id) "meta.json")
-    if (Test-ClientSystemNewer $installData $srcData $sys.Id) {
-      $keepSystems[$sys.Id] = Get-MetaText $clientMetaBefore[$sys.Id] "version"
-    }
-  }
 
   $names = New-Object System.Collections.ArrayList
   $namesEn = New-Object System.Collections.ArrayList
   [void]$names.Add("תקן מצבה זרועי")
   [void]$namesEn.Add("Soldier roster")
-  foreach ($sys in $packageSystems) {
-    if (-not $sys.Added -or $skipSystems.ContainsKey($sys.Id)) { continue }
-    $label = $sys.Title
-    $labelEn = Console-Name $sys.Title $sys.Id
-    if ($clientIds -notcontains $sys.Id) { $label += " (חדשה)"; $labelEn += " (new)" }
-    if ($keepSystems.ContainsKey($sys.Id)) {
-      $kv = $keepSystems[$sys.Id]
-      $label += $(if ($kv) { " (נשארת בגרסה $kv שכבר עודכנה אצלכם)" } else { " (נשארת בגרסה שכבר עודכנה אצלכם)" })
-      $labelEn += $(if ($kv) { " (keeps your newer version $kv)" } else { " (keeps your newer version)" })
-    }
-    [void]$names.Add($label)
-    [void]$namesEn.Add($labelEn)
-  }
 
   $keptLines = New-Object System.Collections.ArrayList
   $keptLinesEn = New-Object System.Collections.ArrayList
@@ -826,11 +815,15 @@ try {
   foreach ($sys in $clientSystems) {
     if (-not $sys.Added) { continue }
     $store = Join-Path (Join-Path $systemDataDir $sys.Id) "hebet-data-storage.json"
+    $dataNote = ""
+    $dataNoteEn = ""
     if (Test-Path -LiteralPath $store) {
       $kb = [Math]::Max(1, [Math]::Round((Get-Item -LiteralPath $store).Length / 1KB))
-      [void]$keptLines.Add("• " + $sys.Title + ": נתונים שמורים ($kb KB)")
-      [void]$keptLinesEn.Add("- " + (Console-Name $sys.Title $sys.Id) + ": saved data ($kb KB)")
+      $dataNote = ", נתונים שמורים ($kb KB)"
+      $dataNoteEn = ", saved data ($kb KB)"
     }
+    [void]$keptLines.Add("• " + $sys.Title + ": לא נכללת בעדכון התוכנה (נשארת כמו שהיא" + $dataNote + ")")
+    [void]$keptLinesEn.Add("- " + (Console-Name $sys.Title $sys.Id) + ": not part of software updates (left as-is" + $dataNoteEn + ")")
   }
   [void]$keptLines.Add("• אירועים, תמונות, הודעות מבזקון וקישורים שהוספתם")
   [void]$keptLinesEn.Add("- Events, images, flash messages, and links you added")
@@ -1089,8 +1082,8 @@ try {
     }
   }
 
-  # What this update installed, so the next update knows what the client removed.
-  $installedSystems = @($packageSystems | Where-Object { -not $skipSystems.ContainsKey($_.Id) } | ForEach-Object { $_.Id }) + @($baselineSystems | Where-Object { $skipSystems.ContainsKey([string]$_) })
+  # Builtin systems this update installed. Added systems are never tracked here.
+  $installedSystems = @($packageSystems | Where-Object { -not $skipSystems.ContainsKey($_.Id) } | ForEach-Object { $_.Id })
   $pkgEvents = Get-Items (Read-JsonFile (Join-Path $srcData "events\events.json")) "events"
   $pkgLinks = Get-Items (Read-JsonFile (Join-Path $srcData "footer-links.json")) "links"
   try {

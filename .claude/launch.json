@@ -4,7 +4,7 @@
     {
       "name": "hebet-static",
       "runtimeExecutable": "powershell.exe",
-      "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "C:\\Users\\mitkan\\AppData\\Local\\Temp\\claude\\333bbe6126639375\\1843c8be-428d-453a-9784-df890402276f\\scratchpad\\serve.ps1", "-Root", "C:\\Users\\mitkan\\Desktop\\Hebet Project\\hebet-project\\Data"],
+      "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "C:\\Users\\mitkan\\AppData\\Local\\Temp\\claude\\c5a5b7c1458c7b1e\\6cdef291-b8e4-4cf7-acb7-bc217a97d215\\scratchpad\\serve.ps1", "-Root", "C:\\Users\\mitkan\\Desktop\\hebet-project\\Data"],
       "port": 8765
     }
   ]
