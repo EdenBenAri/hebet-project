@@ -6,6 +6,7 @@
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#0064E0">
   <title>מטריקס</title>
+  <script src="matrix-locate.js"></script>
   <link rel="icon" href="hebet-icon-32.png" sizes="32x32" type="image/png">
   <link rel="icon" href="hebet-icon.png" sizes="64x64" type="image/png">
   <link rel="apple-touch-icon" href="hebet-icon-180.png">
@@ -159,6 +160,46 @@
     .today-chip:not(.has-events) { height: auto; padding: 0 4px; border: 0; background: none; color: var(--secondary); font-size: 0.8rem; font-weight: 400; }
     .today-chip:not(.has-events) svg { display: none; }
     
+    /* The system was updated: once after the update, or while it is open (with a refresh). */
+    .update-banner {
+      flex: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 20px;
+      background: #e8f1fd;
+      border-bottom: 1px solid #bcd5f6;
+      color: #0b3f86;
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+    .update-banner.is-fresh { background: #e7f3ee; border-bottom-color: #b6dccd; color: #0a5a48; }
+    .update-banner svg { flex: none; }
+    .update-banner-text { flex: 1; min-width: 0; }
+    .update-banner button {
+      flex: none;
+      height: 32px;
+      padding: 0 14px;
+      border: none;
+      border-radius: 8px;
+      background: var(--blue);
+      color: #fff;
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .update-banner button:disabled { opacity: 0.7; cursor: default; }
+    .update-banner .update-banner-close {
+      width: 32px;
+      padding: 0;
+      background: transparent;
+      color: inherit;
+      font-size: 20px;
+      line-height: 1;
+    }
+    .update-banner .update-banner-close:hover { background: rgba(0, 0, 0, 0.06); }
+    .update-banner button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
     .frame { flex: 1; width: 100%; border: 0; display: block; }
     .message {
       flex: 1;
@@ -303,6 +344,12 @@
     </div>
   </header>
   <script src="matrix-user.js"></script>
+  <div class="update-banner" id="update-banner" role="status" aria-live="polite" hidden>
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"></path><path d="M20 5v6h-6"></path></svg>
+    <span class="update-banner-text" id="update-banner-text"></span>
+    <button type="button" id="update-banner-reload" hidden>רענון עכשיו</button>
+    <button type="button" class="update-banner-close" id="update-banner-close" aria-label="סגירת ההודעה">×</button>
+  </div>
   <iframe class="frame" id="frame" title="" hidden></iframe>
   <div class="message" id="message" hidden>
     <strong id="message-title">המערכת לא נמצאה</strong>
@@ -437,6 +484,7 @@
         frame.src = "systems/" + encodeURIComponent(id) + "/" + pathUrl(meta.entry);
         frame.hidden = false;
         if (window.matrixUser) window.matrixUser(title);
+        watchVersion(meta);
       }).catch(function (err) {
         if (err && err.message === "server") {
           fail("לא הצלחנו לפתוח את המערכת", "פתחו את הפרויקט מהקיצור «מטריקס» ונסו שוב.");
@@ -445,6 +493,61 @@
         }
         if (window.matrixUser) window.matrixUser("");
       });
+
+      // ---- Telling the user about a new version of this system ----
+      // After an update from the home screen: a one-time note the next time it opens.
+      // While it is open and someone updates it: a note with a refresh button. The
+      // data is saved in the Matrix folder, so a refresh loses nothing once saved.
+      var saveState = "";
+      function seenKey() { return "matrix.seenUpdate." + id; }
+      function readSeen() { try { return localStorage.getItem(seenKey()) || ""; } catch (e) { return ""; } }
+      function writeSeen(value) { try { localStorage.setItem(seenKey(), value); } catch (e) {} }
+      function showBanner(text, fresh, reload) {
+        var box = document.getElementById("update-banner");
+        document.getElementById("update-banner-text").textContent = text;
+        document.getElementById("update-banner-reload").hidden = !reload;
+        box.className = "update-banner" + (fresh ? " is-fresh" : "");
+        box.hidden = false;
+      }
+      document.getElementById("update-banner-close").addEventListener("click", function () {
+        document.getElementById("update-banner").hidden = true;
+      });
+      document.getElementById("update-banner-reload").addEventListener("click", function () {
+        var btn = this;
+        btn.disabled = true;
+        btn.textContent = "שומר ומרענן…";
+        var waited = 0;
+        (function go() {
+          // A save that is on its way finishes first.
+          if (saveState === "saving" && waited < 8000) { waited += 250; setTimeout(go, 250); return; }
+          location.reload();
+        })();
+      });
+      function versionText(meta) { return meta && meta.version ? " לגרסה " + meta.version : ""; }
+      function watchVersion(meta) {
+        var title = String(meta.title || "");
+        var loaded = String(meta.updated || "");
+        if (loaded) {
+          var seen = readSeen();
+          var when = new Date(loaded);
+          var recent = !isNaN(when.getTime()) && (Date.now() - when.getTime()) < 14 * 86400000;
+          if (seen && seen !== loaded && recent) {
+            showBanner("«" + title + "» עודכנה" + versionText(meta) + ". כל הנתונים שלך נשמרו כמו שהיו.", true, false);
+          }
+          writeSeen(loaded);
+        }
+        setInterval(function () {
+          if (document.hidden) return;
+          fetch("api/systems", { cache: "no-store" }).then(function (res) {
+            return res.ok ? res.json() : null;
+          }).then(function (list) {
+            var now = (Array.isArray(list) ? list : []).filter(function (m) { return m && m.id === id; })[0];
+            if (!now || !now.updated || String(now.updated) === loaded) return;
+            loaded = String(now.updated);
+            showBanner("יש גרסה חדשה של «" + title + "»" + versionText(now) + ". הנתונים שלך שמורים. רעננו כדי לעבור אליה.", false, true);
+          }).catch(function () {});
+        }, 60000);
+      }
 
       // The system reports (through matrix-storage.js) whether its data is saved in the Matrix folder.
       var STATUS = {
@@ -458,6 +561,7 @@
         if (e.origin !== location.origin || !frame || e.source !== frame.contentWindow) return;
         var msg = e.data;
         if (!msg || msg.type !== "matrix-storage" || msg.system !== id) return;
+        saveState = String(msg.status || "");
         var s = STATUS[msg.status];
         var pill = document.getElementById("save-pill");
         if (!s) { pill.hidden = true; return; }

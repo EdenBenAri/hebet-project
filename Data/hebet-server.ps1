@@ -112,6 +112,8 @@ function Get-ChromePath {
 }
 
 function Open-Browser([string]$url) {
+  # Started by another server that handed its address over: the page is already open.
+  if ($env:HEBET_NO_BROWSER -eq "1") { return }
   # Always start on the systems home screen. It is named explicitly so it opens
   # even when an older server (that serves the app at the root) is still running.
   if ($url.EndsWith("/") -and (Test-Path -LiteralPath (Join-Path $root "portal.html") -PathType Leaf)) {
@@ -131,7 +133,16 @@ function Open-Browser([string]$url) {
 # script (a server left running from before an update does not know the newer
 # features). An outdated server of the same account is stopped and replaced.
 $wantedRoot = ConvertTo-HebetRoot $root
-foreach ($candidate in @(18765, 18766, 18767)) {
+
+# When another server hands its address over (see Start-HandOff), this server
+# takes that same port, so the bookmark the people use keeps working.
+$preferPort = 0
+try { $preferPort = [int]$env:HEBET_PREFER_PORT } catch { $preferPort = 0 }
+$portList = @(18765, 18766, 18767)
+if ($portList -contains $preferPort) { $portList = @($preferPort) + @($portList | Where-Object { $_ -ne $preferPort }) }
+else { $preferPort = 0 }
+
+foreach ($candidate in $portList) {
   $base = "http://127.0.0.1:$candidate/"
   try {
     $info = Read-HttpText ($base + "api/info")
@@ -145,7 +156,7 @@ foreach ($candidate in @(18765, 18766, 18767)) {
     # Another person's server: leave it alone. (The user name part is compared, so
     # two spellings of the same domain never look like two people.)
     if (-not $owner -or $owner.Split('\')[-1] -ine $myAccount.Split('\')[-1]) { continue }
-    if ([string]$parsed.stamp -and [string]$parsed.stamp -eq $myStamp) {
+    if ([string]$parsed.stamp -and [string]$parsed.stamp -eq $myStamp -and (-not $preferPort -or $candidate -eq $preferPort)) {
       Open-Browser $base
       exit 0
     }
@@ -169,19 +180,25 @@ Add-ShareTrust
 $listener = $null
 $prefix = ""
 $port = 0
-foreach ($candidate in @(18765, 18766, 18767)) {
-  $tryPrefix = "http://127.0.0.1:$candidate/"
-  $tryListener = New-Object System.Net.HttpListener
-  $tryListener.Prefixes.Add($tryPrefix)
-  try {
-    $tryListener.Start()
-    $listener = $tryListener
-    $prefix = $tryPrefix
-    $port = $candidate
-    break
-  } catch {
-    try { $tryListener.Close() } catch {}
+foreach ($candidate in $portList) {
+  # The server that handed this port over may need a moment to let go of it.
+  $attempts = 1
+  if ($preferPort -and $candidate -eq $preferPort) { $attempts = 25 }
+  for ($a = 0; $a -lt $attempts -and -not $listener; $a++) {
+    if ($a -gt 0) { Start-Sleep -Milliseconds 200 }
+    $tryPrefix = "http://127.0.0.1:$candidate/"
+    $tryListener = New-Object System.Net.HttpListener
+    $tryListener.Prefixes.Add($tryPrefix)
+    try {
+      $tryListener.Start()
+      $listener = $tryListener
+      $prefix = $tryPrefix
+      $port = $candidate
+    } catch {
+      try { $tryListener.Close() } catch {}
+    }
   }
+  if ($listener) { break }
 }
 
 if (-not $listener) {
@@ -203,8 +220,35 @@ using System.IO;
 using System.Net;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 
 public static class HebetFast {
+  // Looks for a Matrix Data folder at path (or path\Data) without letting an
+  // unreachable network share hold the server: gives up after ms.
+  // Returns "" (not found), "?timeout", or "<data dir>\n<version.json text>".
+  public static string ProbeData(string path, int ms) {
+    try {
+      Task<string> t = Task.Factory.StartNew<string>(delegate { return ProbeNow(path); });
+      if (!t.Wait(ms)) return "?timeout";
+      return t.Result ?? "";
+    } catch { return ""; }
+  }
+
+  static string ProbeNow(string p) {
+    foreach (string dir in new string[] { p, Path.Combine(p, "Data") }) {
+      try {
+        if (File.Exists(Path.Combine(dir, "hebet-server.ps1")) &&
+            (File.Exists(Path.Combine(dir, "portal.html")) || File.Exists(Path.Combine(dir, "index.html")))) {
+          string ver = "";
+          string vf = Path.Combine(dir, "version.json");
+          if (File.Exists(vf)) ver = File.ReadAllText(vf, Encoding.UTF8);
+          return Path.GetFullPath(dir) + "\n" + ver;
+        }
+      } catch { }
+    }
+    return "";
+  }
+
   static int Port;
   static readonly ConcurrentDictionary<string, Entry> Cache = new ConcurrentDictionary<string, Entry>(StringComparer.OrdinalIgnoreCase);
   static readonly ConcurrentDictionary<string, object> Gates = new ConcurrentDictionary<string, object>(StringComparer.OrdinalIgnoreCase);
@@ -755,14 +799,22 @@ function Expand-SystemZip([byte[]]$bytes, [string]$target) {
   }
 }
 
-# The shallowest index.html, or the only page at the shallowest level that has pages.
-function Find-SystemEntry([string]$filesDir) {
+# The opening page of a system: a page with the same name as the current one
+# ($prefer, on a version update), else the shallowest index.html, else the only
+# page at the shallowest level that has pages.
+function Find-SystemEntry([string]$filesDir, [string]$prefer = "") {
   $base = [System.IO.Path]::GetFullPath($filesDir).TrimEnd('\') + '\'
   $pages = @(Get-ChildItem -LiteralPath $filesDir -Recurse -File | Where-Object { $_.Extension -match '^\.html?$' } | ForEach-Object {
     $rel = $_.FullName.Substring($base.Length)
     [pscustomobject]@{ Rel = $rel; Depth = ($rel.Split('\').Length); Name = $_.Name.ToLowerInvariant() }
   })
   if ($pages.Count -eq 0) { return "" }
+  $preferName = ""
+  if ($prefer) { $preferName = [System.IO.Path]::GetFileName($prefer.Replace('/', '\')).ToLowerInvariant() }
+  if ($preferName -and $preferName -ne "index.html" -and $preferName -ne "index.htm") {
+    $same = @($pages | Where-Object { $_.Name -eq $preferName } | Sort-Object Depth, Rel)
+    if ($same.Count -gt 0) { return $same[0].Rel }
+  }
   $index = @($pages | Where-Object { $_.Name -eq "index.html" -or $_.Name -eq "index.htm" } | Sort-Object Depth, Rel)
   if ($index.Count -gt 0) { return $index[0].Rel }
   $top = ($pages | Measure-Object -Property Depth -Minimum).Minimum
@@ -932,6 +984,25 @@ function Set-MetaField($meta, [string]$name, $value) {
   else { $meta | Add-Member -NotePropertyName $name -NotePropertyValue $value }
 }
 
+# A whole Matrix package (the launcher's Data folder) is not one system. Opening it
+# as a system would show another page under this card, so it is refused.
+function Test-MatrixPackage([string]$dir) {
+  $marks = @(Get-ChildItem -LiteralPath $dir -Recurse -File -ErrorAction SilentlyContinue | Where-Object {
+    $_.Name -ieq "hebet-server.ps1" -or $_.Name -ieq "hebet-update.ps1" -or $_.Name -ieq "matrix-storage.js" -or $_.Name -ieq "matrix-boot.js" -or
+    ($_.Name -ieq "meta.json" -and $_.FullName -match '\\systems\\(sys|builtin)-[^\\]+\\meta\.json$')
+  })
+  return ($marks.Count -gt 0)
+}
+
+# 1.1 becomes 1.2, 2.0 becomes 2.1. Used when a version update names no number,
+# so the card never shows the same number before and after an update.
+function Step-SystemVersion([string]$version) {
+  $version = $(if ($version) { $version.Trim() } else { "" })
+  if (-not $version) { return "1.0" }
+  if ($version -match '^(.*?)(\d+)$') { return $Matches[1] + ([int64]$Matches[2] + 1) }
+  return ($version + ".1")
+}
+
 function Normalize-VersionText([string]$value) {
   if (-not $value) { return "" }
   $value = ($value -replace "[\r\n\t]", " ").Trim()
@@ -1027,6 +1098,7 @@ function Get-SystemVersionInfo([string]$id) {
     id = $id
     title = [string]$meta.title
     version = $version
+    suggested = (Step-SystemVersion $version)
     updated = $updated
     added = $added
     hasData = [bool]$data.HasData
@@ -1045,6 +1117,7 @@ function Install-SystemVersion([string]$id, [string]$fileName, [string]$versionT
   $meta = [System.IO.File]::ReadAllText($metaPath, $utf8) | ConvertFrom-Json
   $previous = ""
   if ($meta.PSObject.Properties.Name -contains "version") { $previous = [string]$meta.version }
+  $previousEntry = [string]$meta.entry
   $before = Get-SystemDataInfo $id
 
   $files = Join-Path $dir "files"
@@ -1054,15 +1127,16 @@ function Install-SystemVersion([string]$id, [string]$fileName, [string]$versionT
   try {
     if ($ext -eq ".zip") {
       try { Expand-SystemZip $bytes $fresh } catch { throw "bad-zip" }
+      if (Test-MatrixPackage $fresh) { throw "matrix-package" }
     } else {
       [System.IO.File]::WriteAllBytes((Join-Path $fresh "index.html"), $bytes)
     }
-    $entry = Find-SystemEntry $fresh
+    $entry = Find-SystemEntry $fresh $previousEntry
     if (-not $entry) { throw "no-entry" }
   } catch {
     $reason = [string]$_.Exception.Message
     try { Remove-Item -LiteralPath $fresh -Recurse -Force } catch {}
-    if ($reason -eq "bad-zip" -or $reason -eq "no-entry") { return @{ Status = 400; Text = $reason } }
+    if ($reason -eq "bad-zip" -or $reason -eq "no-entry" -or $reason -eq "matrix-package") { return @{ Status = 400; Text = $reason } }
     throw
   }
 
@@ -1086,7 +1160,9 @@ function Install-SystemVersion([string]$id, [string]$fileName, [string]$versionT
   Import-InitialDataSeed $id $files
   $detected = Find-PackageVersion $files $entry
   $typed = Normalize-VersionText $versionText
-  $version = $(if ($typed) { $typed } elseif ($detected) { $detected } else { $previous })
+  # No number typed and none in the files: the next number, so the new version
+  # never looks like the old one.
+  $version = $(if ($typed) { $typed } elseif ($detected) { $detected } else { Step-SystemVersion $previous })
   Set-MetaField $meta "entry" ("files/" + $entry.Replace('\', '/'))
   Set-MetaField $meta "version" $version
   Set-MetaField $meta "updated" ((Get-Date).ToString("s"))
@@ -1119,6 +1195,7 @@ function Install-SystemVersion([string]$id, [string]$fileName, [string]$versionT
     dataKept = $true
     hasData = [bool]$after.HasData
     dataBytes = [int64]$after.Bytes
+    backup = $(if ($backupPath) { "backups\replaced-systems\" + (Split-Path -Leaf $backupPath) } else { "" })
   }
   return @{ Status = 200; Text = ($reply | ConvertTo-Json -Compress) }
 }
@@ -1659,6 +1736,256 @@ function Invoke-AdminApi([System.Net.HttpListenerRequest]$req, [string]$action) 
   }
   return $null
 }
+
+# ---- The right copy of the Matrix ("תיקיית התוכנה") ---------------------------
+# People open the Matrix from a browser bookmark (http://127.0.0.1:18765/). That
+# address is served by whatever server is running on the computer, which may be
+# one started from an older copy of the folder, or one started before the folder
+# was updated. The admin writes the exact folder(s) where the Matrix lives; on
+# every entry the loading screen asks /api/app-location/check, and when a newer
+# copy is found there (or this server's own script was updated on disk), this
+# server hands its address over to the right copy and the page reloads.
+#
+# The setting is kept in Data\app-location.json (the client's own: an update
+# never overwrites it) and mirrored in %LOCALAPPDATA%\Matrix, so every copy of
+# the folder on this computer knows it. The newer of the two wins.
+$appLocationFile = Join-Path $root "app-location.json"
+$appLocationMirror = ""
+if ($env:LOCALAPPDATA) { $appLocationMirror = Join-Path (Join-Path $env:LOCALAPPDATA "Matrix") "app-location.json" }
+$script:appPlanCache = $null
+$script:handOff = $null
+
+function Read-AppLocationFile([string]$path) {
+  if (-not $path -or -not (Test-Path -LiteralPath $path -PathType Leaf)) { return $null }
+  try {
+    $cfg = [System.IO.File]::ReadAllText($path, $utf8) | ConvertFrom-Json
+    if ($cfg -and $null -ne $cfg.paths) { return $cfg }
+  } catch {}
+  return $null
+}
+
+function Get-AppLocationConfig {
+  $own = Read-AppLocationFile $appLocationFile
+  $mirror = Read-AppLocationFile $appLocationMirror
+  if (-not $own) { return $mirror }
+  if (-not $mirror) { return $own }
+  if ([string]$mirror.changed -gt [string]$own.changed) { return $mirror }
+  return $own
+}
+
+function Get-AppLocationPaths($cfg) {
+  if (-not $cfg) { return @() }
+  return @(@($cfg.paths) | ForEach-Object { [string]$_ } | Where-Object { $_.Trim() })
+}
+
+function Save-AppLocation([string[]]$paths) {
+  $cfg = [ordered]@{
+    paths = @($paths)
+    changed = (Get-Date).ToString("s")
+    by = $myAccount
+  }
+  $text = ConvertTo-Json -InputObject $cfg -Compress
+  [System.IO.File]::WriteAllText($appLocationFile, $text, $utf8)
+  if ($appLocationMirror) {
+    try {
+      $dir = Split-Path -Parent $appLocationMirror
+      if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+      [System.IO.File]::WriteAllText($appLocationMirror, $text, $utf8)
+    } catch { Write-Log ("app-location mirror: " + $_.Exception.Message) }
+  }
+  $script:appPlanCache = $null
+}
+
+# Keeps the mirror up to date, so a copy of the folder that has no setting of its
+# own (for example a new folder the admin just pointed to) still knows it.
+function Sync-AppLocationMirror {
+  if (-not $appLocationMirror) { return }
+  $own = Read-AppLocationFile $appLocationFile
+  if (-not $own) { return }
+  $mirror = Read-AppLocationFile $appLocationMirror
+  if ($mirror -and [string]$mirror.changed -ge [string]$own.changed) { return }
+  try {
+    $dir = Split-Path -Parent $appLocationMirror
+    if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+    [System.IO.File]::WriteAllText($appLocationMirror, (ConvertTo-Json -InputObject $own -Compress), $utf8)
+  } catch {}
+}
+
+function Get-VersionFromJson([string]$text) {
+  $m = [regex]::Match([string]$text, '"version"\s*:\s*"([^"]*)"')
+  if ($m.Success) { return $m.Groups[1].Value.Trim() }
+  return ""
+}
+
+function Get-OwnAppVersion {
+  try { return (Get-VersionFromJson ([System.IO.File]::ReadAllText((Join-Path $root "version.json"), $utf8))) } catch { return "" }
+}
+
+# 1.10 is newer than 1.9. Missing parts count as 0 (1.1 = 1.1.0).
+function Compare-AppVersion([string]$a, [string]$b) {
+  $x = @([regex]::Matches([string]$a, '\d+') | ForEach-Object { [decimal]$_.Value })
+  $y = @([regex]::Matches([string]$b, '\d+') | ForEach-Object { [decimal]$_.Value })
+  $n = [Math]::Max($x.Count, $y.Count)
+  for ($i = 0; $i -lt $n; $i++) {
+    $p = 0; $q = 0
+    if ($i -lt $x.Count) { $p = $x[$i] }
+    if ($i -lt $y.Count) { $q = $y[$i] }
+    if ($p -gt $q) { return 1 }
+    if ($p -lt $q) { return -1 }
+  }
+  return 0
+}
+
+# One line of the setting -> what is there. %USERNAME%, %USERPROFILE% and the like
+# are filled in for the person on this computer, so one setting fits everyone.
+function Get-AppLocationCandidate([string]$raw) {
+  $text = ([string]$raw).Trim().Trim('"').Trim()
+  $expanded = [Environment]::ExpandEnvironmentVariables($text).TrimEnd('\')
+  $c = [ordered]@{ input = $text; path = $expanded; found = $false; timeout = $false; dataDir = ""; version = ""; current = $false }
+  if (-not $expanded) { return $c }
+  $full = $expanded
+  try { $full = [System.IO.Path]::GetFullPath($expanded) } catch { return $c }
+  $probe = [HebetFast]::ProbeData($full, 2500)
+  if ($probe -eq "?timeout") { $c.timeout = $true; return $c }
+  if (-not $probe) { return $c }
+  $nl = $probe.IndexOf("`n")
+  $c.found = $true
+  $c.dataDir = $probe.Substring(0, $nl)
+  $c.version = Get-VersionFromJson ($probe.Substring($nl + 1))
+  $c.current = ((ConvertTo-HebetRoot $c.dataDir) -eq $wantedRoot)
+  return $c
+}
+
+# What this server should do now: stay, switch to another folder, or restart
+# itself because its own folder was updated after it started.
+function Get-AppLocationPlan([bool]$fresh) {
+  if (-not $fresh -and $script:appPlanCache -and ((Get-Date) - $script:appPlanCache.At).TotalSeconds -lt 15) {
+    return $script:appPlanCache.Plan
+  }
+  $cfg = Get-AppLocationConfig
+  $myVersion = Get-OwnAppVersion
+  $candidates = @()
+  foreach ($p in (Get-AppLocationPaths $cfg)) { $candidates += ,(Get-AppLocationCandidate $p) }
+  $plan = [ordered]@{
+    action = "stay"
+    reason = ""
+    current = $root
+    currentVersion = $myVersion
+    target = ""
+    targetVersion = ""
+    paths = @(Get-AppLocationPaths $cfg)
+    changed = $(if ($cfg) { [string]$cfg.changed } else { "" })
+    by = $(if ($cfg) { [string]$cfg.by } else { "" })
+    candidates = $candidates
+  }
+  $found = @($candidates | Where-Object { $_.found })
+  $best = $null
+  foreach ($c in $found) {
+    if (-not $best -or (Compare-AppVersion $c.version $best.version) -gt 0) { $best = $c }
+  }
+  $currentListed = [bool](@($found | Where-Object { $_.current }).Count)
+  if ($env:HEBET_NO_SWITCH -eq "1") {
+    # Started again after a hand-off that did not come up: stay, so it cannot loop.
+    $plan.reason = "fallback"
+  } elseif ($best -and -not $best.current) {
+    $cmp = Compare-AppVersion $best.version $myVersion
+    # Never back to an older version. Same version: the listed folder wins over
+    # a copy that is not in the list.
+    if ($cmp -gt 0 -or ($cmp -eq 0 -and -not $currentListed)) {
+      $plan.action = "switch"
+      $plan.reason = $(if ($cmp -gt 0) { "newer" } else { "listed" })
+      $plan.target = $best.dataDir
+      $plan.targetVersion = $best.version
+    }
+  }
+  if ($plan.action -eq "stay" -and $plan.reason -ne "fallback") {
+    $stampNow = Get-ScriptStamp
+    if ($stampNow -and $myStamp -and $stampNow -ne $myStamp) {
+      $plan.action = "restart"
+      $plan.reason = "updated"
+      $plan.target = $root
+      $plan.targetVersion = $myVersion
+    }
+  }
+  $script:appPlanCache = @{ At = (Get-Date); Plan = $plan }
+  return $plan
+}
+
+function Start-MatrixServer([string]$dataDir, [bool]$noSwitch) {
+  $ps = Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe"
+  $psi = New-Object System.Diagnostics.ProcessStartInfo
+  $psi.FileName = $ps
+  $psi.Arguments = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + (Join-Path $dataDir "hebet-server.ps1") + '"'
+  $psi.WorkingDirectory = $dataDir
+  $psi.UseShellExecute = $false
+  $psi.CreateNoWindow = $true
+  $psi.EnvironmentVariables["HEBET_NO_BROWSER"] = "1"
+  $psi.EnvironmentVariables["HEBET_PREFER_PORT"] = [string]$port
+  $psi.EnvironmentVariables["HEBET_NO_SWITCH"] = $(if ($noSwitch) { "1" } else { "" })
+  [void][System.Diagnostics.Process]::Start($psi)
+}
+
+# Runs after this server has let go of its port: starts the right copy on the
+# same port and waits for it. If it does not come up, this folder starts again
+# (and stays), so the bookmark is never left without a server.
+function Start-HandOff([string]$target) {
+  Write-Log ("hand-off to " + $target)
+  $wanted = ConvertTo-HebetRoot $target
+  try { Start-MatrixServer $target $false } catch { Write-Log ("hand-off start failed: " + $_.Exception.Message) }
+  for ($i = 0; $i -lt 60; $i++) {
+    Start-Sleep -Milliseconds 400
+    try {
+      $info = Read-HttpText ("http://127.0.0.1:$port/api/info")
+      $parsed = $info.Text | ConvertFrom-Json
+      if ((ConvertTo-HebetRoot ([string]$parsed.root)) -eq $wanted) { return }
+    } catch {}
+  }
+  Write-Log "hand-off did not come up; starting this folder again"
+  try { Start-MatrixServer $root $true } catch {}
+}
+
+function Invoke-AppLocationApi([System.Net.HttpListenerRequest]$req, [string]$rest) {
+  # Everyone: asked by the loading screen on every entry.
+  if ($rest -eq "/check" -and $req.HttpMethod -eq "GET") {
+    $plan = Get-AppLocationPlan $false
+    return @{ Status = 200; Text = (Get-JsonText ([ordered]@{
+      action = $plan.action; reason = $plan.reason
+      currentVersion = $plan.currentVersion; targetVersion = $plan.targetVersion
+    })) }
+  }
+  if ($rest -eq "/switch" -and $req.HttpMethod -eq "POST") {
+    if (-not (Test-OwnPage $req)) { return @{ Status = 403; Text = "forbidden" } }
+    $plan = Get-AppLocationPlan $true
+    if ($plan.action -eq "stay") { return @{ Status = 409; Text = "nothing-to-do" } }
+    $script:handOff = @{ Root = [string]$plan.target }
+    return @{ Status = 200; Text = (Get-JsonText ([ordered]@{ action = $plan.action; targetVersion = $plan.targetVersion })); Stop = $true }
+  }
+  # Admin: see and change the folders.
+  if ($rest -eq "" -and $req.HttpMethod -eq "GET") {
+    if (-not (Test-AdminRequest $req)) { return @{ Status = 401; Text = "admin-required" } }
+    return @{ Status = 200; Text = (ConvertTo-Json -InputObject (Get-AppLocationPlan $true) -Compress -Depth 4) }
+  }
+  if ($rest -eq "" -and $req.HttpMethod -eq "PUT") {
+    if (-not (Test-OwnPage $req)) { return @{ Status = 403; Text = "forbidden" } }
+    if (-not (Test-AdminRequest $req)) { return @{ Status = 401; Text = "admin-required" } }
+    $body = Read-JsonBody $req
+    if (-not $body -or $null -eq $body.paths) { return @{ Status = 400; Text = "bad-request" } }
+    $clean = @()
+    foreach ($p in @($body.paths)) {
+      $t = ([string]$p).Trim().Trim('"').Trim()
+      if (-not $t) { continue }
+      if ($t.Length -gt 400 -or $t -match '[\r\n<>|?*]') { return @{ Status = 400; Text = "bad-path" } }
+      if ($clean -notcontains $t) { $clean += $t }
+    }
+    if ($clean.Count -gt 20) { return @{ Status = 400; Text = "too-many" } }
+    Save-AppLocation $clean
+    Write-Log ("app-location: " + ($clean -join " ; "))
+    return @{ Status = 200; Text = (ConvertTo-Json -InputObject (Get-AppLocationPlan $true) -Compress -Depth 4) }
+  }
+  return $null
+}
+
+Sync-AppLocationMirror
 
 # ---- Home screen slider and flash messages ("מבזקון") -----------------------
 # Data\hero\hero.json holds the slide order and the messages; the images sit
@@ -2603,6 +2930,22 @@ try {
         continue
       }
 
+      if ($path -eq "/api/app-location" -or $path.StartsWith("/api/app-location/")) {
+        try {
+          $result = Invoke-AppLocationApi $req $path.Substring(17)
+          if (-not $result) { Send-Text $res 404 "text/plain; charset=utf-8" "missing" }
+          elseif ($result.Status -eq 200) { Send-Text $res 200 "application/json; charset=utf-8" $result.Text }
+          else { Send-Text $res $result.Status "text/plain; charset=utf-8" $result.Text }
+          # The reply is out; now let go of the port so the right copy can take it.
+          if ($result -and $result.Stop) { $stopRequested = $true }
+        } catch {
+          Write-Log ("app-location: " + $_.Exception.Message)
+          $script:handOff = $null
+          try { Send-Text $res 500 "text/plain; charset=utf-8" "failed" } catch {}
+        }
+        continue
+      }
+
       if ($path -eq "/api/links" -or $path.StartsWith("/api/links/")) {
         try {
           $result = Invoke-LinksApi $req $path.Substring(10)
@@ -2819,7 +3162,7 @@ try {
       # Data files are read only through the API, never as plain files.
       $relLower = $rel.ToLowerInvariant()
       $relLeaf = [System.IO.Path]::GetFileName($relLower)
-      if ($relLower.StartsWith("backups\") -or $relLower.StartsWith("system-data\") -or $relLower.StartsWith("logins\") -or $relLower -eq "permissions.json" -or $relLower -eq "system-order.json" -or $relLeaf -like "hebet-data*" -or $relLeaf -eq "hebet-server.log" -or $relLower -eq "admin.json") {
+      if ($relLower.StartsWith("backups\") -or $relLower.StartsWith("system-data\") -or $relLower.StartsWith("logins\") -or $relLower -eq "permissions.json" -or $relLower -eq "system-order.json" -or $relLower -eq "app-location.json" -or $relLeaf -like "hebet-data*" -or $relLeaf -eq "hebet-server.log" -or $relLower -eq "admin.json") {
         Send-Text $res 403 "text/plain; charset=utf-8" "forbidden"
         continue
       }
@@ -2873,3 +3216,7 @@ try {
   if ($listener -and $listener.IsListening) { $listener.Stop() }
   if ($listener) { $listener.Close() }
 }
+
+# The loading screen asked to move to the right copy of the Matrix (or to restart
+# this one after an update). The port is free now.
+if ($script:handOff -and $script:handOff.Root) { Start-HandOff ([string]$script:handOff.Root) }

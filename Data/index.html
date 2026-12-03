@@ -7,6 +7,7 @@
   <meta name="theme-color" content="#0064E0">
   <meta name="description" content="רשימת חיילים לפי מקצוע, מחזור קורס ויום עיון">
   <title>תקן מצבה זרועי</title>
+  <script src="matrix-locate.js"></script>
   <link rel="icon" href="hebet-icon-32.png" sizes="32x32" type="image/png">
   <link rel="icon" href="hebet-icon.png" sizes="64x64" type="image/png">
   <link rel="apple-touch-icon" href="hebet-icon-180.png">
@@ -1732,6 +1733,100 @@
 
     .unit-tile.has-color { border-top-color: var(--unit); }
 
+    .unit-tile.is-bare {
+      background: #f7f8fa;
+      box-shadow: none;
+      border: 1px dashed #d0d5dd;
+      border-top: 6px dashed #c5cad3;
+    }
+
+    .unit-tile.is-bare.has-color { border-top-style: solid; }
+
+    .unit-tile.is-bare .unit-tile-name { color: #475467; }
+
+    .unit-tile.is-bare .unit-tile-open:hover { background: #eef0f3; }
+
+    .unit-grid-break {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 4px 0 2px;
+      color: var(--secondary);
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+    }
+
+    .unit-grid-break::before,
+    .unit-grid-break::after {
+      content: "";
+      flex: 1 1 auto;
+      height: 1px;
+      background: #d0d5dd;
+    }
+
+    .unit-grid-break.is-toggle {
+      width: 100%;
+      margin: 8px 0 2px;
+      padding: 8px 4px;
+      border: none;
+      background: transparent;
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      color: var(--secondary);
+      cursor: pointer;
+      text-align: inherit;
+    }
+
+    .unit-grid-break.is-toggle:hover { color: var(--ink); }
+
+    .unit-grid-break.is-toggle:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--blue);
+      border-radius: 10px;
+    }
+
+    .unit-grid-break.is-toggle .unit-hidden-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex: none;
+    }
+
+    .unit-grid-break.is-toggle .pill-count {
+      min-width: 1.4em;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: #eef0f3;
+      color: #667085;
+      font-size: 0.78rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .unit-grid-break.is-toggle .unit-hidden-chevron {
+      display: inline-flex;
+      flex: none;
+      color: #98a2b0;
+      transition: transform 180ms ease;
+      transform: rotate(-90deg);
+    }
+
+    .unit-grid-break.is-toggle[aria-expanded="true"] .unit-hidden-chevron {
+      transform: rotate(0deg);
+    }
+
+    .unit-grid.is-assign-mode > .unit-grid-break { display: none; }
+
+    :is(.unit-grid, .unit-picker) > .unit-tile.is-bare.is-stowed:not(.is-editing) {
+      background: #f3f4f6;
+      border-color: #d8dce3;
+      opacity: 0.88;
+    }
+
     .unit-tile-open {
       display: flex;
       flex-direction: column;
@@ -2028,6 +2123,20 @@
       box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 22px rgba(16, 24, 40, 0.05);
     }
 
+    :is(.unit-grid, .unit-picker) > .unit-tile.is-bare:not(.is-editing) {
+      background: #f7f8fa;
+      box-shadow: none;
+      border: 1px dashed #d0d5dd;
+      border-top-width: 4px;
+      border-top-style: dashed;
+      border-top-color: #c5cad3;
+    }
+
+    :is(.unit-grid, .unit-picker) > .unit-tile.is-bare.has-color:not(.is-editing) {
+      border-top-style: solid;
+      border-top-color: var(--unit);
+    }
+
     .unit-picker > .unit-tile:not(.is-editing) {
       width: var(--card-w);
       align-self: start;
@@ -2152,6 +2261,12 @@
       font-weight: 800;
       line-height: 1.35;
       white-space: nowrap;
+    }
+
+    :is(.unit-grid, .unit-picker) .unit-quota.is-none {
+      background: #fff4e5;
+      color: #9a6700;
+      border: 1px dashed #f5c518;
     }
 
     :is(.unit-grid, .unit-picker) .unit-quota.is-split {
@@ -3833,6 +3948,105 @@
       border-radius: 0;
     }
 
+    @keyframes prio-flow-in {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    @keyframes prio-seat-pop {
+      from { opacity: 0.35; transform: scale(0.88); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes prio-row-in {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    @keyframes prio-sheet-in {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    .prio-one.is-enter > .prio-flow-head {
+      animation: prio-flow-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .prio-one.is-enter > .prio-flow {
+      animation: prio-flow-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .prio-one.is-enter > .prio-flow:nth-of-type(1) { animation-delay: 40ms; }
+    .prio-one.is-enter > .prio-flow:nth-of-type(2) { animation-delay: 90ms; }
+    .prio-one.is-enter > .prio-flow:nth-of-type(3) { animation-delay: 140ms; }
+    .prio-one.is-enter > .prio-flow:nth-of-type(4) { animation-delay: 190ms; }
+
+    .prio-one.is-enter .prio-sheet-scroll {
+      animation: prio-sheet-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation-delay: 240ms;
+    }
+
+    .prio-one.is-enter .prio-grid tbody tr[data-unit] {
+      animation: prio-row-in 300ms ease both;
+    }
+
+    .prio-one.is-enter .prio-grid tbody tr[data-unit]:nth-child(1) { animation-delay: 260ms; }
+    .prio-one.is-enter .prio-grid tbody tr[data-unit]:nth-child(2) { animation-delay: 290ms; }
+    .prio-one.is-enter .prio-grid tbody tr[data-unit]:nth-child(3) { animation-delay: 320ms; }
+    .prio-one.is-enter .prio-grid tbody tr[data-unit]:nth-child(4) { animation-delay: 350ms; }
+    .prio-one.is-enter .prio-grid tbody tr[data-unit]:nth-child(5) { animation-delay: 380ms; }
+    .prio-one.is-enter .prio-grid tbody tr[data-unit]:nth-child(n+6) { animation-delay: 410ms; }
+
+    .prio-plan-form .btn,
+    .prio-intake-form .btn {
+      transition: transform 140ms ease, box-shadow 160ms ease, background 160ms ease;
+    }
+
+    .prio-plan-form .btn:hover,
+    .prio-intake-form .btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .prio-plan-form .btn:active,
+    .prio-intake-form .btn:active {
+      transform: translateY(0);
+    }
+
+    .prio-flow-num {
+      transition: transform 180ms ease;
+    }
+
+    .prio-one.is-enter .prio-flow-num {
+      animation: prio-seat-pop 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .prio-seat,
+      .prio-plan-form .btn,
+      .prio-intake-form .btn,
+      .prio-flow-num {
+        transition: none;
+      }
+
+      .prio-seat:hover,
+      .prio-seat:active,
+      .prio-plan-form .btn:hover,
+      .prio-plan-form .btn:active,
+      .prio-intake-form .btn:hover,
+      .prio-intake-form .btn:active {
+        transform: none;
+      }
+
+      .prio-seat.is-editing,
+      .prio-one.is-enter > .prio-flow-head,
+      .prio-one.is-enter > .prio-flow,
+      .prio-one.is-enter .prio-sheet-scroll,
+      .prio-one.is-enter .prio-grid tbody tr[data-unit],
+      .prio-one.is-enter .prio-flow-num {
+        animation: none;
+      }
+    }
+
     .prio-flow-kicker {
       display: flex;
       align-items: center;
@@ -4392,16 +4606,72 @@
       font: inherit;
       cursor: pointer;
       box-shadow: inset 0 -1px 0 rgba(120, 90, 0, 0.14);
+      transition: background 160ms ease, box-shadow 160ms ease, transform 160ms ease, color 160ms ease;
     }
 
     .prio-seat:hover {
       background: #ffd91a;
       box-shadow: 0 4px 12px rgba(176, 132, 0, 0.22), inset 0 -1px 0 rgba(120, 90, 0, 0.14);
+      transform: translateY(-1px);
     }
+
+    .prio-seat:active { transform: translateY(0) scale(0.97); }
 
     .prio-seat:focus-visible {
       outline: 2px solid var(--blue);
       outline-offset: 2px;
+    }
+
+    .prio-seat.is-empty,
+    .prio-seat.is-full-seat {
+      min-width: 36px;
+      background: #fff;
+      color: #667085;
+      box-shadow: inset 0 0 0 1.5px #d0d5dd;
+    }
+
+    .prio-seat.is-empty {
+      color: #98a2b3;
+      box-shadow: inset 0 0 0 1.5px dashed #b8bec8;
+    }
+
+    .prio-seat.is-empty:hover,
+    .prio-seat.is-full-seat:hover {
+      background: #fff8cc;
+      color: #1a1d21;
+      box-shadow: inset 0 0 0 1.5px #e7c84d, 0 4px 10px rgba(176, 132, 0, 0.14);
+    }
+
+    .prio-seat.is-empty .prio-mark,
+    .prio-seat.is-full-seat .prio-mark {
+      min-width: 0;
+      height: auto;
+      padding: 0;
+      background: transparent;
+      color: inherit;
+      font-size: 1.05rem;
+      font-weight: 800;
+      line-height: 1;
+      opacity: 1;
+    }
+
+    .prio-seat.is-boost {
+      background: linear-gradient(180deg, #e8f7ff 0%, #b9e4ff 100%);
+      color: #0b4a6f;
+      box-shadow: inset 0 0 0 1px rgba(11, 74, 111, 0.18);
+    }
+
+    .prio-seat.is-boost:hover {
+      background: linear-gradient(180deg, #f2fbff 0%, #9fd8f8 100%);
+    }
+
+    .prio-seat.is-boost .prio-seat-of {
+      background: rgba(255, 255, 255, 0.72);
+      color: rgba(11, 74, 111, 0.72);
+    }
+
+    .prio-seat.is-editing {
+      animation: prio-seat-pop 180ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .prio-seat-num,
@@ -4410,6 +4680,110 @@
       font-weight: 900;
       font-variant-numeric: tabular-nums;
       line-height: 1;
+    }
+
+    .prio-seat-stack {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      line-height: 1;
+    }
+
+    .prio-seat-parts {
+      direction: ltr;
+      display: inline-flex;
+      align-items: center;
+      gap: 1px;
+      color: rgba(26, 29, 33, 0.62);
+      font-size: 0.62rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.01em;
+      line-height: 1;
+    }
+
+    .prio-seat-parts i {
+      font-style: normal;
+      opacity: 0.7;
+      padding: 0 1px;
+    }
+
+    .prio-seat.is-split {
+      min-height: 40px;
+      padding-block: 4px;
+    }
+
+    .prio-calc {
+      margin: 14px 0 0;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: linear-gradient(180deg, #fbfcfe 0%, #f4f6f9 100%);
+    }
+
+    .prio-calc-title {
+      margin: 0 0 8px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .prio-calc-steps {
+      margin: 0;
+      padding: 0 18px 0 0;
+      color: var(--secondary);
+      font-size: 0.84rem;
+      font-weight: 600;
+      line-height: 1.55;
+    }
+
+    .prio-calc-steps li + li { margin-top: 4px; }
+
+    .prio-calc-steps b {
+      color: var(--ink);
+      font-weight: 800;
+    }
+
+    .prio-calc-sum {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      margin: 12px 0 0;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #fff;
+      border: 1px solid rgba(16, 24, 40, 0.06);
+      color: var(--ink);
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .prio-calc-sum b {
+      font-variant-numeric: tabular-nums;
+      font-weight: 900;
+    }
+
+    .prio-calc-list {
+      margin: 10px 0 0;
+      padding: 0 16px 0 0;
+      max-height: 180px;
+      overflow: auto;
+      color: var(--secondary);
+      font-size: 0.8rem;
+      font-weight: 600;
+      line-height: 1.45;
+    }
+
+    .prio-calc-list li + li { margin-top: 3px; }
+
+    .prio-calc-empty {
+      margin: 10px 0 0;
+      color: var(--secondary);
+      font-size: 0.82rem;
+      font-weight: 600;
+      line-height: 1.45;
     }
 
     .prio-seat.is-custom {
@@ -4457,6 +4831,12 @@
       background: #fff8cc;
       box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--blue);
       cursor: text;
+      transform: none;
+    }
+
+    .prio-seat.is-boost.is-editing,
+    .prio-seat.is-boost.is-editing:hover {
+      background: #e8f7ff;
     }
 
     .prio-seat-input {
@@ -4492,7 +4872,7 @@
       font-size: 1.05rem;
     }
 
-    .prio-legend .is-open { color: #1a1d21; }
+    .prio-legend .is-open { color: #0b4a6f; }
 
     .prio-cell.is-full .prio-mark {
       color: #98a2b3;
@@ -4503,6 +4883,10 @@
     .prio-cell.is-none .prio-mark {
       color: #c5cad3;
       font-weight: 700;
+    }
+
+    .prio-cell.is-open .prio-seat {
+      opacity: 1;
     }
 
     .prio-legend {
@@ -4526,15 +4910,23 @@
       background: rgba(142, 150, 163, 0.22);
     }
 
-    .prio-grid tbody tr.is-aside .prio-name-inner,
-    .prio-grid tbody tr.is-aside .prio-cell.is-full .prio-mark,
-    .prio-grid tbody tr.is-aside .prio-cell.is-none .prio-mark {
+    .prio-grid tbody tr.is-aside .prio-name-inner {
+      opacity: 0.48;
+    }
+
+    .prio-grid tbody tr.is-aside .prio-cell.is-full > .prio-mark,
+    .prio-grid tbody tr.is-aside .prio-cell.is-none > .prio-mark {
       opacity: 0.48;
     }
 
     .prio-grid tbody tr.is-aside .prio-cell.is-short .prio-mark,
-    .prio-grid tbody tr.is-aside .prio-seat {
+    .prio-grid tbody tr.is-aside .prio-seat,
+    .prio-grid tbody tr.is-aside .prio-seat .prio-mark {
       opacity: 1;
+    }
+
+    .prio-grid tbody tr.is-aside .prio-seat-parts {
+      color: rgba(26, 29, 33, 0.55);
     }
 
     .prio-grid tbody tr.is-aside .prio-cell.is-short .prio-mark {
@@ -6627,6 +7019,23 @@
       font-size: 0.68rem;
       font-weight: 800;
       line-height: 1.6;
+    }
+
+    .gender-mark {
+      flex: none;
+      margin-inline: 6px 2px;
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: #eef2f6;
+      color: #3d4654;
+      font-size: 0.68rem;
+      font-weight: 800;
+      line-height: 1.6;
+    }
+
+    .dir-name-row .gender-mark,
+    .identity-name-row .gender-mark {
+      margin-inline: 2px 0;
     }
 
     .unit-tile-released {
@@ -9091,6 +9500,7 @@
       profession   מקצוע          (עריכה, צילום, גרפיקה, כללי)
       unit         יחידה          (מזהה מתוך UNITS)
       name         שם
+      gender       מין            (זכר / נקבה, רשות — אפשר בלי סימון)
       personalId   מ״א
       phone        טלפון
       tatash       תת״ש
@@ -9152,6 +9562,7 @@
 
     var GENERAL_PROFESSION = "כללי";
     var PROFESSIONS = ["עריכה", "צילום", "גרפיקה", GENERAL_PROFESSION];
+    var GENDERS = ["זכר", "נקבה"];
     var QUOTA_PARTS = [
       { profession: "עריכה", field: "quotaEdit" },
       { profession: "צילום", field: "quotaPhoto" },
@@ -9421,7 +9832,7 @@
     // שיבוץ שמתאים להעדפה מוריד אחד מהכמות.
     var PRIORITIES = [];
     // מיקום קו ההפרדה בכל מחזור: { cycle, cut, order, seats }.
-    // seats הוא כמה לשבץ במחזור הזה בלבד: { unitId: { מקצוע: מספר } }. התקן של היחידה לא משתנה.
+    // seats הוא כמה לשבץ במחזור הזה בלבד: { unitId: { מקצוע: מספר } }. אפשר גם מעל התקן. התקן של היחידה לא משתנה.
     var PRIO_CUTS = [];
     var PRIO_CUT_KEY = "hebet-matrix-prio-cuts-v1";
     // מחזור שהוקם מסדר העדיפויות: { cycle, scatter, nextTrain, intake }.
@@ -9587,6 +9998,7 @@
       { key: "profession", label: "מקצוע", required: true, options: PROFESSIONS },
       { key: "unit", label: "יחידה", required: true, unit: true },
       { key: "name", label: "שם", required: true },
+      { key: "gender", label: "מין", options: GENDERS, emptyLabel: "לא סומן" },
       { key: "personalId", label: "מ״א" },
       { key: "phone", label: "טלפון", type: "tel" },
       { key: "tatash", label: "תת״ש", date: true },
@@ -9619,6 +10031,7 @@
       statsOpen: false,
       statsPie: "quota",
       statsRole: "עריכה",
+      hiddenUnitsOpen: false,
       shalishutOpen: false,
       editingShalishut: false,
       shalishutDraft: null,
@@ -9682,6 +10095,16 @@
     function present(value) {
       var text = clean(value);
       return Boolean(text && text !== "—");
+    }
+
+    function genderValue(value) {
+      var text = clean(value);
+      return text === "זכר" || text === "נקבה" ? text : "";
+    }
+
+    function genderMark(soldier) {
+      var gender = genderValue(soldier && soldier.gender);
+      return gender ? '<span class="gender-mark">' + esc(gender) + "</span>" : "";
     }
 
     function digits(value) {
@@ -10395,6 +10818,7 @@
       if (tab !== "archive") state.archiveQuery = "";
       else state.archiveQuery = clean(document.getElementById("search").value);
       if (tab === "stats") state.statsOpen = true;
+      if (tab === "prio" && leavingTab !== "prio") prioUi.enterAnim = true;
       // במעבר טאב — כרטיסיות מפתחות לומדה תמיד מתחילות סגורות.
       if (!opts.keepLomda) {
         setLomdaOpenUnit("");
@@ -11104,6 +11528,7 @@
       var posting = renderPostingPanel(soldier, opts);
       var facts = "";
       facts += factCell("מחזור", present(soldier.cycle) ? esc(clean(soldier.cycle)) : "");
+      facts += factCell("מין", genderValue(soldier.gender) ? esc(genderValue(soldier.gender)) : "");
       facts += factCell("טלפון", present(phone) ? '<bdi dir="ltr">' + esc(phone) + "</bdi>" : "");
       if (posting.toggle) {
         facts += '<div class="id-stack">' + factCell("מ״א", idHtml) + posting.toggle + "</div>";
@@ -11149,6 +11574,7 @@
                 '<div class="identity-name-row">' +
                   "<h2 class=\"identity-name\"" + nameId + ">" + esc(name) + "</h2>" +
                   secondPostingMark(soldier) +
+                  genderMark(soldier) +
                   releasedBadge +
                   studyDueBadge +
                   nameCopy +
@@ -11175,7 +11601,7 @@
     }
 
     function flags(soldier) {
-      var html = "";
+      var html = genderMark(soldier);
       if (isReleased(soldier)) html += '<span class="flag flag-released">משוחרר</span>';
       if (isUntrained(soldier)) html += '<span class="flag flag-untrained">ללא הכשרה</span>';
       if (needsStudyDay(soldier)) html += '<span class="flag flag-study-due">צריך יום עיון</span>';
@@ -11405,7 +11831,7 @@
       if (clean(soldier.external)) extraBits.push('<p><span class="dir-tag">יציאה</span>' + esc(clean(soldier.external)) + "</p>");
       var extra = extraBits.length ? '<div class="dir-extra">' + extraBits.join("") + "</div>" : "";
       var route = directoryRoute(soldier);
-      var badges = "";
+      var badges = genderMark(soldier);
       if (released) badges += '<span class="released-badge">משוחרר</span>';
       if (isUntrained(soldier)) badges += '<span class="flag flag-untrained">ללא הכשרה</span>';
       if (needsStudyDay(soldier)) badges += '<span class="flag flag-study-due">צריך יום עיון</span>';
@@ -11565,7 +11991,7 @@
       if (filters.tatash && releaseKey(soldier.tatash) !== filters.tatash) return false;
       if (!query) return true;
       var blob = [
-        soldierProfession(soldier), soldier.name, soldier.personalId, soldier.phone, soldier.tatash,
+        soldierProfession(soldier), soldier.name, genderValue(soldier.gender), soldier.personalId, soldier.phone, soldier.tatash,
         soldier.cycle, soldier.detail, soldier.residence, soldier.grade, effectiveStudyStamp(soldier), soldier.trainStart, soldier.notes,
         soldier.external
       ].concat((soldier.transfers || []).reduce(function (parts, move) {
@@ -11722,6 +12148,7 @@
         var input = form.elements[field.key];
         soldier[field.key] = field.cycles ? cycleStored(form) : (field.check ? fieldStored(field, input) : clean(input ? input.value : ""));
       });
+      soldier.gender = genderValue(soldier.gender);
       var photoInput = form.elements.photo;
       soldier.photo = safePhoto(photoInput ? photoInput.value : "");
       if (isUntrained(soldier)) {
@@ -11743,6 +12170,7 @@
         soldier[field.key] = clean(item && item[field.key]);
       });
       soldier.profession = canonicalProfession(soldier.profession);
+      soldier.gender = genderValue(soldier.gender);
       soldier.photo = safePhoto(item && item.photo);
       soldier.studyDone = clean(item && item.studyDone);
       if (isUntrained(soldier)) {
@@ -12917,10 +13345,98 @@
       };
     }
 
+    function unitHasQuota(unit) {
+      return quotaBits(unit).length > 0;
+    }
+
+    function unitEverHadSoldiers(id) {
+      id = unitId(id);
+      if (!id) return false;
+      if (unitSoldiers(id).length) return true;
+      return SOLDIERS.some(function (soldier) {
+        return (soldier.transfers || []).some(function (move) {
+          return clean(move.fromId) === id || clean(move.toId) === id;
+        });
+      });
+    }
+
+    function unitLastPresenceKey(id) {
+      id = unitId(id);
+      if (!id) return "";
+      var last = "";
+      function consider(value) {
+        var key = releaseKey(value);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return;
+        if (key > last) last = key;
+      }
+      unitSoldiers(id).forEach(function (soldier) {
+        if (!isReleased(soldier)) {
+          last = todayKey();
+          return;
+        }
+        consider(soldier.tatash);
+      });
+      SOLDIERS.forEach(function (soldier) {
+        (soldier.transfers || []).forEach(function (move) {
+          if (clean(move.fromId) !== id && clean(move.toId) !== id) return;
+          consider(move.date);
+        });
+      });
+      return last;
+    }
+
+    function yearAgoKey() {
+      var date = addMonths(startOfDay(new Date()), -12);
+      return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
+    }
+
+    // בלי תקן + בלי חיילים מעולם, או בלי חיילים פעילים כבר שנה (כולל אחרי שחרור/מעבר).
+    function unitIsHidden(unit) {
+      if (!unit || unitHasQuota(unit)) return false;
+      if (unitCount(unit.id) > 0) return false;
+      if (!unitEverHadSoldiers(unit.id)) return true;
+      var last = unitLastPresenceKey(unit.id);
+      if (!last) return false;
+      return last <= yearAgoKey();
+    }
+
+    function homeUnitCardsHtml() {
+      var withQuota = [];
+      var bare = [];
+      var hidden = [];
+      UNITS.forEach(function (unit) {
+        if (unitHasQuota(unit)) withQuota.push(unit);
+        else if (unitIsHidden(unit)) hidden.push(unit);
+        else bare.push(unit);
+      });
+      var html = withQuota.map(renderUnitCard).join("");
+      if (bare.length && withQuota.length) {
+        html += '<div class="unit-grid-break" role="presentation"><span>יחידות ללא תקן</span></div>';
+      }
+      html += bare.map(renderUnitCard).join("");
+      if (!hidden.length) return html;
+      var narrowed = homeNarrowed();
+      if (narrowed && hidden.some(function (unit) { return soldiersInUnit(unit.id).length > 0; })) {
+        state.hiddenUnitsOpen = true;
+      }
+      var open = Boolean(state.hiddenUnitsOpen);
+      var countLabel = hidden.length === 1 ? "יחידה אחת" : hidden.length + " יחידות";
+      html += '<button class="unit-grid-break is-toggle" type="button" data-action="toggle-hidden-units" aria-expanded="' +
+        (open ? "true" : "false") + '" title="' +
+        esc(open ? "הסתרת יחידות מוסתרות" : "הצגת יחידות מוסתרות · " + countLabel) + '">' +
+        '<span class="unit-hidden-label"><span>יחידות מוסתרות</span><span class="pill-count">' + hidden.length + "</span></span>" +
+        '<span class="unit-hidden-chevron" aria-hidden="true">' + svg("chevronDown", 14) + "</span>" +
+        "</button>";
+      if (!open) return html;
+      return html + hidden.map(function (unit) {
+        return renderUnitCard(unit).replace('class="unit-tile', 'class="unit-tile is-stowed');
+      }).join("");
+    }
+
     function quotaCard(unit) {
       var bits = quotaBits(unit);
       if (!bits.length) {
-        return { split: false, html: '<span class="unit-quota">' + esc(quotaSentence(unit) || "ללא תקן") + "</span>" };
+        return { split: false, html: '<span class="unit-quota is-none">' + esc(quotaSentence(unit) || "ללא תקן") + "</span>" };
       }
       var title = quotaSentence(unit);
       var parts = bits.map(function (bit) {
@@ -13306,6 +13822,7 @@
       { key: "personalId", label: "מ״א" },
       { key: "phone", label: "טלפון" },
       { key: "profession", label: "" },
+      { key: "gender", label: "מין" },
       { key: "residence", label: "עיר" },
       { key: "cycle", label: "מחזור" },
       { key: "grade", label: "מדרג" },
@@ -13620,7 +14137,7 @@
             detail: "סיום שירות",
             date: clean(soldier.tatash),
             sortKey: releaseKey(soldier.tatash),
-            search: [soldier.name, soldier.personalId, soldier.profession, soldier.cycle, soldier.tatash, unitLabel, "משוחרר"]
+            search: [soldier.name, soldier.personalId, soldier.profession, genderValue(soldier.gender), soldier.cycle, soldier.tatash, unitLabel, "משוחרר"]
           });
           return;
         }
@@ -13638,7 +14155,7 @@
           detail: reason,
           date: last ? clean(last.date) : "",
           sortKey: last ? releaseKey(last.date) : "",
-          search: [soldier.name, soldier.personalId, soldier.profession, soldier.cycle, soldier.tatash, from, dest, reason, "ללא יחידה", "יצא משיבוץ"]
+          search: [soldier.name, soldier.personalId, soldier.profession, genderValue(soldier.gender), soldier.cycle, soldier.tatash, from, dest, reason, "ללא יחידה", "יצא משיבוץ"]
         });
       });
       return rows.sort(function (a, b) {
@@ -13652,7 +14169,7 @@
       var name = clean(soldier.name) || "ללא שם";
       var key = esc(keyOf(soldier));
       var action = row.kind === "released" ? "open-posted" : "open-unassigned";
-      var sub = [clean(soldier.profession), clean(soldier.personalId)].filter(Boolean).join(" · ");
+      var sub = [clean(soldier.profession), genderValue(soldier.gender), clean(soldier.personalId)].filter(Boolean).join(" · ");
       var status = row.kind === "released"
         ? '<span class="arch-status is-released"><i aria-hidden="true"></i>משוחרר</span>'
         : '<span class="arch-status is-outside"><i aria-hidden="true"></i>יצא משיבוץ</span>';
@@ -13780,7 +14297,7 @@
       var queryRaw = clean(document.getElementById("search").value);
       var rows = people.map(function (soldier) {
         var name = clean(soldier.name) || "ללא שם";
-        var meta = [soldierProfession(soldier), clean(soldier.personalId), (opts.waiting && !clean(soldier.cycle) ? "בלי מחזור" : "")].filter(Boolean).join(" · ");
+        var meta = [soldierProfession(soldier), genderValue(soldier.gender), clean(soldier.personalId), (opts.waiting && !clean(soldier.cycle) ? "בלי מחזור" : "")].filter(Boolean).join(" · ");
         var soldierKey = keyOf(soldier);
         var body = avatarMarkup(name, soldier.photo) +
           '<span class="fresh-copy"><span class="fresh-name">' + highlight(name, queryRaw) + "</span>" +
@@ -14029,7 +14546,7 @@
     }
 
     // ===== סדר עדיפויות לשיבוץ =====
-    var prioUi = { adding: false, draft: null, dragId: "", flash: "", cycle: "", qty: true, plan: { cycle: "", scatter: "", nextTrain: "" }, planError: "", planNote: "", intakeFor: null, intakeDraft: null, intakeError: "", intakeNote: "", seatEdit: null };
+    var prioUi = { adding: false, draft: null, dragId: "", flash: "", cycle: "", qty: true, plan: { cycle: "", scatter: "", nextTrain: "" }, planError: "", planNote: "", intakeFor: null, intakeDraft: null, intakeError: "", intakeNote: "", seatEdit: null, enterAnim: false };
 
     function normalizePriorities(list) {
       var out = [];
@@ -14271,7 +14788,7 @@
       }).join("") + "</div>";
     }
 
-    // חייל נספר בתקן בתאריך הפיזור רק אם הוא עדיין ביחידה באותו יום.
+    // חייל נספר בתקן בתאריך הייחוס רק אם הוא עדיין ביחידה באותו יום (תת״ש אחרי התאריך).
     function soldierPresentOn(soldier, asOf) {
       var due = releaseDue(soldier);
       if (!asOf) return !isReleased(soldier);
@@ -14367,14 +14884,15 @@
       savePrioCuts();
     }
 
-    // כמה מהתקן הפתוח לשבץ במחזור הזה. null מחזיר את המספר המלא. התקן של היחידה נשאר.
+    // כמה לשבץ במחזור הזה. אפשר גם מעל החוסר או מעל התקן (למשל 1 מתוך 0). התקן של היחידה נשאר.
     function prioSeatWant(seats, unitId, profession, missing) {
       var bag = seats && seats[unitId];
-      if (!bag || bag[profession] == null || missing <= 0) return { want: missing, custom: false };
+      var base = Math.max(0, Math.round(Number(missing)) || 0);
+      if (!bag || bag[profession] == null) return { want: base, custom: false };
       var n = Math.round(Number(bag[profession]));
-      if (!isFinite(n)) return { want: missing, custom: false };
-      n = Math.max(0, Math.min(missing, n));
-      if (n === missing) return { want: missing, custom: false };
+      if (!isFinite(n)) return { want: base, custom: false };
+      n = Math.max(0, Math.min(99, n));
+      if (n === base) return { want: base, custom: false };
       return { want: n, custom: true };
     }
 
@@ -14402,14 +14920,16 @@
 
     function applySeatInput(input) {
       if (!input) return;
-      var missing = Number(input.getAttribute("data-missing"));
-      if (!isFinite(missing) || missing < 0) missing = 0;
+      var baseline = Number(input.getAttribute("data-missing"));
+      if (!isFinite(baseline) || baseline < 0) baseline = 0;
+      var max = Number(input.getAttribute("data-max"));
+      if (!isFinite(max) || max < 0) max = 99;
       var raw = digits(input.value);
       if (raw === "") return;
       var want = Math.round(Number(raw));
       if (!isFinite(want)) return;
-      want = Math.max(0, Math.min(missing, want));
-      if (want === missing) want = null;
+      want = Math.max(0, Math.min(max, want));
+      if (want === baseline) want = null;
       savePrioSeat(prioUi.cycle, input.getAttribute("data-unit"), input.getAttribute("data-prof"), want);
     }
 
@@ -14591,26 +15111,60 @@
       return { all: all, waiting: waiting };
     }
 
+    // תאריך בסיס לחוסר הנוכחי: יום הפיזור (או היום אם אין).
+    // תאריך היעד: ההכשרה הבאה — שחרורים עד אז מתווספים למקומות הפנויים.
+    function prioPlanDates(plan) {
+      var scatterAt = plan ? stampToDate(plan.scatter) : null;
+      var nextAt = plan ? stampToDate(plan.nextTrain) : null;
+      return {
+        scatterAt: scatterAt,
+        nextAt: nextAt,
+        baseAt: scatterAt,
+        asOf: nextAt || scatterAt
+      };
+    }
+
     function prioMatrix(cycle) {
       var board = prioBoard(cycle || "");
       var plan = prioPlanByCycle(cycle);
-      var asOf = plan ? stampToDate(plan.scatter) : null;
+      var dates = prioPlanDates(plan);
       var byId = {};
       var shortCells = 0;
       var openSeats = 0;
+      var openNowTotal = 0;
+      var releasingTotal = 0;
       UNITS.forEach(function (unit) {
-        var staff = asOf ? unitStaffCountsAsOf(unit.id, asOf) : unitStaffCounts(unit.id);
+        var staffNow = dates.baseAt ? unitStaffCountsAsOf(unit.id, dates.baseAt) : unitStaffCounts(unit.id);
+        var staffNext = dates.nextAt ? unitStaffCountsAsOf(unit.id, dates.nextAt) : staffNow;
         var cells = PROFESSIONS.map(function (profession) {
           var quota = professionQuotaCount(unit, profession);
-          var actual = quotaFilledCount(staff, profession);
-          var missing = quota > 0 ? Math.max(0, quota - actual) : 0;
+          var actualNow = quotaFilledCount(staffNow, profession);
+          var actualNext = quotaFilledCount(staffNext, profession);
+          var openNow = quota > 0 ? Math.max(0, quota - actualNow) : 0;
+          var missing = quota > 0 ? Math.max(0, quota - actualNext) : 0;
+          var releasing = Math.max(0, missing - openNow);
           var kind = quota <= 0 ? "none" : (missing > 0 ? "short" : "full");
           var picked = prioSeatWant(board.seats, unit.id, profession, missing);
-          if (kind === "short") {
+          var boost = picked.custom && picked.want > missing;
+          if (picked.want > 0) {
             shortCells += 1;
-            openSeats += missing;
+            openSeats += picked.want;
           }
-          return { profession: profession, quota: quota, actual: actual, missing: missing, want: picked.want, custom: picked.custom, kind: kind };
+          if (openNow > 0) openNowTotal += openNow;
+          if (releasing > 0) releasingTotal += releasing;
+          return {
+            profession: profession,
+            quota: quota,
+            actual: actualNext,
+            actualNow: actualNow,
+            openNow: openNow,
+            releasing: releasing,
+            missing: missing,
+            want: picked.want,
+            custom: picked.custom,
+            boost: boost,
+            kind: kind
+          };
         });
         byId[unit.id] = { unit: unit, cells: cells };
       });
@@ -14618,7 +15172,18 @@
       board.order.forEach(function (id) {
         if (byId[id]) rows.push(byId[id]);
       });
-      return { rows: rows, shortCells: shortCells, openSeats: openSeats, cut: board.cut, asOf: asOf, plan: plan };
+      return {
+        rows: rows,
+        shortCells: shortCells,
+        openSeats: openSeats,
+        openNowTotal: openNowTotal,
+        releasingTotal: releasingTotal,
+        cut: board.cut,
+        asOf: dates.asOf,
+        scatterAt: dates.scatterAt,
+        nextAt: dates.nextAt,
+        plan: plan
+      };
     }
 
     function cycleIntakeCounts(cycle) {
@@ -14643,17 +15208,24 @@
         left[profession] -= give;
         return room - give;
       }
+      function cellRoom(cell) {
+        if (!cell) return 0;
+        if (cell.want != null) return Math.max(0, cell.want);
+        return Math.max(0, cell.missing || 0);
+      }
       rows.forEach(function (row, index) {
         if (index >= cut) return;
         var general = null;
         row.cells.forEach(function (cell) {
           if (cell.profession === GENERAL_PROFESSION) general = cell;
         });
-        if (general && general.kind !== "none") {
-          var room = general.want != null ? general.want : (general.missing || 0);
+        if (general && cellRoom(general) > 0) {
+          var room = cellRoom(general);
           row.cells.forEach(function (cell) {
-            if (!room || cell.profession === GENERAL_PROFESSION || cell.kind === "none") return;
-            var give = Math.min(cell.want != null ? cell.want : cell.missing, left[cell.profession] || 0, room);
+            if (!room || cell.profession === GENERAL_PROFESSION) return;
+            var seat = cellRoom(cell);
+            if (!seat) return;
+            var give = Math.min(seat, left[cell.profession] || 0, room);
             left[cell.profession] -= give;
             room -= give;
           });
@@ -14668,48 +15240,111 @@
           return;
         }
         row.cells.forEach(function (cell) {
-          if (cell.kind === "none") return;
-          var give = Math.min(cell.want != null ? cell.want : cell.missing, left[cell.profession] || 0);
+          var seat = cellRoom(cell);
+          if (!seat) return;
+          var give = Math.min(seat, left[cell.profession] || 0);
           left[cell.profession] -= give;
         });
       });
       return left;
     }
 
+    function prioSeatPartsHtml(cell) {
+      var openNow = cell.openNow || 0;
+      var releasing = cell.releasing || 0;
+      if (!releasing) return "";
+      var text = openNow > 0 ? (openNow + "<i>+</i>" + releasing) : ("+" + releasing);
+      return '<span class="prio-seat-parts" aria-hidden="true" title="פנויים ביום הפיזור ' + openNow + ' + משתחררים עד ההכשרה הבאה ' + releasing + '">' +
+        text +
+      "</span>";
+    }
+
     function prioCellHtml(unit, cell, qty, when) {
       var scope = cell.profession === GENERAL_PROFESSION ? " (כולל כל המקצועות)" : "";
       var whenText = when || "";
-      if (cell.kind === "none") {
-        var emptyLabel = unit.name + ", " + cell.profession + ", אין תקן למקצוע";
-        return '<td class="prio-cell is-none" title="' + esc(emptyLabel) + '" aria-label="' + esc(emptyLabel) + '"><span class="prio-mark">—</span></td>';
-      }
       var missing = cell.missing || 0;
+      var openNow = cell.openNow || 0;
+      var releasing = cell.releasing || 0;
       var quota = cell.quota || 0;
-      if (missing <= 0) {
-        var fullLabel = unit.name + ", " + cell.profession + ", התקן מלא, תקן " + quota + scope + whenText;
-        return '<td class="prio-cell is-full" title="' + esc(fullLabel) + '" aria-label="' + esc(fullLabel) + '"><span class="prio-mark">0</span></td>';
-      }
-      var want = cell.custom ? cell.want : missing;
+      var want = cell.want != null ? cell.want : missing;
       var editing = prioUi.seatEdit && prioUi.seatEdit.unit === unit.id && prioUi.seatEdit.profession === cell.profession;
-      var label = cell.custom
-        ? unit.name + ", " + cell.profession + ", במחזור הזה " + want + " מתוך תקן " + quota + ". התקן עצמו לא משתנה" + scope + whenText
-        : unit.name + ", " + cell.profession + ", חסרים " + missing + " מתוך תקן " + quota + ". לחיצה קובעת כמה לשבץ במחזור הזה" + scope + whenText;
-      var ofHtml = (cell.custom || editing) ? '<span class="prio-seat-of" aria-hidden="true">' + quota + "</span>" : "";
+      // בתא בלי תקן / מלא — בפתיחת עריכה מציעים 1 כדי שאפשר יהיה להוסיף מקום בלחיצה.
+      var editValue = want;
+      if (editing && !cell.custom && missing <= 0) editValue = 1;
+      var showRatio = cell.custom || editing || cell.boost || (quota > 0 && missing > 0 && !cell.custom);
+      var ofHtml = showRatio || (editing && cell.kind === "none") ? '<span class="prio-seat-of" aria-hidden="true">' + quota + "</span>" : "";
+      var partsHtml = !cell.custom && !editing ? prioSeatPartsHtml(cell) : "";
       var zero = cell.custom && want === 0 ? " is-zero" : "";
       var customCls = cell.custom ? " is-custom" : "";
+      var boostCls = cell.boost ? " is-boost" : "";
+      var splitCls = partsHtml ? " is-split" : "";
       var fk = "seat-" + encodeURIComponent(unit.id) + "-" + encodeURIComponent(cell.profession);
+      var mathText = releasing
+        ? " · " + openNow + " פנויים בתקן + " + releasing + " משתחררים עד ההכשרה הבאה = " + missing
+        : (openNow > 0 ? " · " + openNow + " מקומות פנויים בתקן" : "");
+      var label;
+      if (cell.custom) {
+        label = unit.name + ", " + cell.profession + ", במחזור הזה " + want + " מתוך תקן " + quota + ". התקן עצמו לא משתנה" + scope + whenText;
+      } else if (cell.kind === "none") {
+        label = unit.name + ", " + cell.profession + ", אין תקן למקצוע. לחיצה מוסיפה מקום לשיבוץ במחזור הזה" + scope + whenText;
+      } else if (missing <= 0) {
+        label = unit.name + ", " + cell.profession + ", התקן מלא, תקן " + quota + ". לחיצה מאפשרת לשבץ מעל התקן במחזור הזה" + scope + whenText;
+      } else {
+        label = unit.name + ", " + cell.profession + ", לשבץ " + missing + " מתוך תקן " + quota + mathText + ". לחיצה קובעת כמה לשבץ במחזור הזה" + scope + whenText;
+      }
+      var cellKind = cell.boost ? "is-open" : (cell.kind === "none" && !cell.custom ? "is-none" : (missing <= 0 && !cell.custom ? "is-full" : "is-short"));
       if (editing) {
-        return '<td class="prio-cell is-short' + customCls + '">' +
-          '<span class="prio-seat is-editing' + customCls + zero + '">' +
-            '<input class="prio-seat-input" data-fk="seat-in" data-unit="' + esc(unit.id) + '" data-prof="' + esc(cell.profession) + '" data-missing="' + missing + '" value="' + want + '" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="' + esc(label) + '">' +
+        return '<td class="prio-cell ' + cellKind + customCls + boostCls + '">' +
+          '<span class="prio-seat is-editing' + customCls + zero + boostCls + (cell.kind === "none" ? " is-boost" : "") + '">' +
+            '<input class="prio-seat-input" data-fk="seat-in" data-unit="' + esc(unit.id) + '" data-prof="' + esc(cell.profession) + '" data-missing="' + missing + '" data-max="99" value="' + editValue + '" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="' + esc(label) + '">' +
             ofHtml +
           "</span></td>";
       }
-      return '<td class="prio-cell is-short' + customCls + '">' +
-        '<button type="button" class="prio-seat' + customCls + zero + '" data-prio="seat" data-unit="' + esc(unit.id) + '" data-prof="' + esc(cell.profession) + '" data-fk="' + fk + '" title="' + esc(label) + '" aria-label="' + esc(label) + '">' +
-          '<span class="prio-seat-num">' + want + "</span>" +
+      var mark = cell.kind === "none" && !cell.custom ? "+" : String(want);
+      var numHtml = cell.custom || cell.kind === "short" || cell.boost
+        ? '<span class="prio-seat-stack"><span class="prio-seat-num">' + mark + "</span>" + partsHtml + "</span>"
+        : '<span class="prio-mark">' + mark + "</span>";
+      return '<td class="prio-cell ' + cellKind + customCls + boostCls + '">' +
+        '<button type="button" class="prio-seat' + customCls + zero + boostCls + splitCls + (cell.kind === "none" && !cell.custom ? " is-empty" : "") + (missing <= 0 && !cell.custom && cell.kind !== "none" ? " is-full-seat" : "") + '" data-prio="seat" data-unit="' + esc(unit.id) + '" data-prof="' + esc(cell.profession) + '" data-fk="' + fk + '" title="' + esc(label) + '" aria-label="' + esc(label) + '">' +
+          numHtml +
           ofHtml +
         "</button></td>";
+    }
+
+    function prioCalcNoteHtml(matrix) {
+      var plan = matrix && matrix.plan;
+      if (!plan) return "";
+      var openNow = matrix.openNowTotal || 0;
+      var releasing = matrix.releasingTotal || 0;
+      var total = openNow + releasing;
+      var scatter = clean(plan.scatter) || "—";
+      var nextTrain = clean(plan.nextTrain) || "—";
+      var bits = [];
+      matrix.rows.forEach(function (row) {
+        row.cells.forEach(function (cell) {
+          if (!cell || cell.kind === "none" || !(cell.missing > 0)) return;
+          var line = row.unit.name + " · " + cell.profession + ": ";
+          if (cell.releasing > 0) {
+            line += cell.openNow + " פנויים + " + cell.releasing + " משתחררים = " + cell.missing + " מתוך תקן " + cell.quota;
+          } else {
+            line += cell.openNow + " פנויים מתוך תקן " + cell.quota;
+          }
+          bits.push(line);
+        });
+      });
+      var detail = bits.length
+        ? '<ul class="prio-calc-list">' + bits.map(function (line) { return "<li>" + esc(line) + "</li>"; }).join("") + "</ul>"
+        : '<p class="prio-calc-empty">אין כרגע חוסר בתקן עד ההכשרה הבאה. אפשר ללחוץ על + בתא בלי תקן — או על 0 בתקן מלא — כדי להוסיף מקום למחזור הזה.</p>';
+      return '<aside class="prio-calc" aria-label="איך מחושבים המקומות">' +
+        '<h4 class="prio-calc-title">איך מחושבים המקומות</h4>' +
+        '<ol class="prio-calc-steps">' +
+          '<li><b>מקומות פנויים ביחידות</b> — תקן פחות משובצים שעדיין שם ביום הפיזור (' + esc(scatter) + ').</li>' +
+          '<li><b>שחרורים עד ההכשרה הבאה</b> — חיילים שתת״ש שלהם עד ' + esc(nextTrain) + ' מפנים עוד מקום.</li>' +
+          '<li><b>הסכום</b> מופיע בצהוב בטבלה. אם יש שחרורים, מתחת למספר מופיע פירוט כמו 5+2.</li>' +
+        "</ol>" +
+        '<p class="prio-calc-sum"><span>פנויים עכשיו <b>' + openNow + "</b></span><span>משתחררים <b>" + releasing + "</b></span><span>סה״כ לשיבוץ <b>" + total + "</b></span></p>" +
+        detail +
+      "</aside>";
     }
 
     // מחזורים קיימים: מחזורי החיילים ומחזורים שכבר אושרו כאן.
@@ -14821,22 +15456,10 @@
         return;
       }
       var intake = {};
-      var focus = "";
       INTAKE_ROLES.forEach(function (role) {
         var raw = clean(form.elements[role.field].value);
-        if (!raw) {
-          if (!focus) focus = role.fk;
-          return;
-        }
-        intake[role.profession] = Math.min(999, Math.round(Number(raw)));
+        intake[role.profession] = raw ? Math.min(999, Math.round(Number(raw))) : 0;
       });
-      if (focus) {
-        prioUi.intakeError = "צריך מספר בכל מקצוע";
-        prioUi.intakeNote = "";
-        render();
-        focusQuotaField(focus);
-        return;
-      }
       upsertPrioPlan({ cycle: plan.cycle, intake: intake });
       var saved = prioPlanByCycle(plan.cycle);
       prioUi.intakeFor = plan.cycle;
@@ -14869,7 +15492,7 @@
         focusPlanField(focus);
         return;
       }
-      var ranked = rankUnitsForScatter(stampToDate(scatter));
+      var ranked = rankUnitsForScatter(stampToDate(nextTrain) || stampToDate(scatter));
       pruneEmptyCycles(cycle);
       upsertPrioPlan({ cycle: cycle, scatter: scatter, nextTrain: nextTrain });
       savePrioBoard(cycle, ranked.order, ranked.cut);
@@ -14878,6 +15501,7 @@
       prioUi.planCycleNew = false;
       prioUi.planError = "";
       prioUi.planNote = "המחזור נשמר. עכשיו קובעים כמה חיילים בכל מקצוע.";
+      prioUi.enterAnim = true;
       render();
     }
 
@@ -14962,12 +15586,14 @@
       }
       var matrix = prioMatrix(cycle);
       var savedPlan = matrix.plan;
-      var when = savedPlan ? " בתאריך " + savedPlan.scatter : "";
+      var when = savedPlan
+        ? " · פנויים ביום הפיזור, ועוד שחרורים עד הכשרה הבאה " + savedPlan.nextTrain
+        : "";
       var cycleLine = savedPlan
-        ? "<b>פיזור " + esc(savedPlan.scatter) + "</b> · הכשרה הבאה " + esc(savedPlan.nextTrain)
+        ? "<b>פיזור " + esc(savedPlan.scatter) + "</b> · פנויים + שחרורים עד " + esc(savedPlan.nextTrain)
         : (cycle
           ? esc(prioCycleOptionLabel(cycle))
-          : "אחרי אישור המחזור, הטבלה מסתדרת לפי תאריך הפיזור");
+          : "אחרי אישור המחזור, הטבלה מסתדרת לפי מקומות פנויים ושחרורים עד ההכשרה הבאה");
       var cut = matrix.cut;
       var intake = cycleIntakeCounts(cycle);
       var unplaced = allocateCyclePlaces(matrix.rows, cut, intake);
@@ -15019,32 +15645,40 @@
       var intakeBits = PROFESSIONS.map(function (profession) {
         return profession + " " + (intake[profession] || 0);
       }).join(" · ");
+      var seatSummary = savedPlan
+        ? "פנויים " + (matrix.openNowTotal || 0) +
+          " · משתחררים " + (matrix.releasingTotal || 0) +
+          " · סה״כ " + ((matrix.openNowTotal || 0) + (matrix.releasingTotal || 0))
+        : "";
       var tableHtml = savedPlan
-        ? '<p class="prio-flow-lead">המספר הצהוב הוא כמה חסרים בתקן. לחיצה עליו קובעת כמה לשבץ במחזור הזה, והמספר הקטן הוא התקן המקורי. התקן של היחידה לא משתנה.</p>' +
+        ? '<p class="prio-flow-lead">קודם נספרים המקומות הפנויים בתקן ביום הפיזור, ואליהם מתווספים שחרורים עד ההכשרה הבאה. המספר הצהוב הוא הסכום לשיבוץ; אם יש שחרורים מופיע מתחתיו פירוט כמו 5+2. בתא בלי תקן מופיע + — לחיצה מוסיפה מקום למחזור הזה.</p>' +
           '<p class="prio-sheet-meta"><span>' + cycleLine + "</span><span>" + summary + "</span></p>" +
-          '<p class="prio-sheet-meta"><span>במחזור: ' + esc(intakeBits) + "</span></p>" +
+          '<p class="prio-sheet-meta"><span>במחזור: ' + esc(intakeBits) + "</span>" +
+            (seatSummary ? "<span>" + esc(seatSummary) + "</span>" : "") +
+          "</p>" +
           '<div class="prio-sheet-scroll">' +
             '<table class="prio-grid">' +
               "<thead><tr>" + head + "</tr></thead>" +
               "<tbody>" + sheetRows + "</tbody>" +
             "</table>" +
           "</div>" +
-          '<p class="prio-legend"><span class="is-short">צהוב — חסרים בתקן, לחיצה לעריכה</span><span class="is-ratio">3/5 — במחזור 3 מתוך תקן 5</span><span class="is-full">0 — התקן מלא</span><span class="is-none">— אין תקן למקצוע</span><span class="is-aside">אפור — מתחת לקו, המספר נשאר</span></p>'
-        : '<p class="prio-flow-wait">אחרי אישור המחזור תופיע כאן טבלה של החוסר בתקן בכל יחידה.</p>';
+          '<p class="prio-legend"><span class="is-short">צהוב — סה״כ לשיבוץ, לחיצה לעריכה</span><span class="is-ratio">5+2 / 9 — 5 פנויים + 2 משתחררים מתוך תקן 9</span><span class="is-open">1/0 — שיבוץ מעל התקן</span><span class="is-full">0 — התקן מלא, לחיצה מאפשרת להעלות</span><span class="is-none">+ — אין תקן, לחיצה מוסיפה מקום למחזור</span><span class="is-aside">אפור — מתחת לקו, המספר נשאר</span></p>' +
+          prioCalcNoteHtml(matrix)
+        : '<p class="prio-flow-wait">אחרי אישור המחזור תופיע כאן טבלה של מקומות פנויים ביחידות, ועליהם שחרורים עד ההכשרה הבאה.</p>';
       dock.innerHTML =
-        '<section class="prio-one" aria-label="הקמת מחזור חדש">' +
+        '<section class="prio-one' + (prioUi.enterAnim ? " is-enter" : "") + '" aria-label="הקמת מחזור חדש">' +
           '<header class="prio-flow-head">' +
             '<h2 class="prio-title">הקמת מחזור חדש</h2>' +
             '<p class="prio-sub">קודם המחזור, אחר כך כמה חיילים בכל מקצוע, ואז השמות. הטבלה מראה לאן לשבץ.</p>' +
           "</header>" +
           '<section class="prio-flow" aria-label="מחזור">' +
             '<h3 class="prio-flow-kicker"><span class="prio-flow-num">1</span>מחזור</h3>' +
-            '<p class="prio-flow-lead">שם, תאריך פיזור ותאריך ההכשרה הבאה. האישור מסדר את היחידות לפי החוסר ביום הפיזור.</p>' +
+            '<p class="prio-flow-lead">שם, תאריך פיזור ותאריך ההכשרה הבאה. האישור מסדר את היחידות לפי מקומות פנויים ביום הפיזור, ועוד שחרורים עד ההכשרה הבאה.</p>' +
             prioPlanFormHtml() +
           "</section>" +
-          '<section class="prio-flow" id="prio-quota-step" aria-label="כמה בכל מקצוע">' +
-            '<h3 class="prio-flow-kicker"><span class="prio-flow-num">2</span>כמה בכל מקצוע</h3>' +
-            '<p class="prio-flow-lead">רק מספרים: ' + intakeHowManyPhrase() + " במחזור. את השמות ממלאים בשלב הבא.</p>" +
+          '<section class="prio-flow" id="prio-quota-step" aria-label="חלוקה למקצועות">' +
+            '<h3 class="prio-flow-kicker"><span class="prio-flow-num">2</span>חלוקה למקצועות</h3>' +
+            '<p class="prio-flow-lead">רק מספרים: ' + intakeHowManyPhrase() + " במחזור. אפשר גם 0. את השמות ממלאים בשלב הבא.</p>" +
             prioQuotaFormHtml(savedPlan) +
           "</section>" +
           '<section class="prio-flow" aria-label="חיילים למחזור">' +
@@ -15059,6 +15693,16 @@
         "</section>";
       var sheetScroll = dock.querySelector(".prio-one");
       if (sheetScroll) sheetScroll.scrollTop = keepScroll;
+      if (prioUi.enterAnim) {
+        prioUi.enterAnim = false;
+        if (sheetScroll && motionOk()) {
+          window.setTimeout(function () {
+            if (sheetScroll.isConnected) sheetScroll.classList.remove("is-enter");
+          }, 700);
+        } else if (sheetScroll) {
+          sheetScroll.classList.remove("is-enter");
+        }
+      }
       if (focusKey) {
         var focusBack = dock.querySelector('[data-fk="' + focusKey + '"]');
         if (focusBack) {
@@ -15157,7 +15801,18 @@
             openSeat.dataset.skip = "1";
             applySeatInput(openSeat);
           }
-          prioUi.seatEdit = { unit: btn.getAttribute("data-unit"), profession: btn.getAttribute("data-prof") };
+          var seatUnit = btn.getAttribute("data-unit");
+          var seatProf = btn.getAttribute("data-prof");
+          // תא בלי תקן / תקן מלא: לחיצה ראשונה מוסיפה מקום אחד למחזור הזה.
+          if (btn.classList.contains("is-empty") || btn.classList.contains("is-full-seat")) {
+            savePrioSeat(prioUi.cycle, seatUnit, seatProf, 1);
+            prioUi.seatEdit = null;
+            renderPrioDock({
+              focusKey: "seat-" + encodeURIComponent(seatUnit) + "-" + encodeURIComponent(seatProf)
+            });
+            return;
+          }
+          prioUi.seatEdit = { unit: seatUnit, profession: seatProf };
           renderPrioDock({ focusKey: "seat-in" });
           return;
         }
@@ -15434,12 +16089,14 @@
         if (seatInput) {
           var missing = Number(seatInput.getAttribute("data-missing"));
           if (!isFinite(missing) || missing < 0) missing = 0;
+          var seatMax = Number(seatInput.getAttribute("data-max"));
+          if (!isFinite(seatMax) || seatMax < 0) seatMax = 99;
           if (event.key === "ArrowUp" || event.key === "ArrowDown") {
             event.preventDefault();
             var cur = digits(seatInput.value);
             var num = cur === "" ? missing : Number(cur);
             if (!isFinite(num)) num = missing;
-            var nextNum = Math.max(0, Math.min(missing, num + (event.key === "ArrowUp" ? 1 : -1)));
+            var nextNum = Math.max(0, Math.min(seatMax, num + (event.key === "ArrowUp" ? 1 : -1)));
             seatInput.value = String(nextNum);
             return;
           }
@@ -16908,7 +17565,7 @@
       } else {
         boardHtml =
           '<div class="units-board-head"><div class="units-board-head-copy"><h2>היחידות</h2><p>' + esc(summary) + "</p></div></div>" +
-          '<div class="units-stage"><div class="units-stage-main"><div class="unit-grid">' + UNITS.map(renderUnitCard).join("") + addTile + "</div></div></div>";
+          '<div class="units-stage"><div class="units-stage-main"><div class="unit-grid">' + homeUnitCardsHtml() + addTile + "</div></div></div>";
       }
       profile.setAttribute("aria-label", ariaLabel);
       profile.innerHTML = '<div class="units-board" id="units-board">' + boardHtml + "</div>";
@@ -17542,7 +18199,8 @@
           '<button class="icon-btn" type="button" data-action="edit-unit" data-unit="' + esc(unit.id) + '" title="עריכת היחידה" aria-label="עריכת ' + esc(unit.name) + '">' + svg("pencil", 16) + "</button>" +
         "</div>";
       var searchState = !editing && interactive && narrowed ? (count ? " is-hit" : " is-quiet") : "";
-      return '<article class="unit-tile' + (editing ? " is-editing" : "") + searchState + (accent ? " has-color" : "") + '"' + (accent ? ' style="--unit:' + accent + '"' : "") + ">" +
+      var bareClass = unitHasQuota(unit) ? "" : " is-bare";
+      return '<article class="unit-tile' + (editing ? " is-editing" : "") + searchState + bareClass + (accent ? " has-color" : "") + '"' + (accent ? ' style="--unit:' + accent + '"' : "") + ">" +
         body + tools +
       "</article>";
     }
@@ -17862,6 +18520,7 @@
         ramadPhone: data.ramadPhone
       });
       UNITS.push(unit);
+      if (unitIsHidden(unit)) state.hiddenUnitsOpen = true;
       saveUnits();
       closeUnitEditor();
       return true;
@@ -17958,8 +18617,11 @@
         else render();
         return;
       }
-      if (saveUnitDetails(form.getAttribute("data-unit"), data)) render();
-      else render({ focusUnit: true });
+      if (saveUnitDetails(form.getAttribute("data-unit"), data)) {
+        var saved = findUnit(form.getAttribute("data-unit"));
+        if (saved && unitIsHidden(saved)) state.hiddenUnitsOpen = true;
+        render();
+      } else render({ focusUnit: true });
     }
 
     function stampFromDate(date) {
@@ -18312,7 +18974,7 @@
       } else if (field.options) {
         control =
           '<select name="' + field.key + '"' + required + ">" +
-            '<option value="">בחירה</option>' +
+            '<option value="">' + esc(field.emptyLabel || "בחירה") + "</option>" +
             field.options.map(function (option) {
               return '<option value="' + esc(option) + '"' + (option === raw ? " selected" : "") + ">" + esc(option) + "</option>";
             }).join("") +
@@ -19069,10 +19731,10 @@
       {
         id: "prio", icon: "sort", title: "הקמת מחזור חדש", sub: "איפה חסר בתקן", group: "ניהול ומעקב", hands: true,
         steps: [
-          { phase: "home", homeTab: "prio", sel: "#prio-plan", icon: "plus", title: "הקמת מחזור", text: "מחזור, תאריך פיזור ותאריך הכשרה הבאה. האישור מסדר את הטבלה לפי החוסר בתאריך הפיזור.", manual: true, open: true },
-          { phase: "home", homeTab: "prio", sel: "#prio-quota-step", icon: "users", title: "כמה מכל מקצוע", text: "רק מספרים: " + intakeHowManyPhrase() + ". את השמות ממלאים בשלב הבא.", manual: true, open: true },
+          { phase: "home", homeTab: "prio", sel: "#prio-plan", icon: "plus", title: "הקמת מחזור", text: "מחזור, תאריך פיזור ותאריך הכשרה הבאה. האישור מסדר את הטבלה לפי מקומות פנויים ביום הפיזור, ועוד שחרורים עד ההכשרה הבאה.", manual: true, open: true },
+          { phase: "home", homeTab: "prio", sel: "#prio-quota-step", icon: "users", title: "חלוקה למקצועות", text: "רק מספרים: " + intakeHowManyPhrase() + ". אפשר גם 0. את השמות ממלאים בשלב הבא.", manual: true, open: true },
           { phase: "home", homeTab: "prio", sel: "#prio-soldier-form", icon: "users", title: "מוסיפים חיילים", text: "כל פרטי החייל: מקצוע, שם, מגורים, מדרג, ללא הכשרה ועוד. המחזור והמכסות כבר נקבעו.", manual: true, open: true },
-          { phase: "home", homeTab: "prio", sel: "#prio-sheet", icon: "sort", title: "לאן לשבץ", text: "המספר הצהוב הוא כמה חסרים בתקן. לחיצה עליו קובעת כמה לשבץ במחזור הזה, בלי לשנות את התקן. כל מחזור מקבל טבלה משלו.", manual: true, open: true }
+          { phase: "home", homeTab: "prio", sel: "#prio-sheet", icon: "sort", title: "לאן לשבץ", text: "המספר הצהוב הוא סה״כ לשיבוץ: מקומות פנויים בתקן, ועליהם שחרורים עד ההכשרה הבאה. אם יש שחרורים מופיע פירוט כמו 5+2. לחיצה מאפשרת גם לשנות מעל התקן.", manual: true, open: true }
         ]
       },
       {
@@ -20058,6 +20720,7 @@
       FIELDS.forEach(function (field) {
         draft[field.key] = clean(soldier[field.key] || "");
       });
+      draft.gender = genderValue(draft.gender);
       draft.unit = placementToken(soldier);
       draft.photo = safePhoto(soldier.photo);
       if (!isUntrained(draft) && present(draft.trainStart) && !present(draft.studyDate)) {
@@ -21276,6 +21939,17 @@
           return;
         }
         if (state.unitsHome) {
+          if (event.target.closest("[data-action='toggle-hidden-units']")) {
+            state.hiddenUnitsOpen = !state.hiddenUnitsOpen;
+            render();
+            var hiddenLive = document.getElementById("live");
+            if (hiddenLive) {
+              hiddenLive.textContent = state.hiddenUnitsOpen
+                ? "יחידות מוסתרות נפתחו"
+                : "יחידות מוסתרות נסגרו";
+            }
+            return;
+          }
           if (event.target.closest("[data-action='toggle-stats']")) {
             state.statsOpen = !state.statsOpen;
             var stage = document.querySelector("#units-board .units-stage");

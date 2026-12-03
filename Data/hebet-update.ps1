@@ -14,6 +14,7 @@
 #   system-data\            - הנתונים של כל המערכות שנוספו (למשל ניהול פרויקטים)
 #   backups\                - כל הגיבויים
 #   hebet-server.log
+#   app-location.json       - תיקיית התוכנה שהמנהל הגדיר (מגיע בעדכון רק ללקוח שאין לו עדיין)
 # אירועים, תמונות, הודעות מבזקון וקישורים שהלקוח הוסיף בעצמו נשארים, ומה שבא
 # בעדכון מתווסף אליהם (מיזוג לפי מזהה). מערכת שהלקוח הסיר לא חוזרת בעדכון.
 # לפני כל עדכון נשמר עותק מלא של תיקיית Data ב-backups\pre-update-<תאריך>.
@@ -247,6 +248,40 @@ function Get-SystemList([string]$dataDir) {
     }
   }
   return $list
+}
+
+function Get-MetaText($meta, [string]$name) {
+  if (-not $meta) { return "" }
+  if (-not ($meta.PSObject.Properties.Name -contains $name)) { return "" }
+  return ([string]$meta.$name).Trim()
+}
+
+# When a system was last changed in a Data folder: the date of its version update
+# from the home screen, else the newest file of its pages.
+function Get-SystemDate([string]$dataDir, [string]$id, $meta) {
+  $text = Get-MetaText $meta "updated"
+  if ($text) { try { return [DateTime]::Parse($text) } catch {} }
+  $files = Join-Path (Join-Path (Join-Path $dataDir "systems") $id) "files"
+  $newest = [DateTime]::MinValue
+  if (Test-Path -LiteralPath $files) {
+    Get-ChildItem -LiteralPath $files -Recurse -File -Force -ErrorAction SilentlyContinue | ForEach-Object {
+      if ($_.LastWriteTime -gt $newest) { $newest = $_.LastWriteTime }
+    }
+  }
+  return $newest
+}
+
+# True when the client updated this system from the home screen («עדכון גרסה») to
+# something newer than what this package carries. Its pages then stay as they are:
+# a Matrix update never takes a system back to an older version.
+function Test-ClientSystemNewer([string]$clientData, [string]$packageData, [string]$id) {
+  $clientMeta = Read-JsonFile (Join-Path (Join-Path (Join-Path $clientData "systems") $id) "meta.json")
+  $packageMeta = Read-JsonFile (Join-Path (Join-Path (Join-Path $packageData "systems") $id) "meta.json")
+  if (-not $clientMeta -or -not (Get-MetaText $clientMeta "updated")) { return $false }
+  $clientVer = Get-MetaText $clientMeta "version"
+  $packageVer = Get-MetaText $packageMeta "version"
+  if ($clientVer -and $packageVer) { return ((Compare-VersionText $packageVer $clientVer) -lt 0) }
+  return ((Get-SystemDate $clientData $id $clientMeta) -gt (Get-SystemDate $packageData $id $packageMeta))
 }
 
 function Test-SkippedRelative([string]$rel) {
@@ -749,6 +784,18 @@ try {
   # A system that an earlier update installed and that is no longer in the update was removed by its makers.
   $retireSystems = @($clientSystems | Where-Object { $baselineSystems -contains $_.Id -and -not (@($packageSystems | ForEach-Object { $_.Id }) -contains $_.Id) })
 
+  # Systems the client already updated to a newer version keep their pages and card.
+  $keepSystems = @{}
+  # The card as the client has it, so a picture chosen for the card stays.
+  $clientMetaBefore = @{}
+  foreach ($sys in $packageSystems) {
+    if (-not $sys.Added -or $skipSystems.ContainsKey($sys.Id) -or $clientIds -notcontains $sys.Id) { continue }
+    $clientMetaBefore[$sys.Id] = Read-JsonFile (Join-Path (Join-Path (Join-Path $installData "systems") $sys.Id) "meta.json")
+    if (Test-ClientSystemNewer $installData $srcData $sys.Id) {
+      $keepSystems[$sys.Id] = Get-MetaText $clientMetaBefore[$sys.Id] "version"
+    }
+  }
+
   $names = New-Object System.Collections.ArrayList
   $namesEn = New-Object System.Collections.ArrayList
   [void]$names.Add("תקן מצבה זרועי")
@@ -758,6 +805,11 @@ try {
     $label = $sys.Title
     $labelEn = Console-Name $sys.Title $sys.Id
     if ($clientIds -notcontains $sys.Id) { $label += " (חדשה)"; $labelEn += " (new)" }
+    if ($keepSystems.ContainsKey($sys.Id)) {
+      $kv = $keepSystems[$sys.Id]
+      $label += $(if ($kv) { " (נשארת בגרסה $kv שכבר עודכנה אצלכם)" } else { " (נשארת בגרסה שכבר עודכנה אצלכם)" })
+      $labelEn += $(if ($kv) { " (keeps your newer version $kv)" } else { " (keeps your newer version)" })
+    }
     [void]$names.Add($label)
     [void]$namesEn.Add($labelEn)
   }
@@ -822,9 +874,14 @@ try {
 
   $script:backup = Join-Path $installData ("backups\pre-update-" + $stamp)
   New-Item -ItemType Directory -Path $script:backup -Force | Out-Null
-  Get-ChildItem -LiteralPath $installData -Force | Where-Object { $_.Name -ne "backups" -and $_.Name -ne ".git" } | ForEach-Object {
-    Copy-Item -LiteralPath $_.FullName -Destination $script:backup -Recurse -Force
+  $toBackup = @(Get-ChildItem -LiteralPath $installData -Force | Where-Object { $_.Name -ne "backups" -and $_.Name -ne ".git" })
+  $done = 0
+  foreach ($item in $toBackup) {
+    Write-Progress -Id 1 -Activity "Matrix update" -Status "Step 1 of 2: saving a full backup" -PercentComplete ([int](100 * $done / [Math]::Max(1, $toBackup.Count)))
+    Copy-Item -LiteralPath $item.FullName -Destination $script:backup -Recurse -Force
+    $done++
   }
+  Write-Progress -Id 1 -Activity "Matrix update" -Status "Step 1 of 2: backup saved" -PercentComplete 100
   $outerBackup = Join-Path $script:backup "_outer"
   Get-ChildItem -LiteralPath $installRoot -File -Force -ErrorAction SilentlyContinue | ForEach-Object {
     if (-not (Test-Path -LiteralPath $outerBackup)) { New-Item -ItemType Directory -Path $outerBackup -Force | Out-Null }
@@ -856,7 +913,7 @@ try {
     # files go (they are in the backup above), so nothing stale stays behind.
     # Its data in system-data is not touched.
     foreach ($sys in $packageSystems) {
-      if ($skipSystems.ContainsKey($sys.Id)) { continue }
+      if ($skipSystems.ContainsKey($sys.Id) -or $keepSystems.ContainsKey($sys.Id)) { continue }
       $oldFiles = Join-Path (Join-Path (Join-Path $installData "systems") $sys.Id) "files"
       $newFiles = Join-Path (Join-Path (Join-Path $srcData "systems") $sys.Id) "files"
       if ((Test-Path -LiteralPath $oldFiles) -and (Test-Path -LiteralPath $newFiles)) {
@@ -865,18 +922,42 @@ try {
     }
 
     $contentLower = @($contentFiles | ForEach-Object { $_.ToLowerInvariant() })
-    Get-ChildItem -LiteralPath $srcData -Recurse -File -Force | ForEach-Object {
+    $srcFiles = @(Get-ChildItem -LiteralPath $srcData -Recurse -File -Force)
+    $seen = 0
+    $srcFiles | ForEach-Object {
+      $seen++
+      if ($seen % 5 -eq 1 -or $seen -eq $srcFiles.Count) {
+        Write-Progress -Id 1 -Activity "Matrix update" -Status ("Step 2 of 2: installing the new version ($seen of " + $srcFiles.Count + " files)") -PercentComplete ([int](100 * $seen / [Math]::Max(1, $srcFiles.Count)))
+      }
       $rel = $_.FullName.Substring($srcData.Length).TrimStart('\')
       if (Test-SkippedRelative $rel) { return }
+      # The folder(s) the Matrix opens from (admin setting): the client's own once set.
+      # The update brings the setting only to a client that has none yet.
+      if ($rel -ieq "app-location.json" -and (Test-Path -LiteralPath (Join-Path $installData $rel))) { return }
       if ($contentLower -contains $rel.ToLowerInvariant()) { return }
       $parts = $rel.Split('\')
-      if ($parts.Length -ge 2 -and $parts[0] -eq "systems" -and $skipSystems.ContainsKey($parts[1])) { return }
+      if ($parts.Length -ge 2 -and $parts[0] -eq "systems" -and ($skipSystems.ContainsKey($parts[1]) -or $keepSystems.ContainsKey($parts[1]))) { return }
       $dest = Join-Path $installData $rel
       Assert-SoftwareFile $dest
       $destDir = Split-Path -Parent $dest
       if (-not (Test-Path -LiteralPath $destDir)) { New-Item -ItemType Directory -Path $destDir -Force | Out-Null }
       Copy-Item -LiteralPath $_.FullName -Destination $dest -Force
       $count++
+    }
+
+    # A picture the client chose for a card (card-icon.*) stays on the card.
+    foreach ($id in @($clientMetaBefore.Keys)) {
+      if ($keepSystems.ContainsKey($id)) { continue }
+      $icon = Get-MetaText $clientMetaBefore[$id] "icon"
+      if (-not $icon.StartsWith("card-icon")) { continue }
+      $sysDir = Join-Path (Join-Path $installData "systems") $id
+      if (-not (Test-Path -LiteralPath (Join-Path $sysDir $icon) -PathType Leaf)) { continue }
+      $metaPath = Join-Path $sysDir "meta.json"
+      $newMeta = Read-JsonFile $metaPath
+      if (-not $newMeta) { continue }
+      if ($newMeta.PSObject.Properties.Name -contains "icon") { $newMeta.icon = $icon }
+      else { $newMeta | Add-Member -NotePropertyName "icon" -NotePropertyValue $icon }
+      Write-JsonFile $metaPath $newMeta
     }
 
     # Systems removed by the people who make the updates go to backups\removed-systems
@@ -1026,6 +1107,7 @@ try {
     Write-Host "Could not save the update record (update-baseline.json). The update itself finished." -ForegroundColor Yellow
   }
 
+  Write-Progress -Id 1 -Activity "Matrix update" -Completed
   $keptText = if ($soldierCount -lt 0) { "לא היה קובץ נתונים של תקן מצבה זרועי, ולא נוצר אחד במקומו." } else { "הנתונים נשארו כמו שהיו ($soldierCount חיילים בתקן מצבה זרועי, וכל הנתונים של המערכות האחרות)." }
   $keptTextEn = if ($soldierCount -lt 0) { "There was no soldier-roster data file, and none was created." } else { "Your data was kept ($soldierCount soldiers in the soldier roster, and all data in the other systems)." }
   Write-Host ""
@@ -1033,7 +1115,14 @@ try {
   Write-Host "Matrix updated to: $toEn."
   Write-Host $keptTextEn
   Write-Host "Open Matrix from the regular folder, not from the update folder."
-  Show-Done "העדכון הושלם.`r`nהמטריקס עודכן: $toText.`r`n$keptText`r`n`r`nפתחו את «מטריקס» מהתיקייה הרגילה, לא מתיקיית העדכון."
+  $keepNote = ""
+  foreach ($sys in $packageSystems) {
+    if (-not $keepSystems.ContainsKey($sys.Id)) { continue }
+    $kv = $keepSystems[$sys.Id]
+    $keepNote += "`r`n«" + $sys.Title + "» נשארה בגרסה " + $(if ($kv) { $kv + " " } else { "" }) + "שכבר עודכנה אצלכם (חדשה מזו שבחבילה)."
+    Write-Host ("Kept your newer version of " + (Console-Name $sys.Title $sys.Id) + $(if ($kv) { " ($kv)" } else { "" }) + ".")
+  }
+  Show-Done "העדכון הושלם.`r`nהמטריקס עודכן: $toText.`r`n$keptText$keepNote`r`n`r`nפתחו את «מטריקס» מהתיקייה הרגילה, לא מתיקיית העדכון."
 } finally {
   if ($script:work) {
     try { Remove-Item -LiteralPath $script:work -Recurse -Force } catch {}
