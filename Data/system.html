@@ -415,6 +415,45 @@
         window.setTimeout(function () { location.replace("portal.html"); }, 2800);
       }
 
+      // ?side=manager: the system's "צד מנהל" (an HTML file set by the admin), only for its local managers.
+      var managerSide = /[?&]side=manager(&|#|$)/.test(location.search);
+      if (managerSide) {
+        if (!/^(sys-[a-z0-9-]+|builtin-[a-z0-9-]+)$/.test(id)) { fail("המערכת לא נמצאה", "חזרו למסך המערכות ובחרו מערכת."); return; }
+        fetch("api/access", { cache: "no-store" }).then(function (res) {
+          if (!res.ok) throw new Error("access");
+          return res.json();
+        }).then(function (acc) {
+          var sides = acc && acc.manage;
+          if (sides && !Array.isArray(sides)) sides = [sides];
+          var mine = (sides || []).filter(function (s) { return s && String(s.id).toLowerCase() === id.toLowerCase(); })[0];
+          if (!mine || mine.kind !== "file") {
+            if (window.matrixUser) window.matrixUser("");
+            denyAccess("צד המנהל פתוח רק למנהלים המקומיים של המערכת.");
+            return null;
+          }
+          return fetch("api/systems", { cache: "no-store" }).then(function (res) { return res.ok ? res.json() : []; }).catch(function () { return []; });
+        }).then(function (list) {
+          if (!list) return;
+          var meta = (Array.isArray(list) ? list : []).filter(function (m) { return m && m.id === id; })[0];
+          var name = meta && meta.title ? String(meta.title) : (id === "builtin-tekken" ? "תקן מצבה זרועי" : "");
+          var title = "צד מנהל" + (name ? " · " + name : "");
+          document.title = title + " · מטריקס";
+          var bootTitle = document.getElementById("boot-title");
+          if (bootTitle) bootTitle.textContent = title;
+          var frame = document.getElementById("frame");
+          frame.addEventListener("load", function () { finishBoot(); }, { once: true });
+          window.setTimeout(finishBoot, 25000);
+          frame.title = title;
+          frame.src = "api/manager-side/" + encodeURIComponent(id);
+          frame.hidden = false;
+          if (window.matrixUser) window.matrixUser(title);
+        }).catch(function () {
+          denyAccess("לא הצלחנו לבדוק את ההרשאות. חוזרים למטריקס.");
+          if (window.matrixUser) window.matrixUser("");
+        });
+        return;
+      }
+
       if (!/^sys-[a-z0-9-]+$/.test(id)) { fail("המערכת לא נמצאה", "חזרו למסך המערכות ובחרו מערכת."); return; }
 
       // Permissions first, before the system page is requested. A direct link must

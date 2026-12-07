@@ -2676,9 +2676,14 @@ function Get-Permissions {
           if (-not (Test-SystemId $p.Name)) { continue }
           $mode = [string]$p.Value.mode
           if ($mode -ne "only") { $mode = "all" }
+          $sideKind = [string]$p.Value.side.kind
+          if ($sideKind -ne "link" -and $sideKind -ne "file") { $sideKind = "" }
           $rules[$p.Name] = @{
             mode = $mode
             users = @($p.Value.users | ForEach-Object { [string]$_ } | Where-Object { $_.Trim() })
+            managers = @($p.Value.managers | ForEach-Object { [string]$_ } | Where-Object { $_.Trim() })
+            sideKind = $sideKind
+            sideUrl = $(if ($sideKind -eq "link") { [string]$p.Value.side.url } else { "" })
             changed = [string]$p.Value.changed
             by = [string]$p.Value.by
           }
@@ -2710,11 +2715,19 @@ function Get-KnownSystemIds {
   return $ids
 }
 
-function Get-PermissionsJson($rules) {
+# $forPage: the admin screen also gets the card picture's stamp (never written to the file).
+function Get-PermissionsJson($rules, [switch]$forPage) {
   $out = [ordered]@{}
   foreach ($id in @($rules.Keys | Sort-Object)) {
     $r = $rules[$id]
-    $out[$id] = [ordered]@{ mode = $r.mode; users = @($r.users); changed = $r.changed; by = $r.by }
+    $entry = [ordered]@{ mode = $r.mode; users = @($r.users); managers = @($r.managers); changed = $r.changed; by = $r.by }
+    if ($r.sideKind -eq "link" -and $r.sideUrl) { $entry["side"] = [ordered]@{ kind = "link"; url = $r.sideUrl } }
+    elseif ($r.sideKind -eq "file") { $entry["side"] = [ordered]@{ kind = "file" } }
+    if ($forPage -and $entry["side"]) {
+      $stamp = Get-ManagerIconStamp $id
+      if ($stamp) { $entry["side"]["icon"] = $stamp }
+    }
+    $out[$id] = $entry
   }
   return (ConvertTo-Json -InputObject ([ordered]@{ systems = $out }) -Depth 5 -Compress)
 }
@@ -2746,10 +2759,153 @@ function Get-BlockedSystems([System.Net.HttpListenerRequest]$req) {
     $r = $rules[$id]
     if ($r.mode -ne "only") { continue }
     $ok = $false
-    foreach ($u in $r.users) { if (Test-PersonMatches $u $script:me) { $ok = $true; break } }
+    # A local manager of the system may always open it.
+    foreach ($u in @($r.users) + @($r.managers)) { if (Test-PersonMatches $u $script:me) { $ok = $true; break } }
     if (-not $ok) { $blocked += $id.ToLowerInvariant() }
   }
   return $blocked
+}
+
+# ---- Local managers and the manager side ---------------------------------------
+# A system can have local managers (same kind of entries as the permission list)
+# and a "manager side": a link, or one HTML file saved in Data\manager-sides\<id>.html.
+# Only its local managers (and the admin in admin mode) get the side: the home
+# screen splits the card in two for them, and the file is served only to them.
+$managerSidesDir = Join-Path $root "manager-sides"
+$managerSideMax = 30MB
+
+function Get-ManagerSideFile([string]$id) { return (Join-Path $managerSidesDir ($id.ToLowerInvariant() + ".html")) }
+
+# The picture on the "צד מנהל" card: Data\manager-sides\<id>-icon.<png|jpg|jpeg|gif|webp|svg>, or nothing.
+$managerIconTypes = @(".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg")
+function Get-ManagerSideIcon([string]$id) {
+  if (-not (Test-Path -LiteralPath $managerSidesDir)) { return $null }
+  foreach ($ext in $managerIconTypes) {
+    $p = Join-Path $managerSidesDir ($id.ToLowerInvariant() + "-icon" + $ext)
+    if (Test-Path -LiteralPath $p -PathType Leaf) { return (Get-Item -LiteralPath $p) }
+  }
+  return $null
+}
+function Remove-ManagerSideIcon([string]$id) {
+  foreach ($ext in $managerIconTypes) {
+    $p = Join-Path $managerSidesDir ($id.ToLowerInvariant() + "-icon" + $ext)
+    if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue }
+  }
+}
+# A version stamp for the picture's address, so a new picture is not hidden by the browser's copy.
+function Get-ManagerIconStamp([string]$id) {
+  $f = Get-ManagerSideIcon $id
+  if (-not $f) { return "" }
+  return [string]$f.LastWriteTimeUtc.Ticks
+}
+
+function Test-SystemManager([System.Net.HttpListenerRequest]$req, [string]$id) {
+  if (Test-AdminViewer $req) { return $true }
+  $rules = Get-Permissions
+  $r = $rules[$id.ToLowerInvariant()]
+  if (-not $r) { return $false }
+  foreach ($u in @($r.managers)) { if (Test-PersonMatches $u $script:me) { return $true } }
+  return $false
+}
+
+# The manager sides this person may open: a list of @{ id; kind; url }.
+function Get-ManagedSides([System.Net.HttpListenerRequest]$req) {
+  $list = New-Object System.Collections.Generic.List[object]
+  $rules = Get-Permissions
+  if ($script:permUnreadable) { return ,$list }
+  foreach ($id in @($rules.Keys | Sort-Object)) {
+    $r = $rules[$id]
+    if ($r.sideKind -eq "link" -and -not $r.sideUrl) { continue }
+    if ($r.sideKind -eq "file" -and -not (Test-Path -LiteralPath (Get-ManagerSideFile $id) -PathType Leaf)) { continue }
+    if (-not $r.sideKind) { continue }
+    if (-not (Test-SystemManager $req $id)) { continue }
+    $item = [ordered]@{ id = $id.ToLowerInvariant(); kind = $r.sideKind }
+    if ($r.sideKind -eq "link") { $item["url"] = $r.sideUrl }
+    $stamp = Get-ManagerIconStamp $id
+    if ($stamp) { $item["icon"] = $stamp }
+    $list.Add($item)
+  }
+  return ,$list
+}
+
+# GET: the card picture, for the system's local managers only. PUT / DELETE: admin.
+function Invoke-ManagerIconApi([System.Net.HttpListenerRequest]$req, [System.Net.HttpListenerResponse]$res, [string]$id) {
+  $method = $req.HttpMethod
+  if ($method -eq "GET" -or $method -eq "HEAD") {
+    Update-FromDirectory
+    if (-not (Test-SystemManager $req $id)) { Send-Text $res 403 "text/plain; charset=utf-8" "forbidden"; return }
+    $f = Get-ManagerSideIcon $id
+    if (-not $f) { Send-Text $res 404 "text/plain; charset=utf-8" "missing"; return }
+    $type = Get-ContentType $f.FullName
+    # An SVG must not run scripts when opened by itself.
+    if ($f.Extension -ieq ".svg") { $res.Headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; sandbox" }
+    Send-Bytes $res 200 $type ([System.IO.File]::ReadAllBytes($f.FullName))
+    return
+  }
+  if (-not (Test-AdminRequest $req)) { Send-Text $res 401 "text/plain; charset=utf-8" "admin-required"; return }
+  if (-not (Test-OwnPage $req)) { Send-Text $res 403 "text/plain; charset=utf-8" "forbidden"; return }
+  if ($method -eq "PUT") {
+    $name = Get-HeaderText $req "X-File-Name"
+    $ext = [System.IO.Path]::GetExtension($name).ToLowerInvariant()
+    if ($managerIconTypes -notcontains $ext) { Send-Text $res 400 "text/plain; charset=utf-8" "bad-type"; return }
+    $bytes = $null
+    try { $bytes = Read-RequestBytes $req 5MB } catch { Send-Text $res 413 "text/plain; charset=utf-8" "too-large"; return }
+    if (-not $bytes -or $bytes.Length -eq 0) { Send-Text $res 400 "text/plain; charset=utf-8" "empty-file"; return }
+    if (-not (Test-Path -LiteralPath $managerSidesDir)) { New-Item -ItemType Directory -Path $managerSidesDir -Force | Out-Null }
+    Remove-ManagerSideIcon $id
+    $dest = Join-Path $managerSidesDir ($id.ToLowerInvariant() + "-icon" + $ext)
+    [System.IO.File]::WriteAllBytes($dest + ".tmp", $bytes)
+    Move-Item -LiteralPath ($dest + ".tmp") -Destination $dest -Force
+    Write-Log ("manager side: " + $id + " icon (" + $bytes.Length + " bytes)")
+    Send-Bytes $res 204 "" $null
+    return
+  }
+  if ($method -eq "DELETE") {
+    Remove-ManagerSideIcon $id
+    Write-Log ("manager side: " + $id + " icon removed")
+    Send-Bytes $res 204 "" $null
+    return
+  }
+  Send-Text $res 405 "text/plain; charset=utf-8" "method"
+}
+
+function Invoke-ManagerSideApi([System.Net.HttpListenerRequest]$req, [System.Net.HttpListenerResponse]$res, [string]$rest) {
+  $m = [regex]::Match($rest, '^/([a-z0-9-]+)(/icon)?$')
+  if (-not $m.Success -or -not (Test-SystemId $m.Groups[1].Value)) { Send-Text $res 404 "text/plain; charset=utf-8" "missing"; return }
+  $id = $m.Groups[1].Value
+  $file = Get-ManagerSideFile $id
+  $method = $req.HttpMethod
+  if ($m.Groups[2].Success) { Invoke-ManagerIconApi $req $res $id; return }
+  if ($method -eq "GET" -or $method -eq "HEAD") {
+    Update-FromDirectory
+    $r = (Get-Permissions)[$id]
+    if (-not (Test-SystemManager $req $id)) { Send-Text $res 403 "text/html; charset=utf-8" (Get-NoAccessPage "צד המנהל"); return }
+    if (-not $r -or $r.sideKind -ne "file" -or -not (Test-Path -LiteralPath $file -PathType Leaf)) { Send-Text $res 404 "text/plain; charset=utf-8" "missing"; return }
+    $bytes = [System.IO.File]::ReadAllBytes($file)
+    Send-Bytes $res 200 "text/html; charset=utf-8" $bytes
+    return
+  }
+  if (-not (Test-AdminRequest $req)) { Send-Text $res 401 "text/plain; charset=utf-8" "admin-required"; return }
+  if (-not (Test-OwnPage $req)) { Send-Text $res 403 "text/plain; charset=utf-8" "forbidden"; return }
+  if ($method -eq "PUT") {
+    $bytes = $null
+    try { $bytes = Read-RequestBytes $req $managerSideMax } catch { Send-Text $res 413 "text/plain; charset=utf-8" "too-large"; return }
+    if (-not $bytes -or $bytes.Length -eq 0) { Send-Text $res 400 "text/plain; charset=utf-8" "empty-file"; return }
+    if (-not (Test-Path -LiteralPath $managerSidesDir)) { New-Item -ItemType Directory -Path $managerSidesDir -Force | Out-Null }
+    $tmp = $file + ".tmp"
+    [System.IO.File]::WriteAllBytes($tmp, $bytes)
+    Move-Item -LiteralPath $tmp -Destination $file -Force
+    Write-Log ("manager side: " + $id + " file (" + $bytes.Length + " bytes)")
+    Send-Bytes $res 204 "" $null
+    return
+  }
+  if ($method -eq "DELETE") {
+    if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file -Force }
+    Write-Log ("manager side: " + $id + " file removed")
+    Send-Bytes $res 204 "" $null
+    return
+  }
+  Send-Text $res 405 "text/plain; charset=utf-8" "method"
 }
 
 function Test-SystemBlocked([System.Net.HttpListenerRequest]$req, [string]$id) {
@@ -2776,7 +2932,7 @@ function Get-NoAccessPage([string]$title) {
 function Invoke-PermissionsApi([System.Net.HttpListenerRequest]$req, [string]$rest) {
   $method = $req.HttpMethod
   if (-not (Test-AdminRequest $req)) { return @{ Status = 401; Text = "admin-required" } }
-  if ($rest -eq "" -and $method -eq "GET") { return @{ Status = 200; Text = (Get-PermissionsJson (Get-Permissions)) } }
+  if ($rest -eq "" -and $method -eq "GET") { return @{ Status = 200; Text = (Get-PermissionsJson (Get-Permissions) -forPage) } }
   if (-not (Test-OwnPage $req)) { return @{ Status = 403; Text = "forbidden" } }
   $m = [regex]::Match($rest, '^/([a-z0-9-]+)$')
   if (-not $m.Success -or -not (Test-SystemId $m.Groups[1].Value) -or $method -ne "PUT") { return $null }
@@ -2785,25 +2941,54 @@ function Invoke-PermissionsApi([System.Net.HttpListenerRequest]$req, [string]$re
   if (-not $body) { return @{ Status = 400; Text = "invalid" } }
   $mode = [string]$body.mode
   if ($mode -ne "only" -and $mode -ne "all") { return @{ Status = 400; Text = "invalid" } }
-  $users = @()
-  $seen = @{}
-  foreach ($u in @($body.users | Select-Object -First 500)) {
-    $text = ([string]$u -replace '\s+', ' ').Trim().Trim('"').Trim()
-    if (-not $text) { continue }
-    if ($text.Length -gt 150) { return @{ Status = 400; Text = "too-long" } }
-    $key = ConvertTo-PersonKey $text
-    if ($seen.ContainsKey($key)) { continue }
-    $seen[$key] = 1
-    $users += $text
+  function Get-CleanList($items) {
+    $out = @()
+    $seen = @{}
+    foreach ($u in @($items | Select-Object -First 500)) {
+      $text = ([string]$u -replace '\s+', ' ').Trim().Trim('"').Trim()
+      if (-not $text) { continue }
+      if ($text.Length -gt 150) { return $null }
+      $key = ConvertTo-PersonKey $text
+      if ($seen.ContainsKey($key)) { continue }
+      $seen[$key] = 1
+      $out += $text
+    }
+    return ,$out
   }
+  $users = Get-CleanList $body.users
+  if ($null -eq $users) { return @{ Status = 400; Text = "too-long" } }
   # Fresh from the file: another admin computer may have changed other systems meanwhile.
   $script:permCache = $null
   $rules = Get-Permissions
-  if ($mode -eq "all" -and $users.Count -eq 0) { $rules.Remove($id) }
-  else { $rules[$id] = @{ mode = $mode; users = @($users); changed = (Get-Date).ToString("s"); by = [string]$script:me.account } }
+  $old = $rules[$id]
+  # A page that does not send managers / side keeps what is saved.
+  $managers = @()
+  if ($body.PSObject.Properties["managers"]) {
+    $managers = Get-CleanList $body.managers
+    if ($null -eq $managers) { return @{ Status = 400; Text = "too-long" } }
+  } elseif ($old) { $managers = @($old.managers) }
+  $sideKind = ""; $sideUrl = ""
+  if ($body.PSObject.Properties["side"]) {
+    if ($body.side) {
+      $sideKind = [string]$body.side.kind
+      if ($sideKind -eq "link") {
+        $sideUrl = ([string]$body.side.url).Trim()
+        if ($sideUrl.Length -gt 2000 -or $sideUrl -notmatch '^https?://\S+$') { return @{ Status = 400; Text = "bad-url" } }
+      } elseif ($sideKind -ne "file") { $sideKind = "" }
+    }
+  } elseif ($old) { $sideKind = [string]$old.sideKind; $sideUrl = [string]$old.sideUrl }
+  if ($mode -eq "all" -and $users.Count -eq 0 -and $managers.Count -eq 0 -and -not $sideKind) { $rules.Remove($id) }
+  else { $rules[$id] = @{ mode = $mode; users = @($users); managers = @($managers); sideKind = $sideKind; sideUrl = $sideUrl; changed = (Get-Date).ToString("s"); by = [string]$script:me.account } }
   Save-Permissions $rules
-  Write-Log ("permissions: " + $id + " " + $mode + " (" + $users.Count + ")")
-  return @{ Status = 200; Text = (Get-PermissionsJson (Get-Permissions)) }
+  # The side's file goes with the side: switching to a link or to none removes it.
+  if ($sideKind -ne "file") {
+    $sideFile = Get-ManagerSideFile $id
+    if (Test-Path -LiteralPath $sideFile) { Remove-Item -LiteralPath $sideFile -Force -ErrorAction SilentlyContinue }
+  }
+  # No manager side, no card picture.
+  if (-not $sideKind) { Remove-ManagerSideIcon $id }
+  Write-Log ("permissions: " + $id + " " + $mode + " (" + $users.Count + ") managers " + $managers.Count + " side " + $sideKind)
+  return @{ Status = 200; Text = (Get-PermissionsJson (Get-Permissions) -forPage) }
 }
 
 $stopRequested = $false
@@ -2894,7 +3079,10 @@ try {
           $ids = New-Object System.Collections.Generic.List[string]
           foreach ($item in @(Get-BlockedSystems $req)) { if ($item) { $ids.Add((ConvertTo-Json -InputObject ([string]$item) -Compress)) } }
           $adminJson = $(if (Test-AdminViewer $req) { "true" } else { "false" })
-          Send-Text $res 200 "application/json; charset=utf-8" ("{`"blocked`":[" + ($ids -join ",") + "],`"admin`":" + $adminJson + "}")
+          # The manager sides this person may open (always a JSON array, as above).
+          $sides = New-Object System.Collections.Generic.List[string]
+          foreach ($item in (Get-ManagedSides $req)) { $sides.Add((ConvertTo-Json -InputObject $item -Compress)) }
+          Send-Text $res 200 "application/json; charset=utf-8" ("{`"blocked`":[" + ($ids -join ",") + "],`"admin`":" + $adminJson + ",`"manage`":[" + ($sides -join ",") + "]}")
         } catch {
           Write-Log ("access: " + $_.Exception.Message)
           try { Send-Text $res 500 "text/plain; charset=utf-8" "failed" } catch {}
@@ -2910,6 +3098,15 @@ try {
           else { Send-Text $res $result.Status "text/plain; charset=utf-8" $result.Text }
         } catch {
           Write-Log ("permissions: " + $_.Exception.Message)
+          try { Send-Text $res 500 "text/plain; charset=utf-8" "failed" } catch {}
+        }
+        continue
+      }
+
+      if ($path.StartsWith("/api/manager-side/")) {
+        try { Invoke-ManagerSideApi $req $res $path.Substring(17) }
+        catch {
+          Write-Log ("manager side: " + $_.Exception.Message)
           try { Send-Text $res 500 "text/plain; charset=utf-8" "failed" } catch {}
         }
         continue
@@ -3162,7 +3359,7 @@ try {
       # Data files are read only through the API, never as plain files.
       $relLower = $rel.ToLowerInvariant()
       $relLeaf = [System.IO.Path]::GetFileName($relLower)
-      if ($relLower.StartsWith("backups\") -or $relLower.StartsWith("system-data\") -or $relLower.StartsWith("logins\") -or $relLower -eq "permissions.json" -or $relLower -eq "system-order.json" -or $relLower -eq "app-location.json" -or $relLeaf -like "hebet-data*" -or $relLeaf -eq "hebet-server.log" -or $relLower -eq "admin.json") {
+      if ($relLower.StartsWith("backups\") -or $relLower.StartsWith("system-data\") -or $relLower.StartsWith("logins\") -or $relLower.StartsWith("manager-sides\") -or $relLower -eq "permissions.json" -or $relLower -eq "system-order.json" -or $relLower -eq "app-location.json" -or $relLeaf -like "hebet-data*" -or $relLeaf -eq "hebet-server.log" -or $relLower -eq "admin.json") {
         Send-Text $res 403 "text/plain; charset=utf-8" "forbidden"
         continue
       }

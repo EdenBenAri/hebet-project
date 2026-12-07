@@ -673,15 +673,65 @@
     /* Cards. The track runs left-to-right, so the first card is the leftmost.
        With no saved order, built-in systems come first and added ones follow.
        In admin mode the cards can be dragged; the saved order is the one shown. */
-    .cards {
+    /* One row, at most 6 cards in view. When there are more, the row slides
+       with the arrows, the mouse wheel or a swipe. The viewport clips only
+       sideways, so the hover lift and the shadows stay whole. */
+    .cards-carousel {
       direction: ltr;
       display: flex;
-      flex-wrap: wrap;
+      align-items: center;
       justify-content: center;
-      gap: 26px;
-      max-width: 1240px;
+      gap: 14px;
+      max-width: 1320px;
       margin: 0 auto;
     }
+    .cards-viewport {
+      position: relative;
+      min-width: 0;
+      overflow-x: clip;
+      clip-path: inset(-40px 0 -60px 0);
+    }
+    .cards {
+      --card-gap: 26px;
+      direction: ltr;
+      display: flex;
+      flex-wrap: nowrap;
+      justify-content: center;
+      gap: var(--card-gap);
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    .cards-carousel.is-scrolling .cards { justify-content: flex-start; }
+    .cards > * { flex: 0 0 auto; }
+    .cards-nav {
+      flex: 0 0 auto;
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--blue);
+      box-shadow: 0 2px 6px rgba(16, 24, 40, 0.12);
+      cursor: pointer;
+      transition: opacity 0.2s ease, transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .cards-nav[hidden] { display: none; }
+    .cards-nav:hover:not([disabled]) { background: #fff; transform: scale(1.08); box-shadow: 0 4px 12px rgba(16, 24, 40, 0.18); }
+    .cards-nav:active:not([disabled]) { transform: scale(0.96); }
+    .cards-nav:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+    .cards-nav[disabled] { opacity: 0.3; cursor: default; box-shadow: none; }
+    .cards-dots { direction: ltr; display: flex; justify-content: center; gap: 6px; margin-top: 18px; min-height: 6px; }
+    .cards-dots:empty { display: none; }
+    .cards-dots span {
+      width: 6px; height: 6px; border-radius: 99px;
+      background: #c3cbd5;
+      transition: width 0.35s ease, background 0.35s ease;
+    }
+    .cards-dots span.is-on { width: 18px; background: var(--blue); }
     .card {
       direction: rtl;
       width: 168px;
@@ -732,11 +782,13 @@
       .topbar { padding: 0 16px; gap: 16px; }
       .topbar-end { display: none; }
       .band { padding: 28px 16px; }
-      .cards { gap: 16px; }
+      .cards { --card-gap: 16px; }
       .card { width: 150px; min-height: 220px; }
+      .cards-carousel { gap: 6px; }
+      .cards-nav { width: 32px; height: 32px; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .card { transition: none; }
+      .card, .cards { transition: none; }
       .card:hover { transform: none; }
     }
 
@@ -948,6 +1000,56 @@
     }
     .perm-del:hover { background: #fdecec; color: #b42318; }
     .perm-empty { color: var(--secondary); font-size: 14px; padding: 12px; border: 1px dashed #ccd0d5 !important; background: none !important; justify-content: center; }
+    .perm-chip.is-mgr { background: #e8f2ff; color: #04285c; }
+
+    /* Local managers and the manager side (in "הרשאות"). */
+    .mgr-box { padding: 14px; border: 1px solid #cfe0f7; border-radius: 10px; background: #f6f9ff; display: flex; flex-direction: column; gap: 10px; }
+    .mgr-box h4 { margin: 0; }
+    .mgr-box .perm-mode-note { margin: 0; }
+    .mgr-sep { border: 0; border-top: 1px solid #dbe6f5; margin: 4px 0; }
+    .mgr-side-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .mgr-side-row input[type="url"] { flex: 1; min-width: 220px; height: 40px; padding: 0 12px; border: 1px solid #ccd0d5; border-radius: 8px; font: inherit; font-size: 14px; direction: ltr; background: var(--surface); }
+    .mgr-side-row input[type="url"]:focus { outline: 2px solid var(--blue); outline-offset: 0; border-color: var(--blue); }
+    .mgr-side-row .btn { height: 40px; }
+    .mgr-file-state { font-size: 13.5px; color: var(--secondary); }
+    .mgr-file-state.is-ok { color: #0a6b56; font-weight: 700; }
+    .mgr-icon-preview { width: 56px; height: 56px; border-radius: 14px; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; overflow: hidden; background: linear-gradient(160deg, #04285c, #0b4fae); color: #fff; }
+    .mgr-icon-preview img { max-width: 100%; max-height: 100%; display: block; }
+    .mgr-icon-preview svg { width: 28px; height: 28px; }
+    .mgr-split .mgr-card-side .card-art img { max-width: 112px; max-height: 120px; display: block; border-radius: 14px; }
+
+    /* A local manager clicks a card: it moves to the middle, grows and splits in two. */
+    .mgr-split { position: fixed; inset: 0; z-index: 900; }
+    .mgr-split-backdrop { position: absolute; inset: 0; background: rgba(7, 17, 31, 0.55); backdrop-filter: blur(3px); opacity: 0; transition: opacity 0.32s ease; }
+    .mgr-split.is-on .mgr-split-backdrop { opacity: 1; }
+    .mgr-split .card {
+      position: fixed;
+      margin: 0;
+      transform-origin: center center;
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+      will-change: transform;
+      cursor: pointer;
+      border: 0;
+      font: inherit;
+    }
+    .mgr-split .card:hover { box-shadow: 0 6px 12px rgba(16, 24, 40, 0.14), 0 26px 52px rgba(16, 24, 40, 0.3); }
+    .mgr-split .card-label { transition: opacity 0.25s ease; }
+    .mgr-split .mgr-card-side { background: linear-gradient(160deg, #04285c, #0b4fae); }
+    .mgr-split .mgr-card-side .card-label { color: #fff; }
+    .mgr-split .mgr-card-side .card-ver { color: rgba(255, 255, 255, 0.78); }
+    .mgr-split .mgr-card-side > * { opacity: 0; transition: opacity 0.28s ease 0.12s; }
+    .mgr-split.is-split .mgr-card-side > * { opacity: 1; }
+    .mgr-side-icon { width: 84px; height: 84px; border-radius: 22px; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.14); color: #fff; }
+    .mgr-split-hint { position: fixed; left: 0; right: 0; bottom: 9vh; text-align: center; color: #fff; font-size: 15px; opacity: 0; transition: opacity 0.3s ease 0.3s; pointer-events: none; }
+    .mgr-split.is-split .mgr-split-hint { opacity: 0.9; }
+    .mgr-split-close { position: fixed; top: 18px; left: 18px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.16); color: #fff; font-size: 24px; line-height: 1; cursor: pointer; opacity: 0; transition: opacity 0.3s ease; }
+    .mgr-split.is-on .mgr-split-close { opacity: 1; }
+    .mgr-split-close:hover { background: rgba(255, 255, 255, 0.28); }
+    .mgr-split-close:focus-visible, .mgr-split .card:focus-visible { outline: 3px solid #8ec5ff; outline-offset: 3px; }
+    .card.is-split-source { visibility: hidden; }
+    @media (prefers-reduced-motion: reduce) {
+      .mgr-split .card, .mgr-split-backdrop, .mgr-split .mgr-card-side > *, .mgr-split-hint, .mgr-split-close { transition: none; }
+    }
     .check { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; }
     .dlg-actions .btn-link {
       margin-inline-start: auto;
@@ -1229,8 +1331,8 @@
     <img class="topbar-logo" src="hebet-logo-full.png" alt="הבט — מעצבים את המחר">
     <nav class="topbar-nav" aria-label="ניווט ראשי">
       <a href="#top" data-section="top" class="is-active" aria-current="location">ראשי</a>
-      <a href="#events-section" data-section="events-section" id="nav-events" hidden>יומן אירועים</a>
       <a href="#systems-section" data-section="systems-section">מערכות</a>
+      <a href="#events-section" data-section="events-section" id="nav-events" hidden>יומן אירועים</a>
     </nav>
     <span class="user-chip" id="user-chip" hidden><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"></path></svg><span class="user-name" id="user-name"></span></span>
     <div class="mode" id="mode" hidden>
@@ -1278,6 +1380,24 @@
       </button>
     </section>
 
+    <section aria-labelledby="systems-title" id="systems-section">
+      <h1 class="section-title" id="systems-title">מערכות</h1>
+      <div class="band">
+        <div class="cards-carousel" id="cards-carousel">
+          <button class="cards-nav cards-nav-prev" type="button" id="cards-prev" aria-label="המערכות הקודמות" hidden>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg>
+          </button>
+          <div class="cards-viewport" id="cards-viewport">
+            <div class="cards" id="cards"></div>
+          </div>
+          <button class="cards-nav cards-nav-next" type="button" id="cards-next" aria-label="המערכות הבאות" hidden>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
+          </button>
+        </div>
+        <div class="cards-dots" id="cards-dots" aria-hidden="true"></div>
+      </div>
+    </section>
+
     <section aria-labelledby="events-title" id="events-section" hidden>
       <h2 class="section-title" id="events-title">יומן אירועים</h2>
       <div class="band events-band">
@@ -1306,13 +1426,6 @@
             <div class="event-admin" id="event-admin" hidden></div>
           </article>
         </div>
-      </div>
-    </section>
-
-    <section aria-labelledby="systems-title" id="systems-section">
-      <h1 class="section-title" id="systems-title">מערכות</h1>
-      <div class="band">
-        <div class="cards" id="cards"></div>
       </div>
     </section>
   </main>
@@ -1422,6 +1535,47 @@
               </div>
               <p class="ed-note" id="perm-new-hint" style="margin:8px 0 0"></p>
             </form>
+          </div>
+
+          <div class="mgr-box" id="mgr-box">
+            <h4>מנהלים מקומיים <span id="mgr-count"></span></h4>
+            <p class="perm-mode-note">מנהל מקומי שלוחץ על הכרטיס יבחר בין המערכת לבין «צד מנהל». מערכת מוגבלת תמיד פתוחה גם למנהלים שלה.</p>
+            <ul class="perm-list" id="mgr-list"></ul>
+            <form class="perm-add" id="mgr-add" novalidate>
+              <input type="text" id="mgr-input" list="mgr-people" autocomplete="off" placeholder="מספר אישי, חשבון Windows או שם מלא" aria-label="הוספת מנהל מקומי">
+              <datalist id="mgr-people"></datalist>
+              <button class="btn btn-primary" type="submit">הוספת מנהל</button>
+            </form>
+            <hr class="mgr-sep">
+            <h4>צד מנהל</h4>
+            <div class="perm-seg" role="radiogroup" aria-label="מה נפתח בצד המנהל">
+              <button type="button" role="radio" data-side="" id="mgr-side-none">בלי</button>
+              <button type="button" role="radio" data-side="link" id="mgr-side-link">קישור</button>
+              <button type="button" role="radio" data-side="file" id="mgr-side-file">קובץ HTML</button>
+            </div>
+            <form class="mgr-side-row" id="mgr-link-row" novalidate hidden>
+              <input type="url" id="mgr-link-input" placeholder="https://..." aria-label="הקישור של צד המנהל">
+              <button class="btn btn-primary" type="submit">שמירת קישור</button>
+            </form>
+            <div class="mgr-side-row" id="mgr-file-row" hidden>
+              <span class="mgr-file-state" id="mgr-file-state"></span>
+              <input type="file" id="mgr-file-input" accept=".html,.htm,text/html" hidden>
+              <button class="btn btn-primary" type="button" id="mgr-file-pick">בחירת קובץ</button>
+              <button class="btn btn-secondary" type="button" id="mgr-file-view" hidden>תצוגה</button>
+            </div>
+            <p class="perm-mode-note" id="mgr-side-note"></p>
+            <div id="mgr-icon-box" hidden>
+              <hr class="mgr-sep">
+              <h4>תמונה לכרטיס «צד מנהל»</h4>
+              <div class="mgr-side-row">
+                <span class="mgr-icon-preview" id="mgr-icon-preview" aria-hidden="true"></span>
+                <span class="mgr-file-state" id="mgr-icon-state"></span>
+                <input type="file" id="mgr-icon-input" accept=".png,.jpg,.jpeg,.gif,.webp,.svg,image/*" hidden>
+                <button class="btn btn-primary" type="button" id="mgr-icon-pick">בחירת תמונה</button>
+                <button class="btn btn-secondary" type="button" id="mgr-icon-remove" hidden>הסרת התמונה</button>
+              </div>
+              <p class="perm-mode-note">לא חובה. PNG, JPG, SVG, WEBP או GIF, עד 5MB. בלי תמונה מוצג סמל המגן.</p>
+            </div>
           </div>
           <p class="dlg-error" id="perm-error" role="alert" hidden></p>
         </section>
@@ -1791,6 +1945,7 @@
       // also refuses their pages and data. Ids are server ids ("builtin-tekken", "sys-...").
       var blocked = [];
       var perms = {};      // admin mode: the rules, by server id
+      var manage = {};     // server id -> { kind, url }: manager sides this user may open (a local manager)
       function isVisible(sys) { return blocked.indexOf(String(sys.serverId).toLowerCase()) < 0; }
 
       function wrappedCard(sys) {
@@ -1850,7 +2005,161 @@
         }
         host.innerHTML = html.join("");
         host.classList.toggle("is-sorting", !!(serverOk && isAdmin));
+        carousel.layout();
       }
+
+      // The systems row: one line, at most 6 cards in view. With more, it moves
+      // one card at a time (arrows, mouse wheel, swipe) and always rests on a whole card.
+      var carousel = (function () {
+        var MAX_VISIBLE = 6;
+        var box = document.getElementById("cards-carousel");
+        var viewport = document.getElementById("cards-viewport");
+        var prevBtn = document.getElementById("cards-prev");
+        var nextBtn = document.getElementById("cards-next");
+        var dots = document.getElementById("cards-dots");
+        var index = 0;      // first card in view (cards run left to right)
+        var visible = MAX_VISIBLE;
+        var count = 0;
+        var step = 0;       // one card plus the gap, in px
+        var wheelAcc = 0;
+        var wheelLock = 0;
+
+        function items() { return host.children; }
+
+        function measure() {
+          var list = items();
+          count = list.length;
+          if (!count) { step = 0; return; }
+          var gap = parseFloat(getComputedStyle(host).columnGap) || 0;
+          step = list[0].getBoundingClientRect().width + gap;
+          var boxGap = parseFloat(getComputedStyle(box).columnGap) || 0;
+          var avail = box.parentNode.clientWidth -
+            parseFloat(getComputedStyle(box.parentNode).paddingLeft) -
+            parseFloat(getComputedStyle(box.parentNode).paddingRight);
+          var fitAll = Math.floor((Math.min(avail, 1320) + gap) / step);
+          if (count <= Math.min(MAX_VISIBLE, fitAll)) {
+            visible = count;
+          } else {
+            // room for the two arrows
+            var navW = 38 + boxGap;
+            if (window.matchMedia && window.matchMedia("(max-width: 560px)").matches) navW = 32 + boxGap;
+            var inner = Math.min(avail, 1320) - 2 * navW;
+            visible = Math.max(1, Math.min(MAX_VISIBLE, Math.floor((inner + gap) / step)));
+          }
+        }
+
+        function apply(animate) {
+          var scrolling = count > visible;
+          var max = Math.max(0, count - visible);
+          if (index > max) index = max;
+          if (index < 0) index = 0;
+          box.classList.toggle("is-scrolling", scrolling);
+          prevBtn.hidden = !scrolling;
+          nextBtn.hidden = !scrolling;
+          prevBtn.disabled = index <= 0;
+          nextBtn.disabled = index >= max;
+          if (scrolling) {
+            viewport.style.width = Math.round(visible * step - (step - items()[0].getBoundingClientRect().width)) + "px";
+          } else {
+            viewport.style.width = "";
+          }
+          if (!animate) host.style.transition = "none";
+          host.style.transform = scrolling && index ? "translateX(" + (-index * step) + "px)" : "";
+          if (!animate) { void host.offsetWidth; host.style.transition = ""; }
+          var pages = scrolling ? max + 1 : 0;
+          if (dots.children.length !== pages) {
+            var h = "";
+            for (var i = 0; i < pages; i++) h += "<span></span>";
+            dots.innerHTML = h;
+          }
+          for (var j = 0; j < dots.children.length; j++) dots.children[j].classList.toggle("is-on", j === index);
+        }
+
+        function go(delta) {
+          var before = index;
+          index += delta;
+          apply(true);
+          return index !== before;
+        }
+
+        // Keep a card in view when it gets keyboard focus.
+        function reveal(node) {
+          var list = items();
+          for (var i = 0; i < list.length; i++) {
+            if (list[i] === node || list[i].contains(node)) {
+              if (i < index) { index = i; apply(true); }
+              else if (i >= index + visible) { index = i - visible + 1; apply(true); }
+              return;
+            }
+          }
+        }
+
+        prevBtn.addEventListener("click", function () { go(-1); });
+        nextBtn.addEventListener("click", function () { go(1); });
+        host.addEventListener("focusin", function (e) {
+          viewport.scrollLeft = 0;  // focus must not scroll the clipped box itself
+          reveal(e.target);
+        });
+
+        // Mouse wheel / touchpad: one card per notch, then the page scrolls on at the ends.
+        viewport.addEventListener("wheel", function (e) {
+          if (count <= visible || e.ctrlKey) return;
+          var d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+          if (e.deltaMode === 1) d *= 32;
+          var dir = d > 0 ? 1 : -1;
+          var max = count - visible;
+          if ((dir > 0 && index >= max) || (dir < 0 && index <= 0)) { wheelAcc = 0; return; }
+          e.preventDefault();
+          var now = Date.now();
+          if (now < wheelLock) return;
+          if ((wheelAcc > 0) !== (d > 0)) wheelAcc = 0;
+          wheelAcc += d;
+          if (Math.abs(wheelAcc) >= 40) {
+            wheelAcc = 0;
+            go(dir);
+            wheelLock = now + 220;
+          }
+        }, { passive: false });
+
+        // Touch swipe (the admin's card drag uses the mouse and long moves; a quick swipe still pages).
+        var touch = null;
+        viewport.addEventListener("touchstart", function (e) {
+          if (e.touches.length !== 1 || count <= visible) { touch = null; return; }
+          touch = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }, { passive: true });
+        viewport.addEventListener("touchend", function (e) {
+          if (!touch || cardDrag && cardDrag.active) { touch = null; return; }
+          var t = e.changedTouches[0];
+          var dx = t.clientX - touch.x;
+          var dy = t.clientY - touch.y;
+          touch = null;
+          if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
+          go(dx < 0 ? Math.max(1, visible - 1) : -Math.max(1, visible - 1));
+        });
+
+        // While the admin drags a card, holding it near an edge moves the row.
+        var edgeTimer = 0;
+        window.addEventListener("pointermove", function (e) {
+          clearTimeout(edgeTimer);
+          if (!cardDrag || !cardDrag.active || count <= visible) return;
+          var r = viewport.getBoundingClientRect();
+          var dir = e.clientX < r.left + 40 ? -1 : (e.clientX > r.right - 40 ? 1 : 0);
+          if (!dir) return;
+          edgeTimer = setTimeout(function () {
+            if (cardDrag && cardDrag.active) go(dir);
+          }, 380);
+        });
+
+        var resizeTimer = 0;
+        window.addEventListener("resize", function () {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(function () { measure(); apply(false); }, 80);
+        });
+
+        return {
+          layout: function () { measure(); apply(false); }
+        };
+      })();
 
       function sameIds(a, b) {
         if (a.length !== b.length) return false;
@@ -1993,6 +2302,154 @@
         suppressCardClick = false;
       }, true);
 
+      // ---- A local manager opens a system ----
+      // The card moves to the middle of the screen, grows a little and splits in two:
+      // the system itself, and its "צד מנהל" (a link or an HTML file set in "הרשאות").
+      // Anyone who is not a local manager of the system gets the usual click.
+      var SHIELD_ICON = '<svg viewBox="0 0 24 24" width="46" height="46" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"></path><path d="M9 12l2 2 4-4"></path></svg>';
+      var split = null;
+
+      function managerSideHref(sys, side) {
+        return side.kind === "link" ? side.url : "system.html?id=" + encodeURIComponent(sys.serverId) + "&side=manager";
+      }
+      function goTo(href, newTab) {
+        if (newTab) { window.open(href, "_blank", "noopener"); return; }
+        location.href = href;
+      }
+
+      function closeSplit(instant) {
+        if (!split) return;
+        var s = split;
+        split = null;
+        document.removeEventListener("keydown", s.onKey, true);
+        var reduce = instant || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+        s.root.classList.remove("is-split", "is-on");
+        s.cards.forEach(function (c) { c.style.transform = s.homeTransform; });
+        window.setTimeout(function () {
+          if (s.root.parentNode) s.root.parentNode.removeChild(s.root);
+          s.source.classList.remove("is-split-source");
+          if (!instant && s.source.focus) s.source.focus({ preventScroll: true });
+        }, reduce ? 0 : 380);
+      }
+
+      function openSplit(link, sys, side) {
+        closeSplit(true);
+        var rect = link.getBoundingClientRect();
+        var w = rect.width, h = rect.height;
+        var vw = window.innerWidth, vh = window.innerHeight;
+        var scale = 1.14;
+        var gap = 22;
+        var cx = vw / 2 - w / 2, cy = vh / 2 - h / 2;
+        // Side by side when there is room, one above the other on a narrow screen.
+        var across = (w * scale * 2 + gap + 32) <= vw;
+        var dx = across ? (w * scale + gap) / 2 : 0;
+        var dy = across ? 0 : Math.min((h * scale + gap) / 2, vh / 2 - h * scale / 2 - 8);
+        var home = "translate(" + (rect.left - cx) + "px, " + (rect.top - cy) + "px) scale(1)";
+
+        var root = document.createElement("div");
+        root.className = "mgr-split";
+        root.setAttribute("role", "dialog");
+        root.setAttribute("aria-modal", "true");
+        root.setAttribute("aria-label", "פתיחת " + sys.title);
+        root.innerHTML = '<div class="mgr-split-backdrop"></div>' +
+          '<button class="mgr-split-close" type="button" aria-label="סגירה" title="סגירה (Esc)">×</button>' +
+          '<p class="mgr-split-hint">אתם מנהלים מקומיים של «' + esc(sys.title) + '». בחרו לאן להיכנס.</p>';
+
+        // The manager side goes in first, so it sits under the system card until they split.
+        var sideCard = document.createElement("a");
+        sideCard.className = "card mgr-card-side";
+        sideCard.href = managerSideHref(sys, side);
+        if (side.kind === "link") { sideCard.target = "_blank"; sideCard.rel = "noopener"; }
+        // The picture the admin chose for the card, or the shield.
+        var sideArt = side.icon
+          ? '<img draggable="false" alt="" src="api/manager-side/' + encodeURIComponent(sys.serverId) + "/icon?v=" + encodeURIComponent(side.icon) + '">'
+          : '<span class="mgr-side-icon">' + SHIELD_ICON + '</span>';
+        sideCard.innerHTML = '<span class="card-art">' + sideArt + '</span>' +
+          '<span><span class="card-label">צד מנהל</span><span class="card-ver">' + esc(sys.title) + '</span></span>';
+        var sideImg = sideCard.querySelector(".card-art img");
+        if (sideImg) sideImg.addEventListener("error", function () {
+          sideImg.parentNode.innerHTML = '<span class="mgr-side-icon">' + SHIELD_ICON + '</span>';
+        });
+
+        var sysCard = link.cloneNode(true);
+        sysCard.classList.remove("is-split-source");
+        sysCard.removeAttribute("title");
+
+        [sideCard, sysCard].forEach(function (c) {
+          c.style.left = cx + "px";
+          c.style.top = cy + "px";
+          c.style.width = w + "px";
+          c.style.height = h + "px";
+          c.style.minHeight = "0";
+          c.style.transform = home;
+          root.appendChild(c);
+        });
+        document.body.appendChild(root);
+        link.classList.add("is-split-source");
+
+        split = { root: root, source: link, cards: [sysCard, sideCard], homeTransform: home };
+        split.onKey = function (e) {
+          if (e.key === "Escape") { e.preventDefault(); closeSplit(); return; }
+          if (e.key === "Tab") {
+            // Keep the focus inside: system, manager side, close.
+            var items = [sysCard, sideCard, root.querySelector(".mgr-split-close")];
+            var at = items.indexOf(document.activeElement);
+            e.preventDefault();
+            items[(at + (e.shiftKey ? items.length - 1 : 1)) % items.length].focus();
+          }
+        };
+        document.addEventListener("keydown", split.onKey, true);
+        root.querySelector(".mgr-split-backdrop").addEventListener("click", function () { closeSplit(); });
+        root.querySelector(".mgr-split-close").addEventListener("click", function () { closeSplit(); });
+        sysCard.addEventListener("click", function (e) {
+          e.preventDefault();
+          goTo(sys.href, sys.external);
+          if (sys.external) closeSplit(true);
+        });
+        sideCard.addEventListener("click", function (e) {
+          e.preventDefault();
+          goTo(managerSideHref(sys, side), side.kind === "link");
+          if (side.kind === "link") closeSplit(true);
+        });
+
+        var mine = split;
+        var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var center = "translate(0px, 0px) scale(" + scale + ")";
+        // In RTL the system stays on the right, the manager side opens to its left.
+        var sysEnd = "translate(" + dx + "px, " + (-dy) + "px) scale(" + scale + ")";
+        var sideEnd = "translate(" + (-dx) + "px, " + dy + "px) scale(" + scale + ")";
+        function splitNow() {
+          if (split !== mine) return;
+          root.classList.add("is-split");
+          sysCard.style.transform = sysEnd;
+          sideCard.style.transform = sideEnd;
+          sysCard.focus({ preventScroll: true });
+        }
+        if (reduce) { root.classList.add("is-on"); splitNow(); return; }
+        void root.offsetWidth;
+        window.requestAnimationFrame(function () {
+          if (split !== mine) return;
+          root.classList.add("is-on");
+          sysCard.style.transform = center;
+          sideCard.style.transform = center;
+          window.setTimeout(splitNow, 430);
+        });
+      }
+
+      host.addEventListener("click", function (e) {
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        var link = e.target.closest ? e.target.closest("a.card[data-server]") : null;
+        if (!link || !host.contains(link)) return;
+        var serverId = String(link.getAttribute("data-server") || "").toLowerCase();
+        var side = manage[serverId];
+        if (!side) return;   // not a local manager of this system: opens as usual
+        var sys = builtins.concat(added).filter(function (s) { return String(s.serverId).toLowerCase() === serverId; })[0];
+        if (!sys) return;
+        e.preventDefault();
+        openSplit(link, sys, side);
+      });
+      window.addEventListener("resize", function () { if (split) closeSplit(true); });
+
       function fromServer(meta) {
         var base = "systems/" + encodeURIComponent(meta.id) + "/";
         var link = String(meta.url || "");
@@ -2026,7 +2483,15 @@
           if (typeof raw === "string") raw = raw ? [raw] : [];
           else if (!Array.isArray(raw)) raw = [];
           blocked = raw.map(function (id) { return String(id).toLowerCase(); });
-        }).catch(function () { blocked = []; });
+          var sides = data && data.manage;
+          if (sides && !Array.isArray(sides)) sides = [sides];
+          manage = {};
+          (sides || []).forEach(function (s) {
+            if (s && s.id && (s.kind === "file" || (s.kind === "link" && /^https?:\/\//i.test(String(s.url || ""))))) {
+              manage[String(s.id).toLowerCase()] = { kind: s.kind, url: String(s.url || ""), icon: s.icon ? String(s.icon) : "" };
+            }
+          });
+        }).catch(function () { blocked = []; manage = {}; });
       }
 
       function loadPerms() {
@@ -3077,6 +3542,10 @@
       var permSel = null;        // the chosen card
       var permMode = "all";      // what the screen shows for it
       var permUsers = [];
+      var permManagers = [];     // local managers of the chosen system
+      var permSide = null;       // its manager side: null, { kind: "link", url } or { kind: "file" }
+      var permSideView = "";     // the side tab shown ("" / "link" / "file"), saved only once filled
+      var permIcon = "";         // stamp of the "צד מנהל" card picture, "" for none
       var permTab = "known";
       var knownPeople = [];      // one entry per account, from the user list
       var permQueue = Promise.resolve();
@@ -3094,9 +3563,12 @@
       function ruleOf(card) { return perms[card.serverId] || { mode: "all", users: [] }; }
       function chipFor(card) {
         var r = ruleOf(card);
-        return r.mode === "only"
+        var mgr = (r.managers || []).length
+          ? '<span class="perm-chip is-mgr">מנהלים · ' + r.managers.length + (r.side ? " · צד מנהל" : "") + "</span>"
+          : "";
+        return (r.mode === "only"
           ? '<span class="perm-chip is-only">' + LOCK_ICON_SM + " מוגבלת · " + (r.users || []).length + "</span>"
-          : '<span class="perm-chip is-all">פתוחה לכולם</span>';
+          : '<span class="perm-chip is-all">פתוחה לכולם</span>') + mgr;
       }
       // How an entry typed for someone who has not opened the Matrix yet is read.
       function entryKind(entry) {
@@ -3160,6 +3632,76 @@
         $("perm-new-hint").textContent = kind === "user"
           ? "המספר האישי שאיתו נכנסים ל-Windows (לא השם המלא). אפשר לכתוב אותו עם הדומיין לפניו. זו הדרך המדויקת ביותר."
           : "השם בדיוק כמו במסך הכניסה של Windows, בלי היחידה שאחרי המקף. שימו לב: אם יש שני אנשים באותו שם, שניהם יקבלו הרשאה.";
+        renderManagers();
+      }
+
+      // One line of a people list (permission list or local managers).
+      function personRow(entry, i, attr, removeLabel) {
+        var hits = knownPeople.filter(function (p) { return entryMatches(entry, p); });
+        var who, chip;
+        if (hits.length) {
+          var p = hits[0];
+          who = "<strong>" + esc(p.full || p.name || entry) + "</strong><small><bdi dir=\"ltr\">" + esc(p.account) + "</bdi>" +
+            (entry.indexOf("\\") < 0 ? " · נוסף לפי " + esc(entryKind(entry)) + ": <bdi>" + esc(entry) + "</bdi>" : "") + "</small>";
+          chip = '<span class="perm-chip is-known">נכנס בעבר</span>';
+        } else {
+          who = "<strong><bdi>" + esc(entry) + "</bdi></strong><small>" + esc(entryKind(entry)) + " · יזוהה לבד בכניסה הראשונה שלו</small>";
+          chip = '<span class="perm-chip is-wait">ממתין לכניסה ראשונה</span>';
+        }
+        return '<li><span class="perm-who">' + who + "</span>" + chip +
+          '<button class="perm-del" type="button" ' + attr + '="' + i + '" aria-label="' + esc(removeLabel + " " + entry) + '" title="' + esc(removeLabel) + '">×</button></li>';
+      }
+
+      function renderManagers() {
+        $("mgr-count").textContent = "(" + permManagers.length + ")";
+        $("mgr-list").innerHTML = permManagers.length
+          ? permManagers.map(function (entry, i) { return personRow(entry, i, "data-mgr", "הסרת מנהל"); }).join("")
+          : '<li class="perm-empty">אין מנהלים מקומיים. כולם פותחים את המערכת רגיל.</li>';
+        $("mgr-people").innerHTML = knownPeople.filter(function (p) {
+          return !permManagers.some(function (u) { return entryMatches(u, p); });
+        }).map(function (p) {
+          return '<option value="' + esc(p.account) + '">' + esc(p.full || p.name || p.user) + "</option>";
+        }).join("");
+        var view = permSideView;
+        $("mgr-side-none").setAttribute("aria-checked", String(view === ""));
+        $("mgr-side-link").setAttribute("aria-checked", String(view === "link"));
+        $("mgr-side-file").setAttribute("aria-checked", String(view === "file"));
+        $("mgr-link-row").hidden = view !== "link";
+        $("mgr-file-row").hidden = view !== "file";
+        var hasFile = !!(permSide && permSide.kind === "file");
+        $("mgr-file-state").textContent = hasFile ? "קובץ שמור ✓" : "עוד לא נבחר קובץ.";
+        $("mgr-file-state").className = "mgr-file-state" + (hasFile ? " is-ok" : "");
+        $("mgr-file-pick").textContent = hasFile ? "החלפת קובץ" : "בחירת קובץ";
+        $("mgr-file-view").hidden = !hasFile;
+        var note;
+        if (view === "link") note = "הקישור ייפתח בכרטיסייה חדשה. רק המנהלים המקומיים רואים אותו.";
+        else if (view === "file") note = "קובץ HTML אחד. נשמר בתיקיית המטריקס (Data\\manager-sides) ונפתח רק למנהלים המקומיים.";
+        else note = "בלי צד מנהל, הכרטיס נפתח רגיל גם למנהלים.";
+        if (view && !permManagers.length) note += " הוסיפו מנהל מקומי כדי שמישהו יראה אותו.";
+        $("mgr-side-note").textContent = note;
+        renderManagerIcon();
+      }
+
+      // The picture on the "צד מנהל" card. Offered once the side is saved.
+      function renderManagerIcon() {
+        $("mgr-icon-box").hidden = !permSide;
+        if (!permSide || !permSel) return;
+        $("mgr-icon-preview").innerHTML = permIcon
+          ? '<img src="api/manager-side/' + encodeURIComponent(permSel.serverId) + "/icon?v=" + encodeURIComponent(permIcon) + '" alt="">'
+          : SHIELD_ICON;
+        $("mgr-icon-state").textContent = permIcon ? "תמונה שמורה ✓" : "בלי תמונה";
+        $("mgr-icon-state").className = "mgr-file-state" + (permIcon ? " is-ok" : "");
+        $("mgr-icon-pick").textContent = permIcon ? "החלפת תמונה" : "בחירת תמונה";
+        $("mgr-icon-remove").hidden = !permIcon;
+      }
+      function afterIconChange(card) {
+        loadPerms().then(function () {
+          if (!permSel || permSel.serverId !== card.serverId) return;
+          var r = ruleOf(card);
+          permIcon = r.side && r.side.icon ? String(r.side.icon) : "";
+          renderManagerIcon();
+          loadAccess();
+        });
       }
 
       function renderKnown() {
@@ -3179,6 +3721,12 @@
         var r = ruleOf(card);
         permMode = r.mode === "only" ? "only" : "all";
         permUsers = (r.users || []).slice();
+        permManagers = (r.managers || []).slice();
+        permSide = r.side && (r.side.kind === "file" || (r.side.kind === "link" && r.side.url)) ? { kind: r.side.kind, url: r.side.url || "" } : null;
+        permSideView = permSide ? permSide.kind : "";
+        permIcon = permSide && r.side.icon ? String(r.side.icon) : "";
+        $("mgr-link-input").value = permSide && permSide.kind === "link" ? permSide.url : "";
+        $("mgr-input").value = "";
         $("perm-error").hidden = true;
         $("perm-saved").textContent = "";
         $("perm-saved").className = "perm-saved";
@@ -3191,6 +3739,8 @@
       // Saves the chosen system's rule. Saves run one after another, in order.
       function savePerm() {
         var card = permSel, mode = permMode, users = permUsers.slice();
+        var managers = permManagers.slice();
+        var side = permSide ? { kind: permSide.kind, url: permSide.url || "" } : null;
         var status = $("perm-saved");
         status.textContent = "שומר…";
         status.className = "perm-saved";
@@ -3198,7 +3748,7 @@
           var headers = adminHeaders();
           headers["Content-Type"] = "application/json";
           return fetch("api/permissions/" + encodeURIComponent(card.serverId), {
-            method: "PUT", headers: headers, body: JSON.stringify({ mode: mode, users: users })
+            method: "PUT", headers: headers, body: JSON.stringify({ mode: mode, users: users, managers: managers, side: side })
           }).then(function (res) {
             if (res.ok) return res.json();
             return res.text().then(function (code) { throw new Error(code); });
@@ -3207,6 +3757,7 @@
             if (permSel && permSel.serverId === card.serverId) { status.textContent = "נשמר ✓"; status.className = "perm-saved is-ok"; }
             renderPermSystems();
             render();
+            loadAccess();   // the manager sides this browser may open
           }).catch(function (err) {
             if (err.message === "admin-required") { setToken(""); setAdmin(false); toast("יצאתם ממצב מנהל. היכנסו שוב."); return; }
             status.textContent = "השמירה נכשלה";
@@ -3305,6 +3856,122 @@
         permUsers.splice(i, 1);
         renderPermPanel();
         savePerm();
+      });
+
+      // ---- Local managers and the manager side ----
+      $("mgr-add").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var input = $("mgr-input");
+        var text = input.value.replace(/\s+/g, " ").trim().replace(/^"+|"+$/g, "").trim();
+        if (!text) { input.focus(); return; }
+        if (text.length > 150) { $("perm-error").textContent = "השם ארוך מדי."; $("perm-error").hidden = false; return; }
+        if (permManagers.some(function (u) { return personKey(u) === personKey(text); })) { toast("«" + text + "» כבר מנהל."); return; }
+        $("perm-error").hidden = true;
+        permManagers.push(text);
+        input.value = "";
+        renderManagers();
+        renderPermSystems();
+        savePerm();
+        input.focus();
+      });
+      $("mgr-list").addEventListener("click", function (e) {
+        var btn = e.target.closest("button[data-mgr]");
+        if (!btn) return;
+        permManagers.splice(Number(btn.getAttribute("data-mgr")), 1);
+        renderManagers();
+        savePerm();
+      });
+      Array.prototype.forEach.call(document.querySelectorAll("#mgr-box [data-side]"), function (btn) {
+        btn.addEventListener("click", function () {
+          var kind = btn.getAttribute("data-side");
+          if (kind === permSideView) return;
+          permSideView = kind;
+          $("perm-error").hidden = true;
+          // "בלי" removes the side at once (and its file). A link or a file is saved once given.
+          if (!kind && permSide) {
+            if ((permSide.kind === "file" || permIcon) && !window.confirm("להסיר את צד המנהל?" + (permSide.kind === "file" ? " הקובץ שלו יימחק." : "") + (permIcon ? " גם התמונה של הכרטיס תימחק." : ""))) { permSideView = permSide.kind; renderManagers(); return; }
+            permSide = null;
+            permIcon = "";   // the server removes the picture with the side
+            savePerm();
+          }
+          renderManagers();
+          if (kind === "link") $("mgr-link-input").focus();
+        });
+      });
+      $("mgr-link-row").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var url = $("mgr-link-input").value.trim();
+        if (!validWebUrl(url)) {
+          $("perm-error").textContent = ERRORS["bad-url"];
+          $("perm-error").hidden = false;
+          $("mgr-link-input").focus();
+          return;
+        }
+        if (permSide && permSide.kind === "file" && !window.confirm("הקובץ של צד המנהל יוחלף בקישור ויימחק. להמשיך?")) return;
+        $("perm-error").hidden = true;
+        permSide = { kind: "link", url: url };
+        renderManagers();
+        savePerm();
+      });
+      $("mgr-file-pick").addEventListener("click", function () { $("mgr-file-input").click(); });
+      $("mgr-file-input").addEventListener("change", function () {
+        var input = this;
+        var file = input.files && input.files[0];
+        input.value = "";
+        if (!file || !permSel) return;
+        if (!/\.html?$/i.test(file.name)) { $("perm-error").textContent = "צריך לבחור קובץ HTML."; $("perm-error").hidden = false; return; }
+        if (file.size > 30 * 1024 * 1024) { $("perm-error").textContent = "הקובץ גדול מדי (עד 30MB)."; $("perm-error").hidden = false; return; }
+        var card = permSel;
+        $("perm-error").hidden = true;
+        $("mgr-file-state").textContent = "מעלה…";
+        $("mgr-file-state").className = "mgr-file-state";
+        send("PUT", "api/manager-side/" + encodeURIComponent(card.serverId), file, { "Content-Type": "application/octet-stream" }).then(function () {
+          if (!permSel || permSel.serverId !== card.serverId) return;
+          permSide = { kind: "file" };
+          renderManagers();
+          savePerm();
+        }).catch(function (err) {
+          $("perm-error").textContent = err.message === "too-large" ? "הקובץ גדול מדי (עד 30MB)." : (ERRORS[err.message] || "העלאת הקובץ נכשלה. נסו שוב.");
+          $("perm-error").hidden = false;
+          renderManagers();
+        });
+      });
+      $("mgr-icon-pick").addEventListener("click", function () { $("mgr-icon-input").click(); });
+      $("mgr-icon-input").addEventListener("change", function () {
+        var input = this;
+        var file = input.files && input.files[0];
+        input.value = "";
+        if (!file || !permSel) return;
+        if (!/\.(png|jpe?g|gif|webp|svg)$/i.test(file.name)) { $("perm-error").textContent = "צריך לבחור תמונה: PNG, JPG, SVG, WEBP או GIF."; $("perm-error").hidden = false; return; }
+        if (file.size > 5 * 1024 * 1024) { $("perm-error").textContent = "התמונה גדולה מדי (עד 5MB)."; $("perm-error").hidden = false; return; }
+        var card = permSel;
+        $("perm-error").hidden = true;
+        $("mgr-icon-state").textContent = "מעלה…";
+        $("mgr-icon-state").className = "mgr-file-state";
+        send("PUT", "api/manager-side/" + encodeURIComponent(card.serverId) + "/icon", file, {
+          "X-File-Name": encodeURIComponent(file.name),
+          "Content-Type": "application/octet-stream"
+        }).then(function () {
+          toast("התמונה של «צד מנהל» נשמרה.");
+          afterIconChange(card);
+        }).catch(function (err) {
+          $("perm-error").textContent = err.message === "too-large" ? "התמונה גדולה מדי (עד 5MB)." : (ERRORS[err.message] || "העלאת התמונה נכשלה. נסו שוב.");
+          $("perm-error").hidden = false;
+          renderManagerIcon();
+        });
+      });
+      $("mgr-icon-remove").addEventListener("click", function () {
+        if (!permSel) return;
+        var card = permSel;
+        send("DELETE", "api/manager-side/" + encodeURIComponent(card.serverId) + "/icon", null, {}).then(function () {
+          afterIconChange(card);
+        }).catch(function (err) {
+          $("perm-error").textContent = ERRORS[err.message] || "ההסרה נכשלה. נסו שוב.";
+          $("perm-error").hidden = false;
+        });
+      });
+      $("mgr-file-view").addEventListener("click", function () {
+        if (permSel) window.open("api/manager-side/" + encodeURIComponent(permSel.serverId), "_blank", "noopener");
       });
 
       function submitLabel() { return editing ? "שמירה" : "הוספה"; }

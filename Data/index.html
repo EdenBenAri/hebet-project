@@ -3971,6 +3971,24 @@
       flex: 1 1 0;
     }
 
+    .stats-pie-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    /* הבחירה בין תקן/בפועל ובין המקצועות נשארת למעלה בזמן גלילה. */
+    .home-stats-panel .stats-pie-controls {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      margin: -8px -8px 0;
+      padding: 8px 8px 10px;
+      background: var(--canvas);
+      box-shadow: 0 8px 12px -10px rgba(16, 24, 40, 0.18);
+    }
+
     .home-stats-panel .arm-sum {
       height: 100%;
     }
@@ -4008,6 +4026,89 @@
     .home-stats-panel .pie-legend .pie-empty-note {
       grid-column: 1 / -1;
     }
+
+    .stats-asof {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 10px;
+      padding-top: 16px;
+      border-top: 1px dashed var(--line);
+    }
+
+    .stats-asof-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 10px 14px;
+    }
+
+    .stats-asof-title { flex: 1 1 200px; min-width: 0; }
+    .stats-asof-title h4 { margin: 0; font-size: 1rem; font-weight: 800; }
+    .stats-asof-title p { margin: 2px 0 0; color: var(--secondary); font-size: 0.74rem; font-weight: 700; }
+
+    .stats-asof .date-field { flex: 0 1 200px; }
+    .stats-asof .date-field .field-label { font-size: 0.72rem; font-weight: 800; color: #6d727a; margin-bottom: 4px; }
+    .stats-asof .date-trigger { height: 40px; background: #fff; box-shadow: var(--shadow-card); }
+
+    .stats-asof-reset {
+      height: 40px;
+      padding: 0 14px;
+      border: none;
+      border-radius: 10px;
+      background: #f3f6fb;
+      color: var(--blue);
+      font-size: 0.85rem;
+      font-weight: 800;
+    }
+
+    .stats-asof-reset:hover { background: #e8eef8; }
+    .stats-asof-reset[hidden] { display: none; }
+
+    .stats-asof-hint {
+      margin: 0;
+      padding: 14px;
+      border-radius: 14px;
+      background: #f7f9fc;
+      color: var(--secondary);
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .stats-asof-pills { margin: 0; }
+    .arm-pill.is-leave { background: #eef4ff; color: #1d4ed8; }
+
+    .stats-asof-leave {
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: var(--shadow-card);
+      padding: 10px 14px;
+      font-size: 0.8rem;
+    }
+
+    .stats-asof-leave summary { cursor: pointer; font-weight: 800; }
+
+    .stats-asof-leave ul {
+      list-style: none;
+      margin: 8px 0 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 4px 18px;
+    }
+
+    .stats-asof-leave li {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      min-width: 0;
+      padding: 3px 0;
+    }
+
+    .stats-asof-leave li span { flex: 1; min-width: 0; color: var(--secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .stats-asof-leave li time { color: #1d4ed8; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+    .pie-card.is-asof { box-shadow: var(--shadow-card), inset 0 0 0 2px #dbe7fb; }
 
     .home-prio-panel {
       max-width: none;
@@ -13860,7 +13961,13 @@
       return metricCell("תקן", "");
     }
 
+    // תאריך שנבחר בסטטיסטיקות לתצוגת «מצב בתאריך». רק לתצוגה, לא נשמר ולא משנה נתונים.
+    var statsAsOfStamp = "";
+    // כשמוגדר, ספירת הכוח ביחידה מחושבת לפי מי שעדיין לא השתחרר בתאריך הזה.
+    var statsAsOfOverride = null;
+
     function unitStaffCounts(id) {
+      if (statsAsOfOverride) return unitStaffCountsAsOf(id, statsAsOfOverride);
       var counts = {};
       var total = 0;
       unitSoldiers(id).forEach(function (soldier) {
@@ -17908,7 +18015,7 @@
       var mode = statsPieMode();
       var fromTotal = prevIndex != null && roles[prevIndex] ? pieCardTotal(roles[prevIndex], mode) : 0;
       var shown = null;
-      var cards = document.querySelectorAll("#units-stats .pie-card");
+      var cards = document.querySelectorAll("#units-stats .units-stats-pies > .pie-card");
       for (var j = 0; j < cards.length; j++) {
         var part = roles[j];
         var on = cards[j].getAttribute("data-profession") === roles[current].profession;
@@ -18237,7 +18344,7 @@
       }
     }
 
-    function renderProfessionPie(part) {
+    function renderProfessionPie(part, asOf) {
       var mode = statsPieMode();
       var rows = orderedRoleRows(part);
       var weights = [];
@@ -18267,9 +18374,101 @@
         '<text class="pie-center-num" x="50" y="48" text-anchor="middle">' + Math.max(0, Math.round(laid.total)) + "</text>" +
         '<text class="pie-center-sub" x="50" y="58" text-anchor="middle">' + (mode === "actual" ? "בפועל" : "תקן") + "</text></svg>" +
         '<p class="pie-empty-note"' + (laid.total <= 0 ? "" : " hidden") + '>' + esc(emptyNote) + "</p></div>";
+      if (asOf) {
+        head = '<div class="pie-card-head"><h3>' + esc(part.profession) + " · " + esc(asOf) + "</h3><p>" +
+          caption + " · " + UNITS.length + " יחידות</p></div>";
+        return '<article class="pie-card is-asof" data-asof-profession="' + esc(part.profession) + '">' + head + chart +
+          '<ul class="pie-legend">' + legendHtml(rows, mode) + "</ul></article>";
+      }
       var hiddenAttr = part.profession === pieRoleParts()[statsRoleIndex()].profession ? "" : " hidden";
       return '<article class="pie-card" data-profession="' + esc(part.profession) + '"' + hiddenAttr + '>' + head + chart +
         '<ul class="pie-legend">' + legendHtml(rows, mode) + "</ul></article>";
+    }
+
+    // מי מהחיילים הנוכחיים ישתחרר עד התאריך (כולל), ממוין לפי תאריך שחרור.
+    function releasingUntil(asOf) {
+      var today = startOfDay(new Date());
+      var list = SOLDIERS.filter(function (soldier) {
+        if (isUnassigned(soldier) || isReleased(soldier)) return false;
+        var due = releaseDue(soldier);
+        return Boolean(due && due.getTime() > today.getTime() && due.getTime() <= asOf.getTime());
+      });
+      list.sort(function (a, b) { return releaseDue(a).getTime() - releaseDue(b).getTime(); });
+      return list;
+    }
+
+    function renderStatsAsOfBody() {
+      var asOf = stampToDate(statsAsOfStamp);
+      if (!asOf) {
+        return '<p class="stats-asof-hint">בחרו תאריך כדי לראות איך ייראו התקנים בזרוע אחרי השחרורים עד אז. זו תצוגה בלבד, שום דבר לא משתנה.</p>';
+      }
+      var nowArm = armFigures();
+      var role = pieRoleParts()[statsRoleIndex()];
+      var leaving = releasingUntil(asOf);
+      var pie;
+      var thenArm;
+      statsAsOfOverride = asOf;
+      try {
+        thenArm = armFigures();
+        pie = renderProfessionPie(role, statsAsOfStamp);
+      } finally {
+        statsAsOfOverride = null;
+      }
+      var diff = thenArm.missing - nowArm.missing;
+      var pills =
+        '<span class="arm-pill"><b>' + (thenArm.filled + thenArm.bare) + "</b> בפועל בתאריך</span>" +
+        '<span class="arm-pill is-short"><b>' + thenArm.missing + "</b> " + (thenArm.missing === 1 ? "חסר" : "חסרים") +
+          (diff > 0 ? " (+" + diff + " מהיום)" : "") + "</span>" +
+        '<span class="arm-pill is-leave"><b>' + leaving.length + "</b> " + (leaving.length === 1 ? "משתחרר" : "משתחררים") + " עד אז</span>";
+      var names = "";
+      if (leaving.length) {
+        names = '<details class="stats-asof-leave"><summary>מי משתחרר עד ' + esc(statsAsOfStamp) + "</summary><ul>" +
+          leaving.map(function (soldier) {
+            return "<li><b>" + esc(clean(soldier.name) || "ללא שם") + "</b><span>" + esc(unitName(unitId(soldier.unit))) +
+              (present(soldier.profession) ? " · " + esc(soldierProfession(soldier)) : "") + "</span><time>" +
+              esc(releaseLabel(releaseKey(soldier.tatash))) + "</time></li>";
+          }).join("") + "</ul></details>";
+      }
+      return '<div class="arm-sum-pills stats-asof-pills">' + pills + "</div>" + names + pie;
+    }
+
+    function statsAsOfField() {
+      return '<div class="date-field" data-date-key="statsAsOf" data-stats-asof>' +
+        '<span class="field-label" id="date-label-statsAsOf">תאריך</span>' +
+        '<button class="date-trigger' + (statsAsOfStamp ? "" : " is-empty") + '" type="button" data-action="toggle-date"' +
+          ' aria-haspopup="dialog" aria-expanded="false" aria-labelledby="date-label-statsAsOf">' +
+          '<span class="date-value">' + (statsAsOfStamp ? esc(statsAsOfStamp) : "בחירת תאריך") + "</span>" +
+          svg("calendar", 16) +
+        "</button>" +
+        '<input type="hidden" name="statsAsOf" value="' + esc(statsAsOfStamp) + '">' +
+        '<div class="date-pop" hidden role="dialog" aria-label="בחירת תאריך לתצוגת תקנים"></div>' +
+      "</div>";
+    }
+
+    function renderStatsAsOf() {
+      return '<section class="stats-asof" aria-label="מצב תקנים בתאריך">' +
+        '<div class="stats-asof-bar">' +
+          '<div class="stats-asof-title"><h4>מצב בתאריך</h4><p>לפי תאריכי התת״ש, בלי לשנות נתונים</p></div>' +
+          statsAsOfField() +
+          '<button class="stats-asof-reset" type="button" data-action="stats-asof-reset"' + (statsAsOfStamp ? "" : " hidden") + ">איפוס</button>" +
+        "</div>" +
+        '<div class="stats-asof-body" id="stats-asof-body">' + renderStatsAsOfBody() + "</div>" +
+      "</section>";
+    }
+
+    function refreshStatsAsOf() {
+      var body = document.getElementById("stats-asof-body");
+      if (body) body.innerHTML = renderStatsAsOfBody();
+      var reset = document.querySelector("[data-action='stats-asof-reset']");
+      if (reset) reset.hidden = !statsAsOfStamp;
+    }
+
+    function setStatsAsOf(stamp) {
+      statsAsOfStamp = stamp ? normalizeStamp(stamp) : "";
+      hidePieTip();
+      refreshStatsAsOf();
+      var live = document.getElementById("live");
+      if (live) live.textContent = statsAsOfStamp ? "מוצג מצב התקנים בתאריך " + statsAsOfStamp : "התצוגה חזרה למצב הנוכחי";
     }
 
     function renderUnitStats() {
@@ -18284,11 +18483,14 @@
           '<div class="stats-split">' +
             '<div class="stats-arm-col">' + renderArmSummary() + "</div>" +
             '<div class="stats-pie-col">' +
-              pieModeHtml() +
-              '<p class="pie-mode-note" id="pie-mode-note">' + esc(pieModeNote(mode)) + "</p>" +
-              '<p class="pie-key"' + (mode === "actual" ? " hidden" : "") + '><span><i class="pie-key-solid"></i>בפועל</span><span><i class="pie-key-pale"></i>חסר בתקן</span></p>' +
-              pieRoleHtml() +
-              '<div class="units-stats-pies">' + pieRoleParts().map(renderProfessionPie).join("") + "</div>" +
+              '<div class="stats-pie-controls">' +
+                pieModeHtml() +
+                '<p class="pie-mode-note" id="pie-mode-note">' + esc(pieModeNote(mode)) + "</p>" +
+                '<p class="pie-key"' + (mode === "actual" ? " hidden" : "") + '><span><i class="pie-key-solid"></i>בפועל</span><span><i class="pie-key-pale"></i>חסר בתקן</span></p>' +
+                pieRoleHtml() +
+              "</div>" +
+              '<div class="units-stats-pies">' + pieRoleParts().map(function (part) { return renderProfessionPie(part); }).join("") + "</div>" +
+              renderStatsAsOf() +
             "</div>" +
           "</div>" +
         "</div></aside>";
@@ -19887,6 +20089,7 @@
         if (!opts.silent) trigger.focus();
       }
       closeDateField(field);
+      if (field.hasAttribute("data-stats-asof")) setStatsAsOf(normalized);
       if (!opts.silent && field.getAttribute("data-date-key") === "trainStart") {
         syncStudyDateFromTrain(field.closest("form"));
       }
@@ -23050,8 +23253,17 @@
             hidePieTip();
             syncPieModeControl();
             animateProfessionPies(prevPie, nextPie);
+            refreshStatsAsOf();
             var pieLive = document.getElementById("live");
             if (pieLive) pieLive.textContent = nextPie === "actual" ? "העוגות מוצגות לפי מה שקיים בפועל" : "העוגות מוצגות לפי התקן";
+            return;
+          }
+          if (event.target.closest("[data-action='stats-asof-reset']")) {
+            var asOfField = document.querySelector("[data-stats-asof]");
+            if (asOfField) setDateFieldValue(asOfField, "", { silent: true });
+            else setStatsAsOf("");
+            var asOfTrigger = asOfField && asOfField.querySelector(".date-trigger");
+            if (asOfTrigger) asOfTrigger.focus();
             return;
           }
           var pieRoleBtn = event.target.closest("[data-action='pie-role']");
@@ -23063,6 +23275,7 @@
             state.statsRole = rolePart.profession;
             hidePieTip();
             syncPieRoleControl(true, prevRoleIndex);
+            refreshStatsAsOf();
             var roleLive = document.getElementById("live");
             if (roleLive) {
               roleLive.textContent = rolePart.profession === PIE_TOTAL_ROLE

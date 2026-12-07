@@ -289,7 +289,7 @@ function Test-ClientSystemNewer([string]$clientData, [string]$packageData, [stri
 function Test-SkippedRelative([string]$rel) {
   if (-not $rel) { return $true }
   $parts = $rel.ToLowerInvariant().Split('\')
-  if ($parts[0] -eq "backups" -or $parts[0] -eq ".git" -or $parts[0] -eq "system-data" -or $parts[0] -eq "logins") { return $true }
+  if ($parts[0] -eq "backups" -or $parts[0] -eq ".git" -or $parts[0] -eq "system-data" -or $parts[0] -eq "logins" -or $parts[0] -eq "manager-sides") { return $true }
   # Added systems are outside Matrix software updates (updated only from their own card).
   if ($parts.Length -ge 2 -and $parts[0] -eq "systems" -and $parts[1].StartsWith("sys-")) { return $true }
   $name = $parts[$parts.Length - 1]

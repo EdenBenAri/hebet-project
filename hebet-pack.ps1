@@ -28,7 +28,7 @@ function Test-SkippedName([string]$name) {
 }
 
 # Folders that hold customer data or local state and never go to a client.
-$skipFolders = @("backups", ".git", "system-data", "logins")
+$skipFolders = @("backups", ".git", "system-data", "logins", "manager-sides")
 
 function Copy-TreeFiltered([string]$from, [string]$to) {
   if (-not (Test-Path -LiteralPath $to)) { New-Item -ItemType Directory -Path $to -Force | Out-Null }
