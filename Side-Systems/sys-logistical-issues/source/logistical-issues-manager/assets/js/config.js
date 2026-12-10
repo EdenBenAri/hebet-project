@@ -21,6 +21,8 @@ window.LI_CONFIG = {
   // request is sent: logistical-issues-user\assets\js\config.js holds an identical block. A manager
   // who edits a request chooses from them, with the offices and topics that belong to the domain.
   // Change both together; tools\pack.ps1 warns when they differ.
+  // These are the starting lists: once a manager saves domains and offices from the "תחומים ומשרדים"
+  // tab, the saved lists (key "li-catalog" in the shared data, see catalog.js) are used instead.
   // catalog:begin
 
   // "תחום" - exactly these options, in this order.

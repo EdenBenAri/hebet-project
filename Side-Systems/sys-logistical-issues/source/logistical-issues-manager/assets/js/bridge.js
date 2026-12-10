@@ -36,6 +36,9 @@
 
   var cfg = window.LI_CONFIG || {};
   var PREFIX = "li-req:";
+  // The domains and offices a manager saved from "תחומים ומשרדים". One key, read by the user side
+  // when its home screen opens; it replaces the lists in config.js.
+  var CATALOG_KEY = "li-catalog";
 
   var store = { revision: 0, keys: {} };   // the newest data this page knows
   var adapter = null;
@@ -142,7 +145,7 @@
       if (!ls) return out;
       for (var i = 0; i < ls.length; i++) {
         var k = ls.key(i);
-        if (k && k.indexOf(PREFIX) === 0) out[k] = ls.getItem(k);
+        if (k && (k.indexOf(PREFIX) === 0 || k === CATALOG_KEY)) out[k] = ls.getItem(k);
       }
       return out;
     }
@@ -315,6 +318,44 @@
         keys[key] = JSON.stringify(r);
         return true;
       });
+    },
+    // The saved domains and offices: { domains: [name], offices: { domain: [name] } }, or null when
+    // nobody saved any (then the lists of config.js apply). catalogText() is the saved text itself.
+    catalog: function () {
+      var raw = store.keys[CATALOG_KEY];
+      if (!raw) return null;
+      var c = null;
+      try { c = JSON.parse(raw); } catch (e) { return null; }
+      if (!c || typeof c !== "object" || !Array.isArray(c.domains)) return null;
+      return c;
+    },
+    catalogText: function () { return store.keys[CATALOG_KEY] || ""; },
+    // Saves the lists and, in the same write, renames the domain / office of the requests already sent:
+    //   renames = { domains: { oldName: newName }, offices: { oldDomain: { oldOffice: newOffice } } }
+    // baseText is catalogText() as the editor started from it; when someone else saved the lists
+    // meanwhile the answer is { stale: true } and nothing is written.
+    // Resolves { saved: boolean, stale: boolean, moved: number of requests renamed }.
+    saveCatalog: function (catalog, renames, baseText) {
+      var stale = false, moved = 0;
+      renames = renames || {};
+      return transact(function (keys) {
+        stale = false; moved = 0;
+        if ((keys[CATALOG_KEY] || "") !== (baseText || "")) { stale = true; return false; }
+        keys[CATALOG_KEY] = JSON.stringify(catalog);
+        Object.keys(keys).forEach(function (k) {
+          if (k.indexOf(PREFIX) !== 0) return;
+          var r = null;
+          try { r = JSON.parse(keys[k]); } catch (e) { return; }
+          if (!r || typeof r !== "object" || Array.isArray(r)) return;
+          var domain = r.domain, office = r.office, changed = false;
+          var offs = renames.offices && renames.offices[domain];
+          if (offs && Object.prototype.hasOwnProperty.call(offs, office) && offs[office] !== office) { r.office = offs[office]; changed = true; }
+          var to = renames.domains && Object.prototype.hasOwnProperty.call(renames.domains, domain) ? renames.domains[domain] : null;
+          if (to && to !== domain) { r.domain = to; changed = true; }
+          if (changed) { keys[k] = JSON.stringify(r); moved++; }
+        });
+        return true;
+      }).then(function (done) { return { saved: !!done, stale: stale, moved: moved }; });
     },
     refresh: function () { return adapter ? reload().catch(function () {}) : Promise.resolve(); },
     retry: function () { return window.liBridge.start(); },

@@ -63,6 +63,13 @@ $linkPattern = '<link\s+rel="stylesheet"\s+href="assets/css/app\.css">'
 if (-not [regex]::IsMatch($html, $linkPattern)) { throw "index.html does not link assets/css/app.css" }
 $html = [regex]::Replace($html, $linkPattern, { param($m) "<style>`n" + $css.Trim() + "`n</style>" })
 
+# The pictures (png) as data addresses.
+$html = [regex]::Replace($html, 'src="(assets/img/[a-z0-9.-]+\.png)"', {
+  param($m)
+  $img = Join-Path $root $m.Groups[1].Value.Replace('/', '\')
+  'src="data:image/png;base64,' + [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($img)) + '"'
+})
+
 # The scripts, in the order index.html lists them.
 $scriptPattern = '<script src="(assets/js/[a-z0-9.-]+\.js)"></script>'
 $count = 0

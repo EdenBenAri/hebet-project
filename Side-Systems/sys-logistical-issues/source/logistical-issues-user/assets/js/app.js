@@ -319,9 +319,30 @@
     }
   }
 
+  // The domains and offices a manager saved from the manager side ("תחומים ומשרדים") are kept in the
+  // shared data under "li-catalog" and replace the lists of config.js. Nothing saved: config.js applies.
+  function applySavedCatalog() {
+    var c = null;
+    try { c = JSON.parse(window.localStorage.getItem("li-catalog")); } catch (e) { c = null; }
+    if (!c || !Array.isArray(c.domains)) return;
+    var names = function (list) {
+      return (Array.isArray(list) ? list : []).map(function (v) { return String(v == null ? "" : v).trim(); }).filter(Boolean);
+    };
+    var domains = names(c.domains);
+    if (!domains.length) return;
+    var offices = {};
+    domains.forEach(function (d) {
+      var own = c.offices && Array.isArray(c.offices[d]) ? names(c.offices[d]) : [];
+      if (own.length) offices[d] = own;
+    });
+    cfg.domains = domains;
+    cfg.officesByDomain = offices;
+  }
+
   // ---- Start ---------------------------------------------------------------------------
   function start() {
     document.title = cfg.appName;
+    applySavedCatalog();
     showToday();
     showGreeting();
 

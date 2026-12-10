@@ -21,7 +21,7 @@
   var bridge = window.liBridge;
   var $ = function (id) { return document.getElementById(id); };
 
-  var VIEWS = { open: "בקשות פתוחות", closed: "בקשות סגורות", all: "כל הבקשות" };
+  var VIEWS = { open: "בקשות פתוחות", closed: "בקשות סגורות", all: "כל הבקשות", catalog: "תחומים ומשרדים" };
   var DAY = 86400000;
   var LOG_MAX = 60;
 
@@ -426,7 +426,16 @@
 
   function render() {
     rebuild();
+    window.liCatalog.sync();      // the domains and offices a manager saved replace those of config.js
     renderNav();
+    var onCatalog = state.view === "catalog";
+    $("catalog-view").hidden = !onCatalog;
+    document.querySelector(".main").classList.toggle("is-catalog", onCatalog);
+    if (onCatalog) {
+      window.liCatalog.render();
+      showConnection();
+      return;
+    }
     var base = all.filter(inView);
     renderFilters(base);
     var clear = $("clear-filters");
@@ -854,6 +863,7 @@
       var b = e.target.closest("[data-view]");
       if (!b) return;
       state.view = b.getAttribute("data-view");
+      if (state.view === "catalog" && state.openId) closeDrawer();
       state.sort = null;
       state.shown = pageSize();
       closePop();
@@ -921,6 +931,7 @@
     var v = document.querySelector('meta[name="matrix-version"]');
     $("ver").textContent = v ? "גרסה " + v.getAttribute("content") : "";
     showToday();
+    window.liCatalog.init({ toast: toast, actor: function () { return actor().by; }, changed: scheduleRender });
     wire();
     renderHead();
     render();

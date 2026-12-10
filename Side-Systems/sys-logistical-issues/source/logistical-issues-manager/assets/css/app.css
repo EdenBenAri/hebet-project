@@ -60,6 +60,8 @@ button:disabled { cursor: default; }
   background: var(--surface);
   border-inline-end: 1px solid var(--line);
 }
+/* The Hebet logo, at the top of the side, above the system's name. */
+.hebet-logo { display: block; width: 132px; max-width: 100%; height: auto; margin: 0 auto -8px; user-select: none; pointer-events: none; }
 .brand { display: flex; align-items: center; gap: 12px; padding: 0 6px 18px; border-bottom: 1px solid var(--line-soft); }
 .brand-mark { flex: none; }
 .brand-text { display: flex; flex-direction: column; line-height: 1.25; }
@@ -74,6 +76,8 @@ button:disabled { cursor: default; }
   font-size: 1.05rem; font-weight: 500; text-align: right;
   transition: background 120ms ease;
 }
+.nav-sep { margin-top: 14px; position: relative; }
+.nav-sep::before { content: ""; position: absolute; inset-inline: 0; top: -8px; border-top: 1px solid var(--line-soft); }
 .nav-item:hover { background: #f0f2f5; }
 .nav-item.is-on { background: var(--brand-soft); color: var(--brand-ink); font-weight: 700; box-shadow: inset -3px 0 0 var(--brand); }
 .nav-count { min-width: 28px; padding: 1px 8px; border-radius: 999px; background: #e9ebef; font-size: 0.85rem; font-weight: 700; text-align: center; }
@@ -119,6 +123,47 @@ button:disabled { cursor: default; }
 }
 .ghost-btn:hover:not(:disabled) { background: #eef1f5; border-color: #c4c8ce; }
 .ghost-btn:disabled { opacity: .5; }
+
+/* ---- תחומים ומשרדים -------------------------------------------------------------------------- */
+.main.is-catalog .search, .main.is-catalog .title-row, .main.is-catalog .filters, .main.is-catalog .table-wrap { display: none; }
+.cat { max-width: 860px; padding-bottom: 90px; }
+.cat-head { margin: 14px 0 18px; }
+.is-framed .cat-head { margin-top: 0; }
+.cat-sub { margin: 8px 0 0; color: var(--muted); font-size: 0.95rem; line-height: 1.5; }
+.cat-list { display: flex; flex-direction: column; gap: 14px; margin-bottom: 16px; }
+.cat-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px 16px; }
+.cat-card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.cat-name, .cat-new, .cat-office {
+  height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: 1rem;
+}
+.cat-name { flex: 1; min-width: 0; font-size: 1.12rem; font-weight: 700; color: var(--brand-ink); }
+.cat-name:focus, .cat-new:focus, .cat-office:focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 2px rgba(0, 100, 224, .16); }
+.cat-count { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
+.cat-tools { display: flex; align-items: center; gap: 4px; }
+.cat-tools .icon-btn { font-size: 1.2rem; }
+.cat-tools .icon-btn:disabled { opacity: .3; cursor: default; }
+.cat-tools .icon-btn.is-danger { width: auto; padding: 0 12px; border-radius: 999px; font-size: 0.9rem; font-weight: 700; color: var(--late); }
+.cat-tools .icon-btn.is-danger:hover { background: #fdecee; color: var(--late); }
+.cat-label { display: block; margin-bottom: 8px; color: var(--muted); font-size: 0.88rem; font-weight: 700; }
+.cat-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.cat-pill { display: inline-flex; align-items: center; background: var(--row); border-radius: 999px; padding-inline-end: 4px; }
+.cat-pill .cat-office { width: 150px; height: 34px; border-color: transparent; background: transparent; border-radius: 999px; font-size: 0.95rem; }
+.cat-pill .cat-office:focus { background: #fff; border-color: var(--focus); }
+.cat-x { width: 26px; height: 26px; border: 0; border-radius: 50%; background: transparent; font-size: 1.2rem; line-height: 1; color: var(--muted); }
+.cat-x:hover { background: #fdecee; color: var(--late); }
+.cat-add { display: flex; gap: 8px; max-width: 360px; }
+.cat-new { flex: 1; min-width: 0; height: 36px; font-size: 0.95rem; }
+.cat-add-domain { height: 40px; padding: 0 18px; border-style: dashed; color: var(--brand-ink); }
+.cat-bar {
+  position: sticky; bottom: 0; display: flex; align-items: center; gap: 10px;
+  margin-top: 18px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
+  box-shadow: 0 -6px 16px rgba(0, 0, 0, .05);
+}
+.cat-bar.is-dirty { border-color: var(--tone-mid); background: #fff9ee; }
+.cat-msg { flex: 1; font-size: 0.95rem; font-weight: 500; }
+.primary-btn { height: 36px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--brand); color: #fff; font-size: 0.95rem; font-weight: 700; }
+.primary-btn:hover:not(:disabled) { background: var(--brand-ink); }
+.primary-btn:disabled { opacity: .5; }
 
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
 .filter {
@@ -279,9 +324,12 @@ button:disabled { cursor: default; }
 @media (max-width: 900px) {
   .shell { grid-template-columns: 1fr; }
   .side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 14px; border-inline-end: 0; border-bottom: 1px solid var(--line); }
+  .hebet-logo { width: 84px; margin: 0; }
   .brand { padding: 0; border: 0; }
   .nav { flex-direction: row; flex-wrap: wrap; }
   .nav-item { width: auto; height: 38px; }
+  .nav-sep { margin-top: 0; }
+  .nav-sep::before { display: none; }
   .side-foot { margin: 0 auto 0 0; }
   .dr-form { grid-template-columns: 1fr; }
 }

@@ -8,6 +8,8 @@ window.LI_CONFIG = {
   // ---- The lists below (between the catalog markers) are the SAME lists the manager side offers
   // when a manager edits a request: logistical-issues-manager\assets\js\config.js holds an
   // identical block. Change both together; tools\pack.ps1 warns when they differ.
+  // These are the starting lists: once a manager saves domains and offices from the manager side
+  // ("תחומים ומשרדים"), the saved lists (key "li-catalog" in the shared data) are used instead.
   // catalog:begin
 
   // "תחום" - exactly these options, in this order.
