@@ -1,0 +1,359 @@
+/* פניות לוגיסטיות - home screen. Same font (Heebo) and base colors as the Matrix. */
+@font-face { font-family: "Heebo"; font-weight: 400; font-display: swap; src: url("../fonts/hebrew-400-normal.woff2") format("woff2"); unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+@font-face { font-family: "Heebo"; font-weight: 500; font-display: swap; src: url("../fonts/hebrew-500-normal.woff2") format("woff2"); unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+@font-face { font-family: "Heebo"; font-weight: 700; font-display: swap; src: url("../fonts/hebrew-700-normal.woff2") format("woff2"); unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+@font-face { font-family: "Heebo"; font-weight: 800; font-display: swap; src: url("../fonts/hebrew-800-normal.woff2") format("woff2"); unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+@font-face { font-family: "Heebo"; font-weight: 400; font-display: swap; src: url("../fonts/latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: "Heebo"; font-weight: 500; font-display: swap; src: url("../fonts/latin-500-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: "Heebo"; font-weight: 700; font-display: swap; src: url("../fonts/latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: "Heebo"; font-weight: 800; font-display: swap; src: url("../fonts/latin-800-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+
+:root {
+  color-scheme: light;   /* even when Windows is in dark mode: dropdowns stay black on white */
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --ink: #1c1e21;
+  --secondary: #1c1e21;   /* all text is black */
+  --line: #d9dce1;
+  --line-soft: #e4e6eb;
+  --blue: #0064e0;
+  --field-focus: #3b5bdb;
+  --accent: #c0303a;        /* red, from the picture beside the card */
+  --accent-hover: #a3262f;
+  --chip-hover: #3a3b3c;
+  --chip-on: #f0a020;
+  --chip-on-ink: #1c1e21;
+  --radius: 16px;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Heebo", "Segoe UI", "Arial Hebrew", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button, select { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+
+/* ---- Top bar ------------------------------------------------------------------ */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 24px 0;
+}
+.my-requests {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 18px 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font-weight: 700;
+  font-size: 0.98rem;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+.my-requests svg { color: var(--accent); }
+.my-requests:hover { background: #f0f2f5; border-color: #c4c8ce; }
+.my-requests:focus-visible, .chip:focus-visible, .icon-btn:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.today { display: flex; gap: 14px; color: var(--secondary); font-size: 0.85rem; font-weight: 500; }
+
+/* ---- Layout ------------------------------------------------------------------- */
+.home {
+  display: grid;
+  grid-template-columns: minmax(520px, 1.4fr) minmax(320px, 1fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: center;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 28px clamp(16px, 4vw, 48px) 40px;
+  min-height: calc(100vh - 54px);
+}
+.card {
+  align-self: center;
+  min-height: min(740px, calc(100vh - 90px));
+  padding: 44px clamp(28px, 4vw, 64px) 48px;
+  background: var(--surface);
+  border: 1px solid #c9cdd3;
+  border-radius: var(--radius);
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.08), 0 14px 36px rgba(16, 24, 40, 0.10);
+}
+.greeting {
+  margin: 0 0 44px;
+  font-size: clamp(1.6rem, 2.2vw, 2.2rem);
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: center;
+  color: #4a4f57;
+  white-space: pre-wrap;
+}
+.art { margin: 0; display: flex; justify-content: center; }
+.art img { width: 100%; max-width: 600px; height: auto; display: block; animation: float 6s ease-in-out infinite; will-change: transform; }
+/* The picture floats slowly up and down. */
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-14px); }
+}
+/* The rocket shown after sending: the animation lives inside the SVG itself.
+   The area keeps the size of the support picture's (square); the rocket is enlarged inside it. */
+.art.is-rocket { aspect-ratio: 1; align-items: center; }
+.art.is-rocket img { animation: none; transform: translateX(-70px) scale(1.28); transform-origin: center; }
+@media (prefers-reduced-motion: reduce) { .art img { animation: none; } }
+
+/* ---- Flow ---------------------------------------------------------------------- */
+/* Everything in the card hugs its right edge (flex-start in a right-to-left page). */
+.flow { display: flex; flex-direction: column; align-items: flex-start; gap: 32px; }
+.step { margin: 0; padding: 0; border: 0; width: 100%; display: flex; flex-direction: column; align-items: flex-start; }
+.step.is-in { animation: rise 260ms ease-out; }
+@keyframes rise { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .step.is-in { animation: none; } }
+
+/* Outlined field with a label that sits on the border once a value is chosen. */
+.field { position: relative; width: min(100%, 280px); }
+.field-select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 66px;
+  padding: 20px 18px 6px 46px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 1.2rem;
+  direction: rtl;
+  text-align: right;
+  text-align-last: right;
+  cursor: pointer;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+.field-select:hover { border-color: #aeb3ba; }
+.field-select:focus { outline: none; border-color: var(--field-focus); box-shadow: 0 0 0 1px var(--field-focus); }
+.field-select option { direction: rtl; text-align: right; }
+.field-label {
+  position: absolute;
+  right: 18px;
+  left: 46px;
+  top: 50%;
+  transform: translateY(-50%);
+  text-align: right;
+  color: var(--ink);
+  font-size: 1.2rem;
+  font-weight: 500;
+  pointer-events: none;
+  transition: top 140ms ease, font-size 140ms ease, color 140ms ease;
+}
+.field:not(.is-filled) .field-select { color: transparent; }
+/* The open list must never take the transparent color above: black on white, always. */
+.field-select option { color: #1c1e21; background: #ffffff; }
+.field.is-filled .field-label,
+.field:focus-within .field-label {
+  top: 0;
+  right: 14px;
+  left: auto;
+  padding: 0 6px;
+  background: var(--surface);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.field:focus-within .field-label { color: var(--ink); }
+.field-caret { position: absolute; left: 18px; top: 50%; width: 12px; height: 8px; margin-top: -4px; fill: var(--ink); pointer-events: none; }
+
+.step-title { width: 100%; padding: 0; margin: 0 0 16px; font-size: 1.4rem; font-weight: 700; text-align: right; }
+.chips { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 12px; }
+.chip {
+  min-width: 88px;
+  height: 46px;
+  padding: 0 22px;
+  border: 1.5px solid var(--chip-hover);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 1.15rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+.chip:hover { background: #e4e6eb; color: var(--ink); }
+.chip.is-selected, .chip.is-selected:hover { background: var(--chip-on); border-color: var(--chip-on); color: var(--chip-on-ink); font-weight: 700; }
+
+/* "הבקשה שלי" - the open text and the send button */
+#step-request { gap: 0; }
+.request-text {
+  width: 100%;
+  min-height: 150px;
+  padding: 14px 16px;
+  border: 1.5px solid #6f8fd8;
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.15rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+.request-text::placeholder { color: var(--ink); opacity: .75; }
+.request-text:focus { outline: none; border-color: var(--field-focus); box-shadow: 0 0 0 2px rgba(59, 91, 219, .18); }
+.form-error { margin: 8px 0 0; color: #b42318; font-size: 1rem; font-weight: 700; }
+.send-btn {
+  align-self: center;
+  width: min(100%, 320px);
+  height: 50px;
+  margin-top: 28px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 1.2rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(192, 48, 58, .28);
+  transition: background 140ms ease, transform 80ms ease;
+}
+.send-btn:hover { background: var(--accent-hover); }
+.send-btn:active { transform: translateY(1px); }
+.send-btn:focus-visible, .new-btn:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+/* ---- "הבקשה נשלחה" ---------------------------------------------------------------- */
+.sent-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; }
+.sent-art { width: min(100%, 520px); height: auto; }
+.sent-title { margin: 6px 0 0; font-size: 2.2rem; font-weight: 500; color: var(--ink); outline: none; }
+.new-btn {
+  height: 48px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 1.2rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.new-btn:hover { background: var(--accent-hover); }
+/* ---- "הפניות שלי": list view -------------------------------------------------------- */
+/* The top button on the list reads "חזרה ליצירת בקשה" with an arrow instead of the person icon. */
+.my-requests .icon-back { display: none; }
+.my-requests.is-back .icon-user { display: none; }
+.my-requests.is-back .icon-back { display: block; }
+.my-requests.is-back { padding: 0 14px 0 18px; }
+
+.requests-card { display: flex; flex-direction: column; padding-top: 24px; }
+/* Rows are grey rounded strips under a thin blue header line, as in the design. */
+.req-table { width: 100%; border-collapse: separate; border-spacing: 0 6px; table-layout: fixed; font-size: 1.1rem; color: var(--ink); }
+.req-table th {
+  padding: 10px 12px;
+  border-bottom: 1.5px solid #a9c4e8;
+  font-weight: 500;
+  text-align: right;
+  color: var(--ink);
+}
+.req-table td { padding: 10px 12px; background: #e9eaed; vertical-align: top; overflow-wrap: anywhere; font-size: 1rem; }
+.req-table td:first-child { border-radius: 0 6px 6px 0; }
+.req-table td:last-child { border-radius: 6px 0 0 6px; }
+.req-table tbody tr:hover td { background: #dfe1e5; }
+.col-num { width: 60px; }
+.col-date { width: 120px; }
+.col-topic { width: 130px; }
+.col-status { width: 120px; }
+.req-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 40px 0 80px;
+  font-size: 1.7rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+/* "בטל" - shows on the right of a row (over its number) while the mouse is on the row. */
+.req-table td.col-num { position: relative; }
+.cancel-btn {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+.cancel-btn:hover { background: var(--accent-hover); }
+.cancel-btn:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.req-table tbody tr:hover .cancel-btn,
+.req-table tbody tr:focus-within .cancel-btn { opacity: 1; pointer-events: auto; }
+.req-table tbody tr:hover .num,
+.req-table tbody tr:focus-within .num { visibility: hidden; }
+/* A touch screen has no hover: the button is always shown there. */
+@media (hover: none) {
+  .cancel-btn { opacity: 1; pointer-events: auto; }
+  .num { visibility: hidden; }
+}
+.req-table tbody tr.is-leaving td { opacity: 0; transition: opacity 200ms ease; }
+
+/* Loading after a request is deleted: a ring with "טוען נתונים..." under it, in the middle of the list. */
+.req-loading {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 72px 0 80px;
+  color: var(--ink);
+}
+.spinner {
+  width: 44px;
+  height: 44px;
+  border: 4px solid #dde1e6;
+  border-top-color: var(--blue);
+  border-radius: 50%;
+  animation: spin 800ms linear infinite;
+}
+.req-loading-text { font-size: 0.8rem; font-weight: 500; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Pop-up message in the bottom corner of the page: white card, green check. */
+.toast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--ink);
+  box-shadow: 0 6px 20px rgba(16, 24, 40, .16), 0 0 0 1px rgba(16, 24, 40, .05);
+  font-size: 0.95rem;
+  font-weight: 500;
+  white-space: nowrap;
+  animation: toast-in 220ms ease both;
+}
+.toast.is-out { animation: toast-out 260ms ease both; }
+.toast-icon { flex: none; width: 18px; height: 18px; border-radius: 50%; background: #43a047; display: inline-flex; align-items: center; justify-content: center; }
+.toast-icon svg { width: 11px; height: 11px; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes toast-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 1600ms; } .toast, .toast.is-out { animation: none; } }/* ---- Small screens ---------------------------------------------------------------- */
+@media (max-width: 860px) {
+  .home { grid-template-columns: 1fr; min-height: 0; }
+  .art { order: -1; }
+  .art img { max-width: 380px; }
+  .card { min-height: 0; padding: 32px 24px 36px; }
+  .greeting { font-size: 1.8rem; margin-bottom: 32px; }
+  .field { width: 100%; }
+}

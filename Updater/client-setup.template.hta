@@ -1,0 +1,282 @@
+﻿<!DOCTYPE html>
+<html dir="rtl" lang="he">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta http-equiv="x-ua-compatible" content="ie=edge">
+<title>מטריקס - התקנה במחשב</title>
+<hta:application
+  id="hebetSetup"
+  applicationname="HebetMatrixSetup"
+  border="thin"
+  borderstyle="normal"
+  caption="yes"
+  contextmenu="no"
+  innerborder="no"
+  maximizebutton="no"
+  minimizebutton="yes"
+  scroll="no"
+  selection="no"
+  showintaskbar="yes"
+  singleinstance="yes"
+  sysmenu="yes"
+  windowstate="normal">
+<script type="text/javascript">
+  (function () {
+    var w = 500, h = 380;
+    try {
+      window.resizeTo(w, h);
+      window.moveTo(Math.max(0, (screen.availWidth - w) / 2), Math.max(0, (screen.availHeight - h) / 2));
+    } catch (e) {}
+  })();
+</script>
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background-color: #07111f;
+    font-family: "Segoe UI", Arial, sans-serif; cursor: default; }
+  body { background-image: radial-gradient(ellipse 340px 260px at 50% 40%, rgba(0, 100, 224, 0.30), transparent 70%),
+    linear-gradient(180deg, #10284a 0%, #07111f 55%, #04101c 100%); }
+  .wrap { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: -ms-flexbox; display: flex;
+    -ms-flex-direction: column; flex-direction: column; -ms-flex-align: center; align-items: center;
+    -ms-flex-pack: center; justify-content: center; text-align: center; padding: 0 28px; }
+  .title { margin: 0; color: #fff; font-size: 24px; font-weight: 700; }
+  .sub { margin: 6px 0 0; color: rgba(255, 255, 255, 0.6); font-size: 13px; }
+  .status { margin: 22px 0 0; color: rgba(255, 255, 255, 0.9); font-size: 15px; line-height: 1.55; min-height: 70px; }
+  .status.is-error { color: #ffb4b4; }
+  .status.is-ok { color: #9be7b0; }
+  .bar { width: 150px; height: 3px; margin-top: 14px; overflow: hidden; border-radius: 99px; background: rgba(255, 255, 255, 0.14); }
+  .bar span { display: block; width: 42%; height: 100%; border-radius: 99px; background: #4da3ff;
+    animation: slide 1.15s ease-in-out infinite; }
+  @keyframes slide { 0% { transform: translateX(140%); } 100% { transform: translateX(-240%); } }
+  .btn { margin-top: 16px; height: 36px; padding: 0 22px; border: none; border-radius: 8px; background: #0064e0;
+    color: #fff; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .btn:hover { background: #0054c6; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1 class="title">מטריקס</h1>
+    <div class="sub">התקנה חד-פעמית במחשב הזה</div>
+    <div class="status" id="status">מתחיל…</div>
+    <div class="bar" id="bar"><span></span></div>
+    <button class="btn hidden" id="retry" type="button">נסו שוב</button>
+    <button class="btn hidden" id="done" type="button">סגירה</button>
+  </div>
+
+<script type="text/javascript">
+  // The folder of the Matrix on the network. The preparation tool (Updater\hebet-client-setup.ps1)
+  // writes it here, so nobody has to know where the folder is.
+  var FIXED_ROOT = "@@FIXED_ROOT@@";
+
+  var PORTS = [18765, 18766, 18767];
+  var START_WAIT_MS = 40000;
+  var AUTOSTART_WAIT_MS = 25000;
+  var fso, shell, root, script, readyPort = 0;
+
+  function $(id) { return document.getElementById(id); }
+
+  function setStatus(text, kind) {
+    var el = $("status");
+    el.innerText = text;
+    el.className = kind === "error" ? "status is-error" : (kind === "ok" ? "status is-ok" : "status");
+    $("bar").className = (kind === "error" || kind === "ok") ? "bar hidden" : "bar";
+    $("retry").className = kind === "error" ? "btn" : "btn hidden";
+    $("done").className = (kind === "error" || kind === "ok") ? "btn" : "btn hidden";
+  }
+
+  function norm(text) { return String(text || "").replace(/\\+$/, "").toLowerCase(); }
+
+  function jsonField(text, name) {
+    var m = new RegExp('"' + name + '"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"').exec(String(text || ""));
+    if (!m) return "";
+    return m[1].replace(/\\u([0-9a-fA-F]{4})|\\(.)/g, function (all, hex, ch) {
+      if (hex) return String.fromCharCode(parseInt(hex, 16));
+      return { n: "\n", r: "\r", t: "\t", b: "\b", f: "\f" }[ch] || ch;
+    });
+  }
+
+  function myUser() {
+    try { return shell.ExpandEnvironmentStrings("%USERNAME%"); } catch (e) { return ""; }
+  }
+
+  // Asks one port whether the running server belongs to this folder and this Windows user.
+  function probe(port, done) {
+    var req;
+    try {
+      req = new ActiveXObject("MSXML2.ServerXMLHTTP.6.0");
+      req.setTimeouts(700, 700, 700, 700);
+      req.open("GET", "http://127.0.0.1:" + port + "/api/info?t=" + new Date().getTime(), true);
+      req.send();
+    } catch (e) { done(false); return; }
+    var started = new Date().getTime();
+    (function check() {
+      var state = 0;
+      try { state = req.readyState; } catch (e) {}
+      if (state === 4) {
+        var ok = false;
+        try {
+          ok = req.status === 200 &&
+            req.getResponseHeader("X-Hebet-Project") === "1" &&
+            norm(jsonField(req.responseText, "root")) === norm(root) &&
+            norm(jsonField(req.responseText, "account")).split("\\").pop() === norm(myUser());
+        } catch (e) {}
+        done(ok);
+        return;
+      }
+      if (new Date().getTime() - started > 1500) { try { req.abort(); } catch (e) {} done(false); return; }
+      setTimeout(check, 60);
+    })();
+  }
+
+  function probeAll(index, done) {
+    if (index >= PORTS.length) { done(0); return; }
+    probe(PORTS[index], function (ok) {
+      if (ok) done(PORTS[index]);
+      else probeAll(index + 1, done);
+    });
+  }
+
+  // The same call for a server that is already running: a server of an older version
+  // is replaced by this one (and so learns to start by itself at logon).
+  function startServer() {
+    var ps = shell.ExpandEnvironmentStrings("%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe");
+    var cmd = '"' + ps + '" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + script + '"';
+    try { shell.CurrentDirectory = fso.GetParentFolderName(script); } catch (e) {}
+    try { shell.Environment("PROCESS")("HEBET_NO_BROWSER") = "1"; } catch (e) {}
+    shell.Run(cmd, 0, false);
+  }
+
+  function waitForServer(deadline, next) {
+    probeAll(0, function (port) {
+      if (port) { readyPort = port; next(true); return; }
+      if (new Date().getTime() > deadline) { next(false); return; }
+      setTimeout(function () { waitForServer(deadline, next); }, 400);
+    });
+  }
+
+  // The server writes its own start at logon (HKCU Run, or the Startup folder when the Run key
+  // is locked). This only checks that it did.
+  function autostartRegistered() {
+    try {
+      var v = shell.RegRead("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\\MatrixServer");
+      if (v) return true;
+    } catch (e) {}
+    try {
+      var startup = shell.SpecialFolders("Startup");
+      if (startup && fso.FileExists(startup + "\\Matrix Server.vbs")) return true;
+    } catch (e2) {}
+    return false;
+  }
+
+  function waitForAutostart(deadline, next) {
+    if (autostartRegistered()) { next(true); return; }
+    if (new Date().getTime() > deadline) { next(false); return; }
+    setTimeout(function () { waitForAutostart(deadline, next); }, 500);
+  }
+
+  // A shortcut "מטריקס" on the desktop that opens the launcher in the network folder.
+  // The shortcut object of Windows Script Host works in the ANSI code page of the computer: on a
+  // computer that is not set to Hebrew a Hebrew name or path is refused. So the Hebrew name is tried
+  // first, then an English one, and the short (8.3) form of the launcher's path when that is needed.
+  function makeShortcut() {
+    try {
+      var launcher = root + "\\\u05DE\u05D8\u05E8\u05D9\u05E7\u05E1.hta";
+      if (!fso.FileExists(launcher)) return false;
+      var desktop = shell.SpecialFolders("Desktop");
+      if (!desktop) return false;
+      var targets = [launcher];
+      try { targets.push(fso.GetFile(launcher).ShortPath); } catch (e1) {}
+      var names = ["\u05DE\u05D8\u05E8\u05D9\u05E7\u05E1.lnk", "Matrix.lnk"];
+      for (var n = 0; n < names.length; n++) {
+        for (var t = 0; t < targets.length; t++) {
+          try {
+            var path = desktop + "\\" + names[n];
+            var link = shell.CreateShortcut(path);
+            link.TargetPath = targets[t];
+            link.Save();
+            // The target was checked to exist before; the shortcut itself must have been written.
+            // (Its target is not read back: that read is ANSI-only and shows "?" for Hebrew.)
+            if (fso.FileExists(path) && fso.FileExists(targets[t])) return true;
+          } catch (e2) {}
+        }
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  function openBrowser(port) {
+    var url = "http://127.0.0.1:" + port + "/portal.html";
+    var candidates = [
+      shell.ExpandEnvironmentStrings("%ProgramFiles%") + "\\Google\\Chrome\\Application\\chrome.exe",
+      shell.ExpandEnvironmentStrings("%ProgramFiles(x86)%") + "\\Google\\Chrome\\Application\\chrome.exe",
+      shell.ExpandEnvironmentStrings("%LocalAppData%") + "\\Google\\Chrome\\Application\\chrome.exe"
+    ];
+    for (var i = 0; i < candidates.length; i++) {
+      try {
+        if (fso.FileExists(candidates[i])) { shell.Run('"' + candidates[i] + '" ' + url, 1, false); return; }
+      } catch (e) {}
+    }
+    try { shell.Run(url, 1, false); } catch (e2) {}
+  }
+
+  function run() {
+    setStatus("בודק שיש גישה לתיקיית המטריקס ברשת…");
+    setTimeout(function () {
+      var reachable = false;
+      try {
+        reachable = fso.FileExists(script) && fso.FileExists(root + "\\Matrix\\web\\portal.html");
+      } catch (e) {}
+      if (!reachable) {
+        setStatus("אין גישה לתיקיית המטריקס ברשת. בדקו שיש חיבור לרשת (או ל-VPN) ונסו שוב.", "error");
+        return;
+      }
+      setStatus("מפעיל את המטריקס במחשב הזה…");
+      try { startServer(); } catch (e) {
+        setStatus("לא הצלחנו להפעיל את המטריקס. " + (e.message || ""), "error");
+        return;
+      }
+      waitForServer(new Date().getTime() + START_WAIT_MS, function (up) {
+        if (!up) {
+          setStatus("המטריקס לא עלה. ודאו שיש גישה לתיקייה ונסו שוב.", "error");
+          return;
+        }
+        setStatus("מסדר שהמטריקס יעלה לבד בכל הפעלה של המחשב…");
+        waitForAutostart(new Date().getTime() + AUTOSTART_WAIT_MS, function (registered) {
+          var shortcut = makeShortcut();
+          openBrowser(readyPort);
+          if (registered) {
+            setStatus("ההתקנה הושלמה. מעכשיו הסימנייה שלכם בדפדפן תעבוד גם אחרי הפעלה מחדש של המחשב." +
+              (shortcut ? " נוסף גם קיצור «מטריקס» בשולחן העבודה." : ""), "ok");
+          } else {
+            setStatus("המטריקס נפתח, אבל במחשב הזה לא אפשר להגדיר הפעלה אוטומטית (כנראה חסימה של הארגון). " +
+              "אחרי הפעלה מחדש של המחשב פתחו אותו דרך הקיצור «מטריקס» בשולחן העבודה." +
+              (shortcut ? "" : " אם אין קיצור, פנו למי שמנהל את המערכת."), "error");
+            $("retry").className = "btn hidden";
+          }
+        });
+      });
+    }, 150);
+  }
+
+  window.onload = function () {
+    try {
+      fso = new ActiveXObject("Scripting.FileSystemObject");
+      shell = new ActiveXObject("WScript.Shell");
+      root = String(FIXED_ROOT || "").replace(/\\+$/, "");
+      script = root + "\\Matrix\\server\\hebet-server.ps1";
+    } catch (e) {
+      setStatus("לא הצלחנו להתחיל את ההתקנה במחשב הזה.", "error");
+      return;
+    }
+    if (!root || root.indexOf("@@") === 0) {
+      setStatus("הקובץ הזה לא הוכן נכון: חסר נתיב התיקייה. בקשו קובץ חדש ממי שמנהל את המערכת.", "error");
+      return;
+    }
+    $("retry").onclick = run;
+    $("done").onclick = function () { window.close(); };
+    document.onkeydown = function () { if (window.event && window.event.keyCode === 27) window.close(); };
+    run();
+  };
+</script>
+</body>
+</html>

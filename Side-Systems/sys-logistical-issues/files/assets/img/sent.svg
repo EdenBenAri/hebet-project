@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 300" role="img" aria-label="הבקשה נשלחה">
+  <defs>
+    <clipPath id="c"><circle cx="160" cy="150" r="140"/></clipPath>
+  </defs>
+  <circle cx="160" cy="150" r="140" fill="#f6dcdf"/>
+  <g clip-path="url(#c)">
+    <!-- stars -->
+    <g fill="#8e1f27">
+      <circle cx="88" cy="60" r="3"/><circle cx="130" cy="42" r="2.5"/><circle cx="196" cy="48" r="3"/>
+      <circle cx="232" cy="70" r="2"/><circle cx="70" cy="104" r="2.5"/><circle cx="252" cy="110" r="3"/>
+      <circle cx="112" cy="88" r="2"/><circle cx="214" cy="96" r="2"/><circle cx="160" cy="70" r="2"/>
+      <path d="M150 34l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>
+      <path d="M240 36l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>
+      <path d="M98 128l1.6 4.4 4.4 1.6-4.4 1.6-1.6 4.4-1.6-4.4-4.4-1.6 4.4-1.6z"/>
+      <path d="M226 132l1.6 4.4 4.4 1.6-4.4 1.6-1.6 4.4-1.6-4.4-4.4-1.6 4.4-1.6z"/>
+    </g>
+    <!-- poles -->
+    <rect x="92" y="118" width="5" height="190" rx="2" fill="#b9a3a6"/>
+    <rect x="223" y="118" width="5" height="190" rx="2" fill="#b9a3a6"/>
+    <circle cx="94.5" cy="116" r="5" fill="#b9a3a6"/>
+    <circle cx="225.5" cy="116" r="5" fill="#b9a3a6"/>
+    <!-- flags -->
+    <path d="M92 124c-26 10-50-6-80 4v58c30-10 54 6 80-4z" fill="#c0303a"/>
+    <path d="M228 124c26 10 50-6 80 4v58c-30-10-54 6-80-4z" fill="#c0303a"/>
+    <path d="M12 150c30-10 54 6 80-4" fill="none" stroke="#e58a91" stroke-width="3" opacity=".7"/>
+    <path d="M228 146c26 10 50-6 80 4" fill="none" stroke="#e58a91" stroke-width="3" opacity=".7"/>
+    <!-- podium / ground -->
+    <path d="M110 300c0-60 22-96 50-96s50 36 50 96z" fill="#fbf3f4"/>
+    <!-- check badge -->
+    <circle cx="160" cy="170" r="30" fill="#c0303a"/>
+    <circle cx="160" cy="170" r="30" fill="none" stroke="#ffffff" stroke-width="4"/>
+    <path d="M146 171l10 10 19-21" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

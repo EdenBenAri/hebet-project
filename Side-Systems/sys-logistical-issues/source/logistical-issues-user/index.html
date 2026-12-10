@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <!-- The Matrix reads this number when the system is added or updated (see version.json). -->
+  <meta name="matrix-version" content="1.0">
+  <!-- Keys that stay in this browser only; everything else is saved in the Matrix folder. -->
+  <meta name="matrix-local-keys" content="li-local:*">
+  <title>פניות לוגיסטיות</title>
+  <link rel="icon" href="assets/img/support.webp" type="image/webp">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <!-- One button, two faces: "הפניות שלי" on the form, "חזרה ליצירת בקשה" on the list. -->
+    <button type="button" class="my-requests" id="my-requests-btn">
+      <svg class="icon-user" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"></path></svg>
+      <span id="my-requests-label">הפניות שלי</span>
+      <svg class="icon-back" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg>
+    </button>
+    <div class="today" aria-label="התאריך היום">
+      <span id="today-day"></span>
+      <time id="today-date"></time>
+    </div>
+  </header>
+
+  <main class="home">
+    <!-- View 2: "הפניות שלי" - the user's requests -->
+    <section class="card requests-card" id="view-requests" aria-label="הפניות שלי" hidden>
+      <table class="req-table">
+        <thead>
+          <tr>
+            <th scope="col" class="col-num">#</th>
+            <th scope="col" class="col-date">תאריך</th>
+            <th scope="col" class="col-text">תוכן בקשה</th>
+            <th scope="col" class="col-topic">נושא</th>
+            <th scope="col" class="col-status">סטטוס</th>
+          </tr>
+        </thead>
+        <tbody id="req-rows"></tbody>
+      </table>
+      <!-- Shown for a moment after a request is deleted, before the list is drawn again. -->
+      <div class="req-loading" id="req-loading" role="status" aria-live="polite" hidden>
+        <span class="spinner" aria-hidden="true"></span>
+        <span class="req-loading-text">טוען נתונים...</span>
+      </div>
+      <p class="req-empty" id="req-empty">אין בקשות פתוחות</p>
+    </section>
+
+    <!-- View 1: new request -->
+    <section class="card" id="view-form" aria-labelledby="greeting">
+      <h1 class="greeting" id="greeting">שלום, איך אפשר לסייע?</h1>
+
+      <form class="flow" id="flow" autocomplete="off" novalidate>
+        <!-- Step 1: domain -->
+        <div class="field" id="field-domain">
+          <select id="domain" class="field-select" aria-label="תחום"></select>
+          <label for="domain" class="field-label">תחום</label>
+          <svg class="field-caret" viewBox="0 0 10 6" aria-hidden="true"><path d="M0 0l5 6 5-6z"/></svg>
+        </div>
+
+        <!-- Step 2: office -->
+        <fieldset class="step" id="step-office" hidden>
+          <legend class="step-title">בחר משרד:</legend>
+          <div class="chips" id="offices" role="radiogroup" aria-label="משרד"></div>
+        </fieldset>
+
+        <!-- Step 3: topic -->
+        <div class="step" id="step-topic" hidden>
+          <div class="field" id="field-topic">
+            <select id="topic" class="field-select" aria-label="נושא"></select>
+            <label for="topic" class="field-label">נושא</label>
+            <svg class="field-caret" viewBox="0 0 10 6" aria-hidden="true"><path d="M0 0l5 6 5-6z"/></svg>
+          </div>
+        </div>
+
+        <!-- Step 4: the request itself -->
+        <div class="step" id="step-request" hidden>
+          <label for="request-text" class="step-title">הבקשה שלי:</label>
+          <textarea id="request-text" class="request-text" rows="4" maxlength="2000" placeholder="טקסט פתוח"></textarea>
+          <p class="form-error" id="form-error" role="alert" hidden></p>
+          <button type="submit" class="send-btn" id="send-btn">שליחה</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- View 3: the request was sent -->
+    <section class="card sent-card" id="view-sent" aria-labelledby="sent-title" hidden>
+      <img class="sent-art" src="assets/img/sent.svg" alt="">
+      <h2 class="sent-title" id="sent-title" tabindex="-1">הבקשה נשלחה</h2>
+      <button type="button" class="new-btn" id="new-request-btn">יצירת בקשה חדשה</button>
+    </section>
+
+    <figure class="art" id="side-art" aria-hidden="true">
+      <img id="side-art-img" src="assets/img/support.webp" alt="" width="512" height="512">
+    </figure>
+  </main>
+
+  <!-- Pop-up message (bottom corner): "נוספה משימה בהצלחה", "הבקשה נמחקה". -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/identity.js"></script>
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>

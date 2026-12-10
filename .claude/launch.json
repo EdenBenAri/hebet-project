@@ -2,10 +2,10 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "hebet-static",
+      "name": "matrix-server",
       "runtimeExecutable": "powershell.exe",
-      "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "C:\\Users\\mitkan\\AppData\\Local\\Temp\\claude\\c5a5b7c1458c7b1e\\6cdef291-b8e4-4cf7-acb7-bc217a97d215\\scratchpad\\serve.ps1", "-Root", "C:\\Users\\mitkan\\Desktop\\hebet-project\\Data"],
-      "port": 8765
+      "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "C:\\Users\\mitkan\\Desktop\\hebet-project\\Matrix\\server\\hebet-server.ps1"],
+      "port": 18765
     }
   ]
 }

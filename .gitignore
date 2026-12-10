@@ -1,10 +1,12 @@
 # Customer data - never commit, never overwrite on update
+Matrix/data/
+Side-Systems/Tekken/data/
+Side-Systems/*/data/
+Side-Systems/*/backups/
+Side-Systems/*/initial-data.json
 hebet-data.txt
 hebet-data.txt.tmp
-backups/
 hebet-server.log
 *.tmp
-system-data/
+backups/
 logins/
-permissions.json
-manager-sides/

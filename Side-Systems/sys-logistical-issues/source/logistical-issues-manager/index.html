@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <!-- Set by tools\pack.ps1 from version.json. -->
+  <meta name="matrix-version" content="1.0">
+  <!-- Keys that stay in this browser only (nothing here is saved to the Matrix folder). -->
+  <meta name="matrix-local-keys" content="li-local:*">
+  <title>פניות לוגיסטיות - צד מנהל</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231f5fa8'/%3E%3Crect x='18' y='14' width='28' height='36' rx='5' fill='%23fff'/%3E%3Cpath d='M24 30l4 4 8-9' fill='none' stroke='%231f5fa8' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+  <div class="shell">
+
+    <!-- Right side: where we are, and which requests -->
+    <aside class="side" aria-label="תפריט">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 64 64" width="40" height="40" aria-hidden="true">
+          <rect width="64" height="64" rx="14" fill="#1f5fa8"/>
+          <rect x="18" y="14" width="28" height="36" rx="5" fill="#fff"/>
+          <rect x="26" y="10" width="12" height="8" rx="3" fill="#cfe0f5" stroke="#1f5fa8" stroke-width="2"/>
+          <path d="M24 30l4 4 8-9" fill="none" stroke="#1f5fa8" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M24 42h16" stroke="#9db8d9" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        <div class="brand-text">
+          <strong>פניות לוגיסטיות</strong>
+          <span>צד מנהל</span>
+        </div>
+      </div>
+
+      <nav class="nav" id="nav" aria-label="סוג בקשות">
+        <button type="button" class="nav-item is-on" data-view="open"><span>בקשות פתוחות</span><b class="nav-count" id="count-open">0</b></button>
+        <button type="button" class="nav-item" data-view="closed"><span>בקשות סגורות</span><b class="nav-count" id="count-closed">0</b></button>
+        <button type="button" class="nav-item" data-view="all"><span>כל הבקשות</span><b class="nav-count" id="count-all">0</b></button>
+      </nav>
+
+      <div class="side-foot">
+        <div class="conn" id="conn" role="status" aria-live="polite">
+          <span class="conn-dot" aria-hidden="true"></span>
+          <span class="conn-text" id="conn-text">מתחבר…</span>
+        </div>
+        <div class="ver" id="ver"></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="top">
+        <div class="who" id="who" hidden>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"></path></svg>
+          <span id="who-name"></span>
+        </div>
+        <div class="today" aria-label="התאריך היום"><span id="today-day"></span> <time id="today-date"></time></div>
+      </header>
+
+      <div class="search">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+        <input type="search" id="q" placeholder="חיפוש לפי מספר, שם, נושא או תוכן…" aria-label="חיפוש בקשות" autocomplete="off" spellcheck="false">
+      </div>
+
+      <div class="title-row">
+        <h1 class="title"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#1f5fa8"/><path d="M12 11v6M12 7.5v.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg><span id="title">בקשות פתוחות</span></h1>
+        <span class="summary" id="summary"></span>
+        <button type="button" class="ghost-btn" id="export-btn" title="ייצוא הרשימה המוצגת לקובץ שנפתח ב-Excel">ייצוא ל-Excel</button>
+      </div>
+
+      <div class="filters" id="filters" aria-label="סינון"></div>
+
+      <div class="banner" id="banner" role="alert" hidden>
+        <span id="banner-text"></span>
+        <button type="button" id="banner-retry" hidden>נסו שוב</button>
+      </div>
+
+      <div class="table-wrap" id="table-wrap">
+        <table class="grid" aria-describedby="summary">
+          <thead><tr id="head-row"></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p class="empty" id="empty" hidden></p>
+        <div class="more-row"><button type="button" class="ghost-btn" id="more" hidden>הצג עוד</button></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- One request, in full -->
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dr-title" hidden>
+    <header class="dr-head">
+      <h2 id="dr-title"></h2>
+      <button type="button" class="icon-btn" id="dr-close" aria-label="סגירה">×</button>
+    </header>
+    <div class="dr-body">
+      <p class="dr-cancelled" id="dr-cancelled" hidden></p>
+      <dl class="facts" id="dr-facts"></dl>
+      <h3>פרטי הבקשה <small>(כפי שנשלחו; אפשר לתקן)</small></h3>
+      <section class="dr-form" aria-label="פרטי הבקשה">
+        <label class="f"><span>תחום</span><select id="dr-domain"></select></label>
+        <label class="f"><span>משרד</span><select id="dr-office"></select></label>
+        <label class="f"><span>נושא</span><select id="dr-topic"></select></label>
+        <p class="hint wide" id="dr-class-hint" role="status" hidden></p>
+        <label class="f wide"><span>תוכן הבקשה</span><textarea id="dr-text" rows="4" maxlength="2000"></textarea></label>
+        <p class="hint wide" id="dr-orig" hidden></p>
+      </section>
+      <h3>טיפול</h3>
+      <section class="dr-form" aria-label="טיפול בבקשה">
+        <label class="f"><span>סטטוס</span><select id="dr-status"></select></label>
+        <label class="f"><span>דחיפות</span><select id="dr-priority"></select></label>
+        <label class="f"><span>תאריך סיום משוער</span><input type="date" id="dr-eta"></label>
+        <label class="f"><span>מטפל</span>
+          <span class="inline"><input type="text" id="dr-assignee" maxlength="80" autocomplete="off"><button type="button" class="ghost-btn" id="dr-me">אני</button></span>
+        </label>
+        <label class="f wide"><span>הערת מנהל <small>(פנימית, לא מוצגת למבקש)</small></span><textarea id="dr-note" rows="3" maxlength="1000"></textarea></label>
+      </section>
+      <section>
+        <h3>היסטוריה</h3>
+        <ol class="log" id="dr-log"></ol>
+      </section>
+    </div>
+  </aside>
+
+  <div class="pop" id="pop" hidden></div>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/identity.js"></script>
+  <script src="assets/js/bridge.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>

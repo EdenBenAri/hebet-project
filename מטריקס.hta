@@ -128,7 +128,7 @@
 </head>
 <body>
   <div class="wrap">
-    <div class="logo"><img id="loader" src="Data/Heber_Loader.gif" alt=""></div>
+    <div class="logo"><img id="loader" src="Matrix/web/Heber_Loader.gif" alt=""></div>
     <div class="title">מטריקס</div>
     <div class="status" id="status">פותח את הפרויקט</div>
     <div class="bar" id="bar"><span></span></div>
@@ -139,7 +139,7 @@
 <script type="text/javascript">
   var PORTS = [18765, 18766, 18767];
   var WAIT_MS = 25000;
-  var fso, shell, appDir, dataDir;
+  var fso, shell, appDir, place;
 
   function $(id) { return document.getElementById(id); }
 
@@ -182,20 +182,32 @@
     return path;
   }
 
-  function hasData(dir) {
+  // Where the Matrix is in a project folder: Matrix\server\hebet-server.ps1 (the
+  // project folder is the server's root), or - an installation not updated yet -
+  // the old single Data folder. Returns { root, script, version } or null.
+  function locate(dir) {
     try {
-      return !!dir &&
-        fso.FileExists(dir + "\\Data\\hebet-server.ps1") &&
-        fso.FileExists(dir + "\\Data\\index.html");
-    } catch (e) { return false; }
+      if (!dir) return null;
+      var script = dir + "\\Matrix\\server\\hebet-server.ps1";
+      if (fso.FileExists(script) && fso.FileExists(dir + "\\Matrix\\web\\portal.html")) {
+        return { root: dir, script: script, version: dir + "\\Matrix\\config\\version.json" };
+      }
+      script = dir + "\\Data\\hebet-server.ps1";
+      if (fso.FileExists(script) && (fso.FileExists(dir + "\\Data\\portal.html") || fso.FileExists(dir + "\\Data\\index.html"))) {
+        return { root: dir + "\\Data", script: script, version: dir + "\\Data\\version.json" };
+      }
+    } catch (e) {}
+    return null;
   }
+
+  function hasData(dir) { return !!locate(dir); }
 
   // The folder of this .hta file. Several sources are tried, because the
   // folder can be on a local disk, a mapped drive or a network share with
   // Hebrew names, and each source breaks on some machines.
   function getAppDir() {
     var list = [];
-    try { list.push(parentOf(parentOf(urlToPath($("loader").src)))); } catch (e) {}
+    try { list.push(parentOf(parentOf(parentOf(urlToPath($("loader").src))))); } catch (e) {}
     try { list.push(parentOf(urlToPath(location.href))); } catch (e) {}
     try { list.push(parentOf(urlToPath(document.URL))); } catch (e) {}
     try { list.push(parentOf(commandLinePath())); } catch (e) {}
@@ -228,10 +240,11 @@
     try { return shell.ExpandEnvironmentStrings("%USERNAME%"); } catch (e) { return ""; }
   }
 
-  // גרסת התוכנה מ-Data\version.json. כל עדכון שמכינים ללקוח מעלה את המספר.
+  // גרסת התוכנה מ-Matrix\config\version.json. כל עדכון שמכינים ללקוח מעלה את המספר.
   function readAppVersion() {
     try {
-      var path = dataDir + "\\version.json";
+      if (!place) return "";
+      var path = place.version;
       if (!fso.FileExists(path)) return "";
       var ts = fso.OpenTextFile(path, 1, false, 0);
       var text = ts.ReadAll();
@@ -248,13 +261,13 @@
 
   function startServer() {
     var ps = shell.ExpandEnvironmentStrings("%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe");
-    var script = dataDir + "\\hebet-server.ps1";
+    var script = place.script;
     var cmd = '"' + ps + '" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + script + '"';
-    try { shell.CurrentDirectory = dataDir; } catch (e) {}
+    try { shell.CurrentDirectory = fso.GetParentFolderName(script); } catch (e) {}
     shell.Run(cmd, 0, false);
   }
 
-  // Asks one port whether the running server belongs to this Data folder.
+  // Asks one port whether the running server belongs to this project folder.
   function probe(port, done) {
     var req;
     try {
@@ -277,7 +290,7 @@
           // (on a shared computer another person's server would show their name).
           ok = req.status === 200 &&
             req.getResponseHeader("X-Hebet-Project") === "1" &&
-            norm(jsonField(req.responseText, "root")) === norm(dataDir) &&
+            norm(jsonField(req.responseText, "root")) === norm(place.root) &&
             norm(jsonField(req.responseText, "account")).split("\\").pop() === norm(myUser());
         } catch (e) {}
         done(ok);
@@ -318,15 +331,16 @@
   function launch() {
     setStatus("פותח את הפרויקט");
     try {
-      if (!hasData(appDir)) {
+      place = locate(appDir);
+      if (!place) {
         // Look again: the window may have been opened before the share was reachable.
         appDir = getAppDir();
-        dataDir = appDir + "\\Data";
+        place = locate(appDir);
         showAppVersion();
       }
-      if (!hasData(appDir)) {
-        setStatus("התיקייה Data חסרה או לא שלמה ליד הקובץ הזה.", true);
-        $("status").title = dataDir;
+      if (!place) {
+        setStatus("התיקייה Matrix חסרה או לא שלמה ליד הקובץ הזה.", true);
+        $("status").title = appDir + "\\Matrix";
         return;
       }
       startServer();
@@ -342,7 +356,7 @@
       fso = new ActiveXObject("Scripting.FileSystemObject");
       shell = new ActiveXObject("WScript.Shell");
       appDir = getAppDir();
-      dataDir = appDir + "\\Data";
+      place = locate(appDir);
       showAppVersion();
     } catch (e) {
       setStatus("לא הצלחנו לקרוא את תיקיית הפרויקט.", true);
