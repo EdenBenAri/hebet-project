@@ -563,10 +563,11 @@
       if (done && !m.closed) items.push({ label: "סימון כהושלם", run: function () { apply(id, { status: done.name }); } });
       if (m.closed) items.push({ label: "פתיחה מחדש", run: function () { apply(id, { status: working ? working.name : first }); } });
     }
+    items.push({ label: "מחיקת בקשה", danger: true, run: function () { removeRequest(id); } });
     openPop(anchor, function (box) {
       box.className = "pop pop-list";
       items.forEach(function (it) {
-        var b = el("button", "opt", it.label);
+        var b = el("button", "opt" + (it.danger ? " is-danger" : ""), it.label);
         b.type = "button";
         b.addEventListener("click", function () { closePop(); it.run(); });
         box.appendChild(b);
@@ -609,6 +610,23 @@
     box.hidden = false;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { box.hidden = true; }, tone === "bad" ? 7000 : 2600);
+  }
+
+  // Deletes the request for good (from the shared data). Confirm first; unlike a user cancel, nothing is kept.
+  function removeRequest(id) {
+    var m = byId(id);
+    if (!m) { toast("הבקשה לא נמצאה. ייתכן שהיא כבר נמחקה.", "bad"); return Promise.resolve(false); }
+    var label = m.num ? ("בקשה מספר " + m.num) : "הבקשה";
+    if (!window.confirm("למחוק את " + label + " לצמיתות?\nלא ניתן לשחזר אותה.")) return Promise.resolve(false);
+    return bridge.remove(id).then(function (done) {
+      if (!done) { toast("הבקשה לא נמצאה. ייתכן שהיא כבר נמחקה.", "bad"); return false; }
+      if (state.openId === id) closeDrawer();
+      toast("הבקשה נמחקה");
+      return true;
+    }, function () {
+      toast("המחיקה לא נשמרה. בדקו את החיבור ונסו שוב.", "bad");
+      return false;
+    });
   }
 
   // patch: { status, priority, eta, assignee, managerNote, domain, office, topic, text } - only the
@@ -812,6 +830,9 @@
   function wireDrawer() {
     $("dr-close").addEventListener("click", closeDrawer);
     $("scrim").addEventListener("click", closeDrawer);
+    $("dr-delete").addEventListener("click", function () {
+      if (state.openId) removeRequest(state.openId);
+    });
     $("dr-domain").addEventListener("change", function () { changeClassification("domain", this.value); });
     $("dr-office").addEventListener("change", function () { changeClassification("office", this.value); });
     $("dr-topic").addEventListener("change", function () { changeClassification("topic", this.value); });

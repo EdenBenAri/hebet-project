@@ -1479,17 +1479,28 @@
   var $ = function (id) { return document.getElementById(id); };
 
   // ---------- Storage ----------
+  // If load fails, keep save blocked so we never write [] over a full shared store.
+  var loadFailed = false;
   function load() {
+    loadFailed = false;
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
-      projects = raw ? JSON.parse(raw) : [];
-      if (!Array.isArray(projects)) projects = [];
+      if (!raw) { projects = []; return; }
+      var parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) {
+        loadFailed = true;
+        projects = [];
+        toast('שגיאה בטעינת הנתונים — השמירה נחסמה כדי לא למחוק את הרשימה');
+        return;
+      }
+      projects = parsed;
       var hadNotes = projects.some(function (p) { return (p.note || '').trim() || p.statusBy !== undefined || p.statusDue !== undefined || (p.designer || '').trim() || (p.programmer || '').trim(); });
       projects.forEach(migrate);
       if (hadNotes || migratedSomething) setTimeout(save, 0); // keep the notes that just moved into the journal
     } catch (e) {
+      loadFailed = true;
       projects = [];
-      toast('שגיאה בטעינת הנתונים מהדפדפן');
+      toast('שגיאה בטעינת הנתונים — השמירה נחסמה כדי לא למחוק את הרשימה');
     }
   }
   // ---------- Safety copies (previous versions) ----------
@@ -1521,6 +1532,10 @@
   }
 
   function save() {
+    if (loadFailed) {
+      alert('השמירה חסומה: הנתונים לא נטענו כראוי. רעננו את הדף או שחזרו מגיבוי — כדי לא למחוק את הרשימה.');
+      return;
+    }
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
     } catch (e) {

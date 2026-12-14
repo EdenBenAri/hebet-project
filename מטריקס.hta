@@ -132,7 +132,7 @@
     <div class="title">מטריקס</div>
     <div class="status" id="status">פותח את הפרויקט</div>
     <div class="bar" id="bar"><span></span></div>
-    <div class="version" id="boot-version">גרסה 1.1</div>
+    <div class="version" id="boot-version"></div>
     <button class="retry hidden" id="retry" type="button">נסו שוב</button>
   </div>
 
@@ -260,6 +260,10 @@
   }
 
   function startServer() {
+    // The launcher itself opens the browser once the server answers, so the
+    // new process must not open a second window (and must not inherit a
+    // leftover HEBET_NO_BROWSER=0 from a previous try).
+    try { shell.Environment("Process")("HEBET_NO_BROWSER") = "1"; } catch (e) {}
     var ps = shell.ExpandEnvironmentStrings("%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe");
     var script = place.script;
     var cmd = '"' + ps + '" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + script + '"';
@@ -267,7 +271,27 @@
     shell.Run(cmd, 0, false);
   }
 
+  // Opens the systems home screen in the default browser. The launcher used to
+  // rely on the server process for this; when a server was already running (or
+  // Open-Browser failed on this machine) the HTA closed with "opened" and
+  // nothing appeared.
+  function openBrowser(port) {
+    var url = "http://127.0.0.1:" + port + "/portal.html";
+    try {
+      shell.Run('cmd.exe /c start "" "' + url + '"', 0, false);
+      return;
+    } catch (e) {}
+    try { shell.Run('"' + url + '"', 1, false); } catch (e2) {}
+  }
+
+  function finishOpen(port) {
+    openBrowser(port);
+    setStatus("הפרויקט נפתח בדפדפן");
+    setTimeout(function () { window.close(); }, 1400);
+  }
+
   // Asks one port whether the running server belongs to this project folder.
+  // done(port) with the working port, or done(0) when it is not ours.
   function probe(port, done) {
     var req;
     try {
@@ -276,7 +300,7 @@
       req.open("GET", "http://127.0.0.1:" + port + "/api/info?t=" + new Date().getTime(), true);
       req.send();
     } catch (e) {
-      done(false);
+      done(0);
       return;
     }
     var started = new Date().getTime();
@@ -293,12 +317,12 @@
             norm(jsonField(req.responseText, "root")) === norm(place.root) &&
             norm(jsonField(req.responseText, "account")).split("\\").pop() === norm(myUser());
         } catch (e) {}
-        done(ok);
+        done(ok ? port : 0);
         return;
       }
       if (new Date().getTime() - started > 1500) {
         try { req.abort(); } catch (e) {}
-        done(false);
+        done(0);
         return;
       }
       setTimeout(check, 60);
@@ -306,18 +330,17 @@
   }
 
   function probeAll(index, done) {
-    if (index >= PORTS.length) { done(false); return; }
-    probe(PORTS[index], function (ok) {
-      if (ok) done(true);
+    if (index >= PORTS.length) { done(0); return; }
+    probe(PORTS[index], function (port) {
+      if (port) done(port);
       else probeAll(index + 1, done);
     });
   }
 
   function waitForServer(deadline) {
-    probeAll(0, function (ok) {
-      if (ok) {
-        setStatus("הפרויקט נפתח בדפדפן");
-        setTimeout(function () { window.close(); }, 1400);
+    probeAll(0, function (port) {
+      if (port) {
+        finishOpen(port);
         return;
       }
       if (new Date().getTime() > deadline) {
@@ -343,12 +366,26 @@
         $("status").title = appDir + "\\Matrix";
         return;
       }
-      startServer();
     } catch (e) {
       setStatus("לא הצלחנו להפעיל את הפרויקט. " + (e.message || ""), true);
       return;
     }
-    waitForServer(new Date().getTime() + WAIT_MS);
+    // Already up for this folder: open the browser and stop. Starting another
+    // server here used to race the one that was running and sometimes left the
+    // bookmark on a dead port.
+    probeAll(0, function (port) {
+      if (port) {
+        finishOpen(port);
+        return;
+      }
+      try {
+        startServer();
+      } catch (e) {
+        setStatus("לא הצלחנו להפעיל את הפרויקט. " + (e.message || ""), true);
+        return;
+      }
+      waitForServer(new Date().getTime() + WAIT_MS);
+    });
   }
 
   window.onload = function () {

@@ -123,6 +123,8 @@ button:disabled { cursor: default; }
 }
 .ghost-btn:hover:not(:disabled) { background: #eef1f5; border-color: #c4c8ce; }
 .ghost-btn:disabled { opacity: .5; }
+.ghost-btn.is-danger { color: var(--late); border-color: #f0c4c8; }
+.ghost-btn.is-danger:hover:not(:disabled) { background: #fdecee; border-color: #e8a0a6; color: var(--late); }
 
 /* ---- תחומים ומשרדים -------------------------------------------------------------------------- */
 .main.is-catalog .search, .main.is-catalog .title-row, .main.is-catalog .filters, .main.is-catalog .table-wrap { display: none; }
@@ -265,6 +267,8 @@ button:disabled { cursor: default; }
 .opt { display: flex; align-items: center; gap: 10px; width: 100%; height: 38px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; font-size: 0.98rem; text-align: right; white-space: nowrap; }
 .opt:hover { background: #eef1f5; }
 .opt.is-current { font-weight: 800; background: var(--brand-soft); }
+.opt.is-danger { color: var(--late); font-weight: 700; }
+.opt.is-danger:hover { background: #fdecee; }
 .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; flex: none; }
 .pop-date { display: flex; align-items: center; gap: 8px; padding: 10px; }
 .pop-date input { height: 36px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; }
@@ -284,6 +288,10 @@ button:disabled { cursor: default; }
 .dr-body { flex: 1; overflow-y: auto; padding: 8px 22px 28px; }
 .dr-body h3 { margin: 20px 0 8px; font-size: 1rem; font-weight: 800; }
 .dr-cancelled { margin: 14px 0 0; padding: 10px 14px; border-radius: 8px; background: #f1f2f4; border-inline-start: 4px solid var(--tone-off); font-weight: 500; }
+.dr-foot {
+  display: flex; justify-content: flex-start; gap: 10px;
+  padding: 12px 22px; border-top: 1px solid var(--line); background: var(--surface);
+}
 
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 16px 0 0; }
 .facts dt { color: var(--muted); font-weight: 500; }

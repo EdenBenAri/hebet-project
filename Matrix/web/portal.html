@@ -1319,7 +1319,7 @@
       <img class="boot-loader" src="Heber_Loader.gif" alt="">
       <p class="boot-title">מטריקס</p>
       <div class="boot-bar" aria-hidden="true"><span></span></div>
-      <p class="boot-version" id="boot-version">גרסה 1.1</p>
+      <p class="boot-version" id="boot-version"></p>
     </div>
   </div>
   <script>
@@ -1339,6 +1339,7 @@
     <nav class="topbar-nav" aria-label="ניווט ראשי">
       <a href="#top" data-section="top" class="is-active" aria-current="location">ראשי</a>
       <a href="#systems-section" data-section="systems-section">מערכות</a>
+      <a href="#handbook-section" data-section="handbook-section" id="nav-handbook" hidden>שימושון</a>
       <a href="#events-section" data-section="events-section" id="nav-events" hidden>יומן אירועים</a>
     </nav>
     <span class="user-chip" id="user-chip" hidden><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"></path></svg><span class="user-name" id="user-name"></span></span>
@@ -1406,6 +1407,24 @@
           </button>
         </div>
         <div class="cards-dots" id="cards-dots" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="handbook-title" id="handbook-section" hidden>
+      <h2 class="section-title" id="handbook-title">שימושון</h2>
+      <div class="band">
+        <div class="cards-carousel" id="cards-handbook-carousel">
+          <button class="cards-nav cards-nav-prev" type="button" id="cards-handbook-prev" aria-label="הפריטים הקודמים בשימושון" hidden>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg>
+          </button>
+          <div class="cards-viewport" id="cards-handbook-viewport">
+            <div class="cards" id="cards-handbook"></div>
+          </div>
+          <button class="cards-nav cards-nav-next" type="button" id="cards-handbook-next" aria-label="הפריטים הבאים בשימושון" hidden>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
+          </button>
+        </div>
+        <div class="cards-dots" id="cards-handbook-dots" aria-hidden="true"></div>
       </div>
     </section>
 
@@ -1486,7 +1505,7 @@
           <div id="name-check-body" class="name-check-body">טוען…</div>
         </details>
         <div class="logins-tools">
-          <input type="search" id="logins-search" placeholder="חיפוש לפי שם, משתמש או מחשב" autocomplete="off" aria-label="חיפוש משתמש">
+          <input type="search" id="logins-search" placeholder="חיפוש לפי שם, משתמש, מייל או מחשב" autocomplete="off" aria-label="חיפוש משתמש">
           <span class="logins-count" id="logins-count"></span>
         </div>
         <table class="logins-table">
@@ -1494,6 +1513,7 @@
             <tr>
               <th>שם</th>
               <th>משתמש Windows</th>
+              <th>מייל</th>
               <th>מחשב</th>
               <th>כניסה אחרונה</th>
               <th class="num hide-sm">כניסות</th>
@@ -1611,6 +1631,14 @@
         <div class="field">
           <label for="f-name">שם המערכת <span class="req">*</span></label>
           <input type="text" id="f-name" maxlength="60" autocomplete="off" required>
+        </div>
+        <div class="field" id="zone-field">
+          <div class="field-name" id="zone-label">אזור במסך הראשי</div>
+          <div class="perm-seg" role="radiogroup" aria-labelledby="zone-label">
+            <button type="button" id="zone-systems" role="radio" aria-checked="true">מערכות</button>
+            <button type="button" id="zone-handbook" role="radio" aria-checked="false">שימושון</button>
+          </div>
+          <div class="hint">מערכות = השורה הראשונה. שימושון = השורה השנייה (בעיקר קישורים לאתרים).</div>
         </div>
         <div class="field" id="source-field">
           <div class="field-name" id="source-label">סוג המערכת</div>
@@ -1851,6 +1879,7 @@
 
     (function () {
       var host = document.getElementById("cards");
+      var handbookHost = document.getElementById("cards-handbook");
       var dialog = document.getElementById("add-dialog");
       var updateDialog = document.getElementById("update-dialog");
       var form = document.getElementById("add-form");
@@ -1864,11 +1893,17 @@
       var suppressCardClick = false;
       var editing = null;     // the card being edited, or null when adding
       var updating = null;    // the card whose version is being updated
+      var addZoneDefault = "systems";  // zone preselected when opening "add" from a row
       var isAdmin = false;    // client mode by default: view only
       var adminConfigured = false;
       var TOKEN_KEY = "hebet-admin-token";
 
       function $(id) { return document.getElementById(id); }
+
+      function normalizeZone(zone) {
+        return String(zone || "").toLowerCase() === "handbook" ? "handbook" : "systems";
+      }
+      function cardZone(sys) { return normalizeZone(sys && sys.zone); }
 
       // The admin session lives only in this browser tab.
       function getToken() { try { return sessionStorage.getItem(TOKEN_KEY) || ""; } catch (e) { return ""; } }
@@ -1891,7 +1926,8 @@
           href: sys.href,
           icon: meta && meta.icon ? base + pathUrl(meta.icon) : sys.icon,
           customIcon: !!(meta && meta.icon),
-          overridden: !!meta
+          overridden: !!meta,
+          zone: normalizeZone(meta && meta.zone)
         };
       }
 
@@ -2003,45 +2039,66 @@
         return out;
       }
 
-      function render() {
-        if (cardDrag) {
-          cardDrag = null;
-          host.classList.remove("is-dragging-now");
-        }
-        var html = orderedCards().filter(isVisible).map(wrappedCard);
-        if (serverOk && isAdmin) {
-          html.push('<button class="card card-add" type="button" id="add-open">' +
-            '<span class="card-art"><span class="plus"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></span></span>' +
-            '<span class="card-label">הוספת מערכת</span></button>');
-        }
-        host.innerHTML = html.join("");
-        host.classList.toggle("is-sorting", !!(serverOk && isAdmin));
-        carousel.layout();
+      function addCardHtml(zone) {
+        var label = zone === "handbook" ? "הוספה לשימושון" : "הוספת מערכת";
+        return '<button class="card card-add" type="button" data-add-zone="' + zone + '">' +
+          '<span class="card-art"><span class="plus"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></span></span>' +
+          '<span class="card-label">' + label + "</span></button>";
       }
 
-      // The systems row: one line, at most 6 cards in view. With more, it moves
+      function renderZone(rowHost, zone, cards) {
+        var html = cards.map(wrappedCard);
+        if (serverOk && isAdmin) html.push(addCardHtml(zone));
+        rowHost.innerHTML = html.join("");
+        rowHost.classList.toggle("is-sorting", !!(serverOk && isAdmin));
+      }
+
+      function render() {
+        if (cardDrag) {
+          if (cardDrag.rowHost) cardDrag.rowHost.classList.remove("is-dragging-now");
+          host.classList.remove("is-dragging-now");
+          handbookHost.classList.remove("is-dragging-now");
+          cardDrag = null;
+        }
+        var visibleCards = orderedCards().filter(isVisible);
+        var systemsCards = [];
+        var handbookCards = [];
+        for (var i = 0; i < visibleCards.length; i++) {
+          if (cardZone(visibleCards[i]) === "handbook") handbookCards.push(visibleCards[i]);
+          else systemsCards.push(visibleCards[i]);
+        }
+        renderZone(host, "systems", systemsCards);
+        renderZone(handbookHost, "handbook", handbookCards);
+        var showHandbook = handbookCards.length > 0 || (serverOk && isAdmin);
+        $("handbook-section").hidden = !showHandbook;
+        $("nav-handbook").hidden = !showHandbook;
+        carousel.layout();
+        handbookCarousel.layout();
+      }
+
+      // One row, at most 6 cards in view. When there are more, the row slides
       // one card at a time (arrows, mouse wheel, swipe) and always rests on a whole card.
-      var carousel = (function () {
+      function makeCarousel(rowHost, ids) {
         var MAX_VISIBLE = 6;
-        var box = document.getElementById("cards-carousel");
-        var viewport = document.getElementById("cards-viewport");
-        var prevBtn = document.getElementById("cards-prev");
-        var nextBtn = document.getElementById("cards-next");
-        var dots = document.getElementById("cards-dots");
-        var index = 0;      // first card in view (cards run left to right)
+        var box = document.getElementById(ids.box);
+        var viewport = document.getElementById(ids.viewport);
+        var prevBtn = document.getElementById(ids.prev);
+        var nextBtn = document.getElementById(ids.next);
+        var dots = document.getElementById(ids.dots);
+        var index = 0;
         var visible = MAX_VISIBLE;
         var count = 0;
-        var step = 0;       // one card plus the gap, in px
+        var step = 0;
         var wheelAcc = 0;
         var wheelLock = 0;
 
-        function items() { return host.children; }
+        function items() { return rowHost.children; }
 
         function measure() {
           var list = items();
           count = list.length;
           if (!count) { step = 0; return; }
-          var gap = parseFloat(getComputedStyle(host).columnGap) || 0;
+          var gap = parseFloat(getComputedStyle(rowHost).columnGap) || 0;
           step = list[0].getBoundingClientRect().width + gap;
           var boxGap = parseFloat(getComputedStyle(box).columnGap) || 0;
           var avail = box.parentNode.clientWidth -
@@ -2051,7 +2108,6 @@
           if (count <= Math.min(MAX_VISIBLE, fitAll)) {
             visible = count;
           } else {
-            // room for the two arrows
             var navW = 38 + boxGap;
             if (window.matchMedia && window.matchMedia("(max-width: 560px)").matches) navW = 32 + boxGap;
             var inner = Math.min(avail, 1320) - 2 * navW;
@@ -2074,9 +2130,9 @@
           } else {
             viewport.style.width = "";
           }
-          if (!animate) host.style.transition = "none";
-          host.style.transform = scrolling && index ? "translateX(" + (-index * step) + "px)" : "";
-          if (!animate) { void host.offsetWidth; host.style.transition = ""; }
+          if (!animate) rowHost.style.transition = "none";
+          rowHost.style.transform = scrolling && index ? "translateX(" + (-index * step) + "px)" : "";
+          if (!animate) { void rowHost.offsetWidth; rowHost.style.transition = ""; }
           var pages = scrolling ? max + 1 : 0;
           if (dots.children.length !== pages) {
             var h = "";
@@ -2093,7 +2149,6 @@
           return index !== before;
         }
 
-        // Keep a card in view when it gets keyboard focus.
         function reveal(node) {
           var list = items();
           for (var i = 0; i < list.length; i++) {
@@ -2107,12 +2162,11 @@
 
         prevBtn.addEventListener("click", function () { go(-1); });
         nextBtn.addEventListener("click", function () { go(1); });
-        host.addEventListener("focusin", function (e) {
-          viewport.scrollLeft = 0;  // focus must not scroll the clipped box itself
+        rowHost.addEventListener("focusin", function (e) {
+          viewport.scrollLeft = 0;
           reveal(e.target);
         });
 
-        // Mouse wheel / touchpad: one card per notch, then the page scrolls on at the ends.
         viewport.addEventListener("wheel", function (e) {
           if (count <= visible || e.ctrlKey) return;
           var d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
@@ -2132,7 +2186,6 @@
           }
         }, { passive: false });
 
-        // Touch swipe (the admin's card drag uses the mouse and long moves; a quick swipe still pages).
         var touch = null;
         viewport.addEventListener("touchstart", function (e) {
           if (e.touches.length !== 1 || count <= visible) { touch = null; return; }
@@ -2148,16 +2201,15 @@
           go(dx < 0 ? Math.max(1, visible - 1) : -Math.max(1, visible - 1));
         });
 
-        // While the admin drags a card, holding it near an edge moves the row.
         var edgeTimer = 0;
         window.addEventListener("pointermove", function (e) {
           clearTimeout(edgeTimer);
-          if (!cardDrag || !cardDrag.active || count <= visible) return;
+          if (!cardDrag || !cardDrag.active || cardDrag.rowHost !== rowHost || count <= visible) return;
           var r = viewport.getBoundingClientRect();
           var dir = e.clientX < r.left + 40 ? -1 : (e.clientX > r.right - 40 ? 1 : 0);
           if (!dir) return;
           edgeTimer = setTimeout(function () {
-            if (cardDrag && cardDrag.active) go(dir);
+            if (cardDrag && cardDrag.active && cardDrag.rowHost === rowHost) go(dir);
           }, 380);
         });
 
@@ -2168,9 +2220,26 @@
         });
 
         return {
-          layout: function () { measure(); apply(false); }
+          host: rowHost,
+          layout: function () { measure(); apply(false); },
+          go: go
         };
-      })();
+      }
+
+      var carousel = makeCarousel(host, {
+        box: "cards-carousel",
+        viewport: "cards-viewport",
+        prev: "cards-prev",
+        next: "cards-next",
+        dots: "cards-dots"
+      });
+      var handbookCarousel = makeCarousel(handbookHost, {
+        box: "cards-handbook-carousel",
+        viewport: "cards-handbook-viewport",
+        prev: "cards-handbook-prev",
+        next: "cards-handbook-next",
+        dots: "cards-handbook-dots"
+      });
 
       function sameIds(a, b) {
         if (a.length !== b.length) return false;
@@ -2178,33 +2247,44 @@
         return true;
       }
 
-      function orderFromCards() {
+      function orderIdsFromHost(rowHost) {
         var ids = [];
         var seen = {};
-        var nodes = host.querySelectorAll(".card-wrap [data-server]");
+        var nodes = rowHost.querySelectorAll(".card-wrap [data-server]");
         for (var i = 0; i < nodes.length; i++) {
           var id = nodes[i].getAttribute("data-server");
           if (!id || seen[id]) continue;
           seen[id] = true;
           ids.push(id);
         }
+        return { ids: ids, seen: seen };
+      }
+
+      // Systems row first, then handbook. Ids still in systemOrder but not on screen stay at the end.
+      function orderFromRows() {
+        var systems = orderIdsFromHost(host);
+        var handbook = orderIdsFromHost(handbookHost);
+        var ids = systems.ids.concat(handbook.ids);
+        var seen = {};
+        for (var i = 0; i < ids.length; i++) seen[ids[i]] = true;
         for (var j = 0; j < systemOrder.length; j++) {
           if (!seen[systemOrder[j]]) { seen[systemOrder[j]] = true; ids.push(systemOrder[j]); }
         }
         return ids;
       }
 
-      function clearDropMarks() {
-        var marked = host.querySelectorAll(".is-drop-before, .is-drop-after");
+      function clearDropMarks(rowHost) {
+        var scope = rowHost || document;
+        var marked = scope.querySelectorAll ? scope.querySelectorAll(".is-drop-before, .is-drop-after") : [];
         for (var i = 0; i < marked.length; i++) {
           marked[i].classList.remove("is-drop-before");
           marked[i].classList.remove("is-drop-after");
         }
       }
 
-      function dropSlot(x, y) {
-        if (!cardDrag) return null;
-        var wraps = host.querySelectorAll(".card-wrap");
+      function dropSlot(x, y, rowHost) {
+        if (!cardDrag || !rowHost) return null;
+        var wraps = rowHost.querySelectorAll(".card-wrap");
         var nearest = null;
         var nearestGap = Infinity;
         var nearestAfter = false;
@@ -2223,7 +2303,7 @@
           }
         }
         if (nearest && nearestGap <= 36) return { node: nearest, after: nearestAfter };
-        var add = host.querySelector(".card-add");
+        var add = rowHost.querySelector(".card-add");
         if (add) {
           var addRect = add.getBoundingClientRect();
           var overAdd = x >= addRect.left - 36 && x <= addRect.right + 36 && y >= addRect.top - 28 && y <= addRect.bottom + 28;
@@ -2232,8 +2312,8 @@
         return null;
       }
 
-      function showSlot(slot) {
-        clearDropMarks();
+      function showSlot(slot, rowHost) {
+        clearDropMarks(rowHost);
         if (!slot) return;
         slot.node.classList.add(slot.after ? "is-drop-after" : "is-drop-before");
       }
@@ -2246,19 +2326,22 @@
       function finishCardDrag(commit) {
         var state = cardDrag;
         cardDrag = null;
-        clearDropMarks();
+        clearDropMarks(host);
+        clearDropMarks(handbookHost);
         host.classList.remove("is-dragging-now");
+        handbookHost.classList.remove("is-dragging-now");
         if (!state) return;
         clearDragStyle(state.wrap);
         state.wrap.classList.remove("is-dragging");
         if (!state.active) return;
         suppressCardClick = true;
         setTimeout(function () { suppressCardClick = false; }, 500);
-        if (!commit || !state.slot || !host.contains(state.wrap)) return;
+        var rowHost = state.rowHost;
+        if (!commit || !state.slot || !rowHost || !rowHost.contains(state.wrap)) return;
         var ref = state.slot.after ? state.slot.node.nextElementSibling : state.slot.node;
         if (ref === state.wrap) return;
-        host.insertBefore(state.wrap, ref);
-        var ids = orderFromCards();
+        rowHost.insertBefore(state.wrap, ref);
+        var ids = orderFromRows();
         if (sameIds(ids, systemOrder)) return;
         var prev = systemOrder.slice();
         systemOrder = ids.slice();
@@ -2271,16 +2354,21 @@
         });
       }
 
-      host.addEventListener("pointerdown", function (e) {
-        if (!serverOk || !isAdmin || e.button !== 0) return;
-        if (e.target.closest && e.target.closest("button")) return;
-        var wrap = e.target.closest ? e.target.closest(".card-wrap") : null;
-        if (!wrap || wrap.parentNode !== host) return;
-        cardDrag = { wrap: wrap, x: e.clientX, y: e.clientY, active: false, pid: e.pointerId, slot: null };
-      });
-      host.addEventListener("dragstart", function (e) {
-        if (serverOk && isAdmin) e.preventDefault();
-      });
+      function bindCardDrag(rowHost) {
+        rowHost.addEventListener("pointerdown", function (e) {
+          if (!serverOk || !isAdmin || e.button !== 0) return;
+          if (e.target.closest && e.target.closest("button")) return;
+          var wrap = e.target.closest ? e.target.closest(".card-wrap") : null;
+          if (!wrap || wrap.parentNode !== rowHost) return;
+          cardDrag = { wrap: wrap, rowHost: rowHost, x: e.clientX, y: e.clientY, active: false, pid: e.pointerId, slot: null };
+        });
+        rowHost.addEventListener("dragstart", function (e) {
+          if (serverOk && isAdmin) e.preventDefault();
+        });
+      }
+      bindCardDrag(host);
+      bindCardDrag(handbookHost);
+
       window.addEventListener("pointermove", function (e) {
         if (!cardDrag || e.pointerId !== cardDrag.pid) return;
         var dx = e.clientX - cardDrag.x;
@@ -2289,14 +2377,14 @@
           if (dx * dx + dy * dy < 64) return;
           cardDrag.active = true;
           cardDrag.wrap.classList.add("is-dragging");
-          host.classList.add("is-dragging-now");
+          cardDrag.rowHost.classList.add("is-dragging-now");
           cardDrag.wrap.style.touchAction = "none";
           try { cardDrag.wrap.setPointerCapture(e.pointerId); } catch (err) {}
         }
         e.preventDefault();
         cardDrag.wrap.style.transform = "translate(" + dx + "px," + dy + "px)";
-        cardDrag.slot = dropSlot(e.clientX, e.clientY);
-        showSlot(cardDrag.slot);
+        cardDrag.slot = dropSlot(e.clientX, e.clientY, cardDrag.rowHost);
+        showSlot(cardDrag.slot, cardDrag.rowHost);
       }, { passive: false });
       window.addEventListener("pointerup", function (e) {
         if (!cardDrag || e.pointerId !== cardDrag.pid) return;
@@ -2306,12 +2394,14 @@
         if (!cardDrag || e.pointerId !== cardDrag.pid) return;
         finishCardDrag(false);
       });
-      host.addEventListener("click", function (e) {
+      function suppressClickAfterDrag(e) {
         if (!suppressCardClick) return;
         e.preventDefault();
         e.stopPropagation();
         suppressCardClick = false;
-      }, true);
+      }
+      host.addEventListener("click", suppressClickAfterDrag, true);
+      handbookHost.addEventListener("click", suppressClickAfterDrag, true);
 
       // ---- A local manager opens a system ----
       // The card moves to the middle of the screen, grows a little and splits in two:
@@ -2447,10 +2537,12 @@
         });
       }
 
-      host.addEventListener("click", function (e) {
+      function onManagerCardClick(e) {
         if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         var link = e.target.closest ? e.target.closest("a.card[data-server]") : null;
-        if (!link || !host.contains(link)) return;
+        if (!link) return;
+        var row = link.closest ? link.closest(".cards") : null;
+        if (row !== host && row !== handbookHost) return;
         var serverId = String(link.getAttribute("data-server") || "").toLowerCase();
         var side = manage[serverId];
         if (!side) return;   // not a local manager of this system: opens as usual
@@ -2458,7 +2550,9 @@
         if (!sys) return;
         e.preventDefault();
         openSplit(link, sys, side);
-      });
+      }
+      host.addEventListener("click", onManagerCardClick);
+      handbookHost.addEventListener("click", onManagerCardClick);
       window.addEventListener("resize", function () { if (split) closeSplit(true); });
 
       function fromServer(meta) {
@@ -2479,7 +2573,8 @@
           icon: meta.icon ? base + pathUrl(meta.icon) : "",
           customIcon: String(meta.icon || "").indexOf("card-icon") === 0,
           version: String(meta.version || ""),
-          updated: String(meta.updated || "")
+          updated: String(meta.updated || ""),
+          zone: normalizeZone(meta.zone)
         };
       }
 
@@ -3284,13 +3379,16 @@
         }).filter(Boolean);
       }
 
+      // ConvertTo-Json on Windows PowerShell may unwrap a one-item list into a scalar.
+      function asArray(v) { return Array.isArray(v) ? v : (v == null || v === "" ? [] : [v]); }
+
       function renderLocStatus(plan) {
         var box = $("loc-status");
         if (!plan) { box.innerHTML = ""; return; }
         var rows = [];
         rows.push('<div class="loc-row is-current"><span class="loc-tag">נפתח עכשיו מ:</span><span class="loc-path">' +
           esc(plan.current || "") + '</span><span class="loc-tag">' + esc(plan.currentVersion ? "גרסה " + plan.currentVersion : "") + '</span></div>');
-        (plan.candidates || []).forEach(function (c) {
+        asArray(plan.candidates).forEach(function (c) {
           var tag = c.found ? ("נמצאה · גרסה " + (c.version || "?")) : c.timeout ? "לא עונה (רשת?)" : "לא נמצאה";
           if (c.found && c.current) tag += " · הנוכחית";
           rows.push('<div class="loc-row ' + (c.found ? "is-ok" : "is-bad") + '"><span class="loc-path" title="' + esc(c.input || "") + '">' +
@@ -3369,7 +3467,7 @@
         $("loc-save").disabled = true;
         locDialog.showModal();
         loadLocation().then(function (plan) {
-          $("loc-paths").value = (plan.paths || []).join("\n");
+          $("loc-paths").value = asArray(plan.paths).join("\n");
           renderLocStatus(plan);
         }, function (err) {
           renderLocStatus(null);
@@ -3391,9 +3489,9 @@
           if (res.ok) return res.json();
           return res.text().then(function (code) { throw new Error(code); });
         }).then(function (plan) {
-          $("loc-paths").value = (plan.paths || []).join("\n");
+          $("loc-paths").value = asArray(plan.paths).join("\n");
           renderLocStatus(plan);
-          var missing = (plan.candidates || []).filter(function (c) { return !c.found; }).length;
+          var missing = asArray(plan.candidates).filter(function (c) { return !c.found; }).length;
           toast(missing ? "נשמר. שימו לב: יש תיקייה שלא נמצאה." : "תיקיית התוכנה נשמרה.");
         }, function (err) {
           if (err.message === "admin-required") { setToken(""); setAdmin(false); }
@@ -3451,14 +3549,25 @@
       };
       function loginKey(r) { return String(r.account || "") + "@" + String(r.computer || ""); }
 
+      // Org mail from the Windows account: ARMY\s5309913 -> s5309913@army.idf.il
+      function armyMail(account) {
+        var raw = String(account || "").trim();
+        if (!raw) return "";
+        if (raw.indexOf("@") >= 0) return raw.toLowerCase();
+        var user = raw.indexOf("\\") >= 0 ? raw.split("\\").pop() : raw;
+        user = String(user || "").trim();
+        if (!user || !/^[A-Za-z0-9._-]+$/.test(user)) return "";
+        return user.toLowerCase() + "@army.idf.il";
+      }
+
       function renderLogins() {
         var host = $("logins-rows");
         if (!loginsData) { host.innerHTML = ""; return; }
         var q = $("logins-search").value.trim().toLowerCase();
-        var all = loginsData.logins || [];
+        var all = asArray(loginsData.logins);
         var list = all.filter(function (r) {
           if (!q) return true;
-          return [r.full, r.name, r.title, r.department, r.account, r.user, r.computer, r.place].join(" ").toLowerCase().indexOf(q) >= 0;
+          return [r.full, r.name, r.title, r.department, r.account, r.user, armyMail(r.account), r.computer, r.place].join(" ").toLowerCase().indexOf(q) >= 0;
         });
         var people = {};
         all.forEach(function (r) { people[String(r.account || "").toLowerCase()] = 1; });
@@ -3469,7 +3578,7 @@
           "<br><small>מקור השם: " + esc(SOURCE_TEXT[me.source] || SOURCE_TEXT.user) + "</small>";
         meBox.hidden = !me.account;
         if (!list.length) {
-          host.innerHTML = '<tr><td colspan="6" class="logins-empty">' + (all.length ? "אין תוצאות לחיפוש." : "עוד לא נרשמו כניסות.") + "</td></tr>";
+          host.innerHTML = '<tr><td colspan="7" class="logins-empty">' + (all.length ? "אין תוצאות לחיפוש." : "עוד לא נרשמו כניסות.") + "</td></tr>";
           return;
         }
         var gap = Number(loginsData.gapMinutes) || 30;
@@ -3477,19 +3586,21 @@
           var key = loginKey(r);
           var on = minutesBetween(r.last, loginsData.now) <= gap;
           var unit = r.unit || [r.title, r.department].filter(Boolean).join(" · ");
+          var mail = armyMail(r.account);
           var row = '<tr class="is-row" data-key="' + esc(key) + '" title="' + esc((r.full || r.name || "") + "\nהצגת הכניסות האחרונות") + '">' +
             '<td><span class="online-dot' + (on ? " is-on" : "") + '" title="' + (on ? "פעיל עכשיו" : "לא פעיל") + '"></span><strong>' + esc(r.name || r.user) + "</strong>" +
               (unit ? '<span class="sub">' + esc(unit) + "</span>" : "") +
               (!r.source || r.source === "user" ? '<span class="sub is-weak">לא נמצא שם מלא במחשב הזה</span>' : "") +
               (r.place ? '<span class="sub">במסך: ' + esc(r.place) + "</span>" : "") + "</td>" +
             '<td><span class="acc">' + esc(r.account) + "</span></td>" +
+            '<td>' + (mail ? '<span class="acc">' + esc(mail) + "</span>" : "") + "</td>" +
             '<td><span class="acc">' + esc(r.computer) + "</span></td>" +
             "<td>" + esc(on ? "עכשיו" : fmtWhen(r.last)) + "</td>" +
             '<td class="num hide-sm">' + esc(r.visits || 0) + "</td>" +
             '<td class="hide-md">' + esc(fmtWhen(r.first)) + "</td></tr>";
           if (key === loginsOpenKey) {
-            var sessions = (r.sessions || []).slice().reverse();
-            row += '<tr class="logins-history"><td colspan="6"><ol>' + sessions.map(function (s) {
+            var sessions = asArray(r.sessions).slice().reverse();
+            row += '<tr class="logins-history"><td colspan="7"><ol>' + sessions.map(function (s) {
               var mins = Math.round(minutesBetween(s.start, s.end));
               return "<li>" + esc(fmtWhen(s.start)) + (mins >= 1 ? " · " + mins + " דק׳" : "") + (s.place ? " · " + esc(s.place) : "") + "</li>";
             }).join("") + "</ol></td></tr>";
@@ -4035,6 +4146,16 @@
         return /^https?:\/\/[^\s]+$/i.test(value);
       }
 
+      function selectedZone() {
+        return $("zone-handbook").getAttribute("aria-checked") === "true" ? "handbook" : "systems";
+      }
+
+      function setZoneMode(zone) {
+        zone = normalizeZone(zone);
+        $("zone-systems").setAttribute("aria-checked", String(zone === "systems"));
+        $("zone-handbook").setAttribute("aria-checked", String(zone === "handbook"));
+      }
+
       // "file" keeps the ZIP / HTML upload. "link" asks only for an address.
       function setSourceMode(mode) {
         var link = mode === "link";
@@ -4047,8 +4168,8 @@
         $("url-field").hidden = !showLink;
         if (!editing) {
           $("add-lead").textContent = showLink
-            ? "הכרטיס ייפתח בכרטיסייה חדשה אל הקישור, ויופיע כאן לכל מי שפותח את המטריקס."
-            : "המערכת והנתונים שלה נשמרים בתיקיית המטריקס, והיא תופיע כאן לכל מי שפותח אותו.";
+            ? "הכרטיס ייפתח בכרטיסייה חדשה אל הקישור, ויופיע באזור שבחרתם לכל מי שפותח את המטריקס."
+            : "המערכת והנתונים שלה נשמרים בתיקיית המטריקס, והיא תופיע באזור שבחרתם לכל מי שפותח אותו.";
           $("icon-hint").textContent = showLink
             ? "לא חובה. בלי תמונה תוצג האות הראשונה של השם."
             : "לא חובה. בלי תמונה ייעשה שימוש ב-icon או logo מתוך ה-ZIP, או באות הראשונה של השם.";
@@ -4056,18 +4177,19 @@
       }
 
       // card: the card to edit, or nothing to add a new system.
-      function openDialog(card) {
+      // defaultZone: used when adding from a specific row (systems / handbook).
+      function openDialog(card, defaultZone) {
         editing = card || null;
         form.reset();
         showError("");
         submitBtn.disabled = false;
         submitBtn.textContent = submitLabel();
-        $("add-title").textContent = editing ? "עריכת מערכת" : "הוספת מערכת";
+        $("add-title").textContent = editing ? "עריכת מערכת" : (normalizeZone(defaultZone) === "handbook" ? "הוספה לשימושון" : "הוספת מערכת");
         $("add-lead").textContent = editing
           ? (editing.external
-            ? "אפשר לשנות את השם, הקישור והתמונה."
-            : "אפשר לשנות את השם והתמונה. עדכון התוכן של המערכת, בלי לגעת בנתונים ששמורים בה, נעשה מכפתור עדכון הגרסה שעל הכרטיס.")
-          : "המערכת והנתונים שלה נשמרים בתיקיית המטריקס, והיא תופיע כאן לכל מי שפותח אותו.";
+            ? "אפשר לשנות את השם, הקישור, האזור והתמונה."
+            : "אפשר לשנות את השם, האזור והתמונה. עדכון התוכן של המערכת, בלי לגעת בנתונים ששמורים בה, נעשה מכפתור עדכון הגרסה שעל הכרטיס.")
+          : "המערכת והנתונים שלה נשמרים בתיקיית המטריקס, והיא תופיע באזור שבחרתם לכל מי שפותח אותו.";
         $("f-name").value = editing ? editing.title : "";
         $("f-url").value = editing && editing.external ? editing.url : "";
         $("file-label").textContent = "קובץ המערכת";
@@ -4076,13 +4198,16 @@
         $("icon-hint").textContent = editing
           ? "לא חובה. בחירת תמונה מחליפה את התמונה הנוכחית."
           : "לא חובה. בלי תמונה ייעשה שימוש ב-icon או logo מתוך ה-ZIP, או באות הראשונה של השם.";
-        setSourceMode("file");
+        setZoneMode(editing ? cardZone(editing) : (defaultZone || addZoneDefault || "systems"));
+        setSourceMode(normalizeZone(defaultZone || addZoneDefault) === "handbook" && !editing ? "link" : "file");
         $("icon-reset-row").hidden = !(editing && editing.customIcon);
         $("builtin-reset").hidden = !(editing && editing.kind === "builtin" && editing.overridden);
         dialog.showModal();
         $("f-name").focus();
       }
 
+      $("zone-systems").addEventListener("click", function () { setZoneMode("systems"); });
+      $("zone-handbook").addEventListener("click", function () { setZoneMode("handbook"); });
       $("source-file").addEventListener("click", function () { setSourceMode("file"); showError(""); });
       $("source-link").addEventListener("click", function () { setSourceMode("link"); showError(""); });
 
@@ -4097,10 +4222,11 @@
         }).catch(function (err) { showError(errorText(err.message)); });
       });
 
-      host.addEventListener("click", function (event) {
+      function onCardToolsClick(event) {
         var target = event.target.closest ? event.target.closest("button") : null;
         if (!target) return;
-        if (target.id === "add-open") { openDialog(null); return; }
+        var addZone = target.getAttribute("data-add-zone");
+        if (addZone) { addZoneDefault = normalizeZone(addZone); openDialog(null, addZoneDefault); return; }
         var updateId = target.getAttribute("data-update");
         if (updateId) {
           var current = added.filter(function (s) { return s.id === updateId; })[0];
@@ -4121,7 +4247,9 @@
           render();
           toast("«" + sys.title + "» הוסרה.");
         }).catch(function (err) { window.alert(errorText(err.message)); });
-      });
+      }
+      host.addEventListener("click", onCardToolsClick);
+      handbookHost.addEventListener("click", onCardToolsClick);
 
       document.getElementById("add-cancel").addEventListener("click", function () { dialog.close(); });
 
@@ -4148,12 +4276,14 @@
         showError("");
         submitBtn.disabled = true;
 
+        var zone = selectedZone();
         if (editing) {
           var card = editing;
           var url = "api/systems/" + encodeURIComponent(card.serverId);
           var headers = {
             "X-System-Name": encodeURIComponent(name),
             "X-System-Subtitle": encodeURIComponent(sub),
+            "X-System-Zone": encodeURIComponent(zone),
             "Content-Type": "application/octet-stream"
           };
           if (file) headers["X-File-Name"] = encodeURIComponent(file.name);
@@ -4184,7 +4314,8 @@
           send("POST", "api/systems", null, {
             "X-System-Name": encodeURIComponent(name),
             "X-System-Subtitle": encodeURIComponent(sub),
-            "X-System-Url": encodeURIComponent(linkUrl)
+            "X-System-Url": encodeURIComponent(linkUrl),
+            "X-System-Zone": encodeURIComponent(zone)
           }).then(function (meta) {
             if (!icon) return meta;
             return send("PUT", "api/systems/" + encodeURIComponent(meta.id) + "/icon", icon, {
@@ -4206,6 +4337,7 @@
         send("POST", "api/systems", file, {
           "X-System-Name": encodeURIComponent(name),
           "X-System-Subtitle": encodeURIComponent(sub),
+          "X-System-Zone": encodeURIComponent(zone),
           "X-File-Name": encodeURIComponent(file.name),
           "Content-Type": "application/octet-stream"
         }).then(function (meta) {

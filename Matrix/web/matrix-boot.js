@@ -59,11 +59,17 @@
       return origOpen.apply(this, arguments);
     };
     XMLHttpRequest.prototype.send = function () {
-      if (shouldTrack(this.__matrixBootUrl || "")) {
+      var tracked = shouldTrack(this.__matrixBootUrl || "");
+      if (tracked) {
         pending++;
         this.addEventListener("loadend", function () { pending--; });
       }
-      return origSend.apply(this, arguments);
+      try {
+        return origSend.apply(this, arguments);
+      } catch (e) {
+        if (tracked) pending--;
+        throw e;
+      }
     };
   }
 

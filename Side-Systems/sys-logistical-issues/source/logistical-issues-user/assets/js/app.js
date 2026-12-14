@@ -147,6 +147,36 @@
   }
 
   // ---- Sending -----------------------------------------------------------------------
+  // Best-effort: email the requester + the system's local managers via Outlook.
+  // Never blocks or fails the saved request (no address / no Outlook / offline AD).
+  function notifyRequest(req, who) {
+    if (!window.matrixStorage || !window.matrixStorage.system) return;
+    var system = window.matrixStorage.system;
+    var base = location.origin + location.pathname + location.search;
+    var payload = {
+      system: system,
+      number: req.number,
+      account: req.account || "",
+      name: req.name || "",
+      first: (who && who.first) || "",
+      email: (who && who.email) || "",
+      domain: req.domain || "",
+      office: req.office || "",
+      topic: req.topic || "",
+      text: req.text || "",
+      link: base + "#my-requests",
+      managerLink: location.origin + "/api/manager-side/" + encodeURIComponent(system)
+    };
+    try {
+      fetch("/api/notify-managers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json; charset=utf-8" },
+        credentials: "same-origin",
+        body: JSON.stringify(payload)
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
   function send(e) {
     e.preventDefault();
     var text = $("request-text").value.trim();
@@ -166,6 +196,7 @@
       });
       $("send-btn").disabled = false;
       if (!saved) { showError("לא הצלחנו לשמור את הבקשה. נסו שוב."); return; }
+      notifyRequest(saved, who);
       resetForm();
       showView("sent");
       $("sent-title").focus();

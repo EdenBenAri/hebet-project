@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="matrix-version" content="1.1">
+  <!-- Library metadata only; heavy media stays in the browser session / exported files. -->
+  <meta name="matrix-local-keys" content="">
+  <title>מחולל מצגות</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <div class="brand">
+        <img src="icon.svg" alt="">
+        <div>
+          <h1>מחולל מצגות</h1>
+          <p>גררו מצגת PowerPoint וקבלו גרסת HTML אינטראקטיבית</p>
+        </div>
+      </div>
+      <div class="user-chip">
+        <span data-matrix-user="name">משתמש</span>
+      </div>
+    </header>
+
+    <section class="panel" id="upload-panel">
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="העלאת מצגת PowerPoint">
+        <div class="drop-icon" aria-hidden="true">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 16V4"></path>
+            <path d="M7 9l5-5 5 5"></path>
+            <path d="M4 20h16"></path>
+          </svg>
+        </div>
+        <h2>גררו לכאן קובץ PPTX</h2>
+        <p>או לחצו לבחירה מהמחשב. המערכת תמיר את השקפים, התמונות והסרטונים למצגת HTML.</p>
+        <div class="hint">נתמך: .pptx · כולל מדיה מוטמעת</div>
+        <input type="file" id="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation">
+      </div>
+
+      <div class="progress" id="progress">
+        <div class="progress-label">
+          <span id="progress-text">מעבד...</span>
+          <span id="progress-pct">0%</span>
+        </div>
+        <div class="bar"><i id="progress-bar"></i></div>
+      </div>
+      <div class="error" id="error" role="alert"></div>
+    </section>
+
+    <section class="panel workspace" id="workspace" aria-label="תצוגת מצגת">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <div class="deck-title" id="deck-title">מצגת</div>
+          <div class="meta" id="deck-meta"></div>
+        </div>
+        <div class="toolbar-right">
+          <button type="button" class="ghost" id="btn-new">מצגת חדשה</button>
+          <button type="button" class="accent" id="btn-html">הורד HTML</button>
+          <button type="button" class="primary" id="btn-zip">הורד חבילת HTML (ZIP)</button>
+        </div>
+      </div>
+
+      <div class="viewer">
+        <aside class="thumbs" id="thumbs" aria-label="שקפים"></aside>
+        <div class="stage-area" id="stage-area">
+          <div class="stage-frame">
+            <div class="stage" id="stage"></div>
+          </div>
+          <div class="nav">
+            <button type="button" id="btn-prev">הקודם</button>
+            <span class="count" id="count">1 / 1</span>
+            <button type="button" id="btn-next">הבא</button>
+            <button type="button" id="btn-fs">מסך מלא</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="library" aria-label="היסטוריה">
+      <h3>מצגות שהומרו לאחרונה</h3>
+      <p class="lib-empty" id="lib-empty">עדיין אין המרות. אחרי המרה יופיע כאן סיכום (בלי הקבצים עצמם — להורדה השתמשו בכפתורים למעלה).</p>
+      <div class="lib-list" id="lib-list"></div>
+    </section>
+  </div>
+
+  <script src="assets/js/zip.js"></script>
+  <script src="assets/js/pptx-convert.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>

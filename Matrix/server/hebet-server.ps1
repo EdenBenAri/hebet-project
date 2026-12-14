@@ -681,6 +681,13 @@ function Get-HeaderText([System.Net.HttpListenerRequest]$req, [string]$name) {
 
 function Test-SystemId([string]$id) { return ($id -match '^(sys-[a-z0-9-]{4,60}|builtin-[a-z0-9-]{2,30})$') }
 
+# Home-screen row: "systems" (מערכות) or "handbook" (שימושון). Anything else → systems.
+function Normalize-SystemZone([string]$zone) {
+  $z = ([string]$zone).Trim().ToLowerInvariant()
+  if ($z -eq "handbook") { return "handbook" }
+  return "systems"
+}
+
 # $blocked: ids of systems this user may not open; they are left out of the list.
 $script:systemsListCache = $null
 $script:systemsListKey = ""
@@ -890,6 +897,7 @@ function Import-DroppedSystems {
     if (-not $title) { $title = $name -replace '^sys-', '' -replace '[-_]+', ' ' }
     if (-not $title) { $title = $name }
     $subtitle = Get-DeclaredText $declared "subtitle" 90
+    $zone = Normalize-SystemZone (Get-DeclaredText $declared "zone" 20)
 
     # A proper id: keep the folder name when it already is one.
     $id = $name
@@ -907,7 +915,7 @@ function Import-DroppedSystems {
         if (-not (Test-WebUrl $url)) { throw "bad url in system.json" }
         $target = $dir.FullName
         if ($id -ne $name) { Rename-Item -LiteralPath $dir.FullName -NewName $id; $target = Join-Path $sideDir $id }
-        $meta = [ordered]@{ id = $id; title = $title; subtitle = $subtitle; entry = ""; url = $url; icon = ""; added = (Get-Date).ToString("s") }
+        $meta = [ordered]@{ id = $id; title = $title; subtitle = $subtitle; entry = ""; url = $url; icon = ""; zone = $zone; added = (Get-Date).ToString("s") }
         Save-SystemMeta $target $meta
         Write-Log ("side-system adopted (link): " + $id + " " + $title)
         continue
@@ -940,6 +948,7 @@ function Import-DroppedSystems {
         subtitle = $subtitle
         entry = "files/" + $entry.Replace('\', '/')
         icon = $(if ($iconRel) { "files/" + $iconRel } else { "" })
+        zone = $zone
         added = (Get-Date).ToString("s")
       }
       if ($version) { $meta["version"] = $version }
@@ -1001,8 +1010,9 @@ function Test-LinkMeta($meta) {
   return -not [string]::IsNullOrWhiteSpace([string]$meta.url)
 }
 
-function Add-LinkSystem([string]$title, [string]$subtitle, [string]$url) {
+function Add-LinkSystem([string]$title, [string]$subtitle, [string]$url, [string]$zone = "systems") {
   if (-not (Test-WebUrl $url)) { return @{ Status = 400; Text = "bad-url" } }
+  $zone = Normalize-SystemZone $zone
   $id = "sys-" + (Get-Date).ToString("yyyyMMdd-HHmmss") + "-" + ([guid]::NewGuid().ToString("n").Substring(0, 6))
   $dir = Join-Path $sideDir $id
   New-Item -ItemType Directory -Path $dir -Force | Out-Null
@@ -1014,6 +1024,7 @@ function Add-LinkSystem([string]$title, [string]$subtitle, [string]$url) {
       entry = ""
       url = $url
       icon = ""
+      zone = $zone
       added = (Get-Date).ToString("s")
     }
     Save-SystemMeta $dir $meta
@@ -1030,6 +1041,7 @@ function Add-System([System.Net.HttpListenerRequest]$req) {
   $subtitle = Get-HeaderText $req "X-System-Subtitle"
   $fileName = Get-HeaderText $req "X-File-Name"
   $url = Get-HeaderText $req "X-System-Url"
+  $zone = Normalize-SystemZone (Get-HeaderText $req "X-System-Zone")
   if (-not $title) { return @{ Status = 400; Text = "missing-name" } }
   if ($title.Length -gt 60) { $title = $title.Substring(0, 60) }
   if ($subtitle.Length -gt 90) { $subtitle = $subtitle.Substring(0, 90) }
@@ -1037,7 +1049,7 @@ function Add-System([System.Net.HttpListenerRequest]$req) {
     if ($req.ContentLength64 -gt 0) {
       try { $null = Read-RequestBytes $req $systemMax } catch {}
     }
-    return (Add-LinkSystem $title $subtitle $url)
+    return (Add-LinkSystem $title $subtitle $url $zone)
   }
   $ext = [System.IO.Path]::GetExtension($fileName).ToLowerInvariant()
   if ($ext -ne ".zip" -and $ext -ne ".html" -and $ext -ne ".htm") { return @{ Status = 400; Text = "bad-type" } }
@@ -1064,6 +1076,7 @@ function Add-System([System.Net.HttpListenerRequest]$req) {
       subtitle = $subtitle
       entry = "files/" + $entry.Replace('\', '/')
       icon = $(if ($icon) { "files/" + $icon.Replace('\', '/') } else { "" })
+      zone = $zone
       added = (Get-Date).ToString("s")
     }
     Save-SystemMeta $dir $meta
@@ -1121,6 +1134,7 @@ function Update-System([System.Net.HttpListenerRequest]$req, [string]$id) {
   }
 
   $url = Get-HeaderText $req "X-System-Url"
+  $zoneHeader = $req.Headers["X-System-Zone"]
   $isLink = Test-LinkMeta $meta
   if ($url) {
     if (-not $isLink -or -not (Test-WebUrl $url)) { return @{ Status = 400; Text = "bad-url" } }
@@ -1129,6 +1143,7 @@ function Update-System([System.Net.HttpListenerRequest]$req, [string]$id) {
   $meta.title = $title
   $meta.subtitle = $subtitle
   if ($url -and $isLink) { Set-MetaField $meta "url" $url }
+  if ($null -ne $zoneHeader) { Set-MetaField $meta "zone" (Normalize-SystemZone (Get-HeaderText $req "X-System-Zone")) }
   Save-SystemMeta $dir $meta
   return @{ Status = 200; Text = ($meta | ConvertTo-Json -Compress) }
 }
@@ -1645,24 +1660,45 @@ function New-EmptySystemStore([string]$id) {
 function Save-SystemStore([string]$id, [string]$text, [int64]$baseRevision, [bool]$clash) {
   $text = $text.Trim()
   if (-not (Test-StoreText $text) -or $text.IndexOf("<") -ge 0) { return @{ Status = 400; Text = '{"reason":"invalid"}' } }
-  $current = Read-SystemStore $id
-  if ($current.State -eq "error") { return @{ Status = 409; Text = '{"reason":"corrupt"}' } }
-  if ($current.Revision -ne $baseRevision) {
-    return @{ Status = 409; Text = ('{"reason":"stale","revision":' + $current.Revision + '}') }
-  }
-  $next = $current.Revision + 1
-  $text = [regex]::Replace($text, $storeHeader, ('{"format":"matrix-storage","revision":' + $next + ','))
   $path = Get-StorePath $id
   $dir = Split-Path -Parent $path
   if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
-  if ($current.State -eq "ok") {
-    $reason = ""
-    if ($clash) { $reason = "clash" }
-    elseif (($current.Text.Length - $text.Length) -gt 512 -and $text.Length -lt ($current.Text.Length * 0.8)) { $reason = "shrink" }
-    Backup-SystemStore $id $path $reason
+  # Exclusive lock across machines on a share: revision check + write must be one critical section.
+  $lockPath = $path + ".lock"
+  $lock = $null
+  $got = $false
+  for ($i = 0; $i -lt 40; $i++) {
+    try {
+      $lock = [System.IO.File]::Open($lockPath, [System.IO.FileMode]::OpenOrCreate, [System.IO.FileAccess]::ReadWrite, [System.IO.FileShare]::None)
+      $got = $true
+      break
+    } catch {
+      Start-Sleep -Milliseconds 50
+    }
   }
-  Write-FileSafely $path $text (Get-StorePreviousPath $id)
-  return @{ Status = 200; Text = ('{"revision":' + $next + '}') }
+  if (-not $got) { return @{ Status = 503; Text = '{"reason":"busy"}' } }
+  try {
+    $current = Read-SystemStore $id
+    if ($current.State -eq "error") { return @{ Status = 409; Text = '{"reason":"corrupt"}' } }
+    if ($current.Revision -ne $baseRevision) {
+      return @{ Status = 409; Text = ('{"reason":"stale","revision":' + $current.Revision + '}') }
+    }
+    $next = $current.Revision + 1
+    $text = [regex]::Replace($text, $storeHeader, ('{"format":"matrix-storage","revision":' + $next + ','))
+    if ($current.State -eq "ok") {
+      $reason = ""
+      if ($clash) { $reason = "clash" }
+      elseif (($current.Text.Length - $text.Length) -gt 512 -and $text.Length -lt ($current.Text.Length * 0.8)) { $reason = "shrink" }
+      Backup-SystemStore $id $path $reason
+    }
+    Write-FileSafely $path $text (Get-StorePreviousPath $id)
+    return @{ Status = 200; Text = ('{"revision":' + $next + '}') }
+  } finally {
+    if ($lock) {
+      try { $lock.Close() } catch {}
+      try { [System.IO.File]::Delete($lockPath) } catch {}
+    }
+  }
 }
 
 # Changes a page could not save (for example both this page and someone else
@@ -1716,13 +1752,14 @@ function Get-StorageBoot([string]$id, [string]$html) {
   $local = @()
   $m = [regex]::Match($html, '<meta\s+name\s*=\s*["'']matrix-local-keys["'']\s+content\s*=\s*["'']([^"'']*)["'']', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
   if ($m.Success) { $local = @($m.Groups[1].Value.Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
-  $cfg = [ordered]@{ system = $id; state = $store.State; revision = $store.Revision; local = $local }
+  # Keep local out of ConvertTo-Json: a single pattern must stay a JSON array.
+  $cfg = [ordered]@{ system = $id; state = $store.State; revision = $store.Revision }
   if ($store.Reason) { $cfg.reason = $store.Reason }
   if ($store.Recovered) { $cfg.recovered = $store.Recovered }
   $json = ConvertTo-Json -InputObject $cfg -Compress
   $data = "null"
   if ($store.State -eq "ok") { $data = $store.Text }
-  $json = $json.Substring(0, $json.Length - 1) + ',"store":' + $data + '}'
+  $json = $json.Substring(0, $json.Length - 1) + ',"local":' + (ConvertTo-JsonArray $local) + ',"store":' + $data + '}'
   # "<" never appears in JSON outside a string, and inside a string < means the same,
   # so nothing in the data can end the script element early.
   $json = $json.Replace("<", ("\" + "u003c"))
@@ -1847,6 +1884,36 @@ function Read-JsonBody([System.Net.HttpListenerRequest]$req) {
 }
 
 function Get-JsonText($obj) { return ($obj | ConvertTo-Json -Compress) }
+
+# Windows PowerShell 5.1 unwraps a one-item list in ConvertTo-Json ("a" instead of ["a"]).
+# Build the array by hand so empty and single-item lists stay JSON arrays.
+function ConvertTo-JsonArray {
+  param($Items, [int]$Depth = 6)
+  $parts = New-Object System.Collections.Generic.List[string]
+  foreach ($item in @($Items)) {
+    if ($null -eq $item) { continue }
+    $parts.Add((ConvertTo-Json -InputObject $item -Compress -Depth $Depth))
+  }
+  return "[" + ($parts -join ",") + "]"
+}
+
+# Plan for "תיקיית התוכנה": paths and candidates must stay arrays even when there is one.
+function Get-AppLocationPlanJson([bool]$fresh) {
+  $plan = Get-AppLocationPlan $fresh
+  $base = [ordered]@{
+    action = $plan.action
+    reason = $plan.reason
+    current = $plan.current
+    currentVersion = $plan.currentVersion
+    target = $plan.target
+    targetVersion = $plan.targetVersion
+    targetScript = $plan.targetScript
+    changed = $plan.changed
+    by = $plan.by
+  }
+  $json = ConvertTo-Json -InputObject $base -Compress -Depth 4
+  return ($json.Substring(0, $json.Length - 1) + ',"paths":' + (ConvertTo-JsonArray $plan.paths) + ',"candidates":' + (ConvertTo-JsonArray $plan.candidates -Depth 4) + '}')
+}
 
 function Invoke-AdminApi([System.Net.HttpListenerRequest]$req, [string]$action) {
   $configured = [bool](Get-AdminConfig)
@@ -2140,7 +2207,7 @@ function Invoke-AppLocationApi([System.Net.HttpListenerRequest]$req, [string]$re
   # Admin: see and change the folders.
   if ($rest -eq "" -and $req.HttpMethod -eq "GET") {
     if (-not (Test-AdminRequest $req)) { return @{ Status = 401; Text = "admin-required" } }
-    return @{ Status = 200; Text = (ConvertTo-Json -InputObject (Get-AppLocationPlan $true) -Compress -Depth 4) }
+    return @{ Status = 200; Text = (Get-AppLocationPlanJson $true) }
   }
   if ($rest -eq "" -and $req.HttpMethod -eq "PUT") {
     if (-not (Test-OwnPage $req)) { return @{ Status = 403; Text = "forbidden" } }
@@ -2157,7 +2224,7 @@ function Invoke-AppLocationApi([System.Net.HttpListenerRequest]$req, [string]$re
     if ($clean.Count -gt 20) { return @{ Status = 400; Text = "too-many" } }
     Save-AppLocation $clean
     Write-Log ("app-location: " + ($clean -join " ; "))
-    return @{ Status = 200; Text = (ConvertTo-Json -InputObject (Get-AppLocationPlan $true) -Compress -Depth 4) }
+    return @{ Status = 200; Text = (Get-AppLocationPlanJson $true) }
   }
   return $null
 }
@@ -3078,8 +3145,24 @@ function Get-LoginsJson {
     }
   }
   $list = @($list | Sort-Object { [string]$_.last } -Descending)
-  $out = [ordered]@{ me = $script:me; now = (Get-Date).ToString("s"); gapMinutes = $sessionGapMinutes; logins = @($list) }
-  return (ConvertTo-Json -InputObject $out -Depth 6 -Compress)
+  # One login (or one session inside a row) must stay a JSON array for the admin page.
+  $loginParts = New-Object System.Collections.Generic.List[string]
+  foreach ($r in $list) {
+    $sessions = @()
+    if ($r.PSObject.Properties.Name -contains "sessions" -and $null -ne $r.sessions) {
+      $sessions = @($r.sessions)
+    }
+    $copy = [ordered]@{}
+    foreach ($p in $r.PSObject.Properties) {
+      if ($p.Name -eq "sessions") { continue }
+      $copy[$p.Name] = $p.Value
+    }
+    $one = ConvertTo-Json -InputObject $copy -Compress -Depth 5
+    $loginParts.Add($one.Substring(0, $one.Length - 1) + ',"sessions":' + (ConvertTo-JsonArray $sessions -Depth 4) + '}')
+  }
+  $head = [ordered]@{ me = $script:me; now = (Get-Date).ToString("s"); gapMinutes = $sessionGapMinutes }
+  $json = ConvertTo-Json -InputObject $head -Compress -Depth 5
+  return ($json.Substring(0, $json.Length - 1) + ',"logins":[' + ($loginParts -join ",") + ']}')
 }
 
 # ---- Who may open which system -----------------------------------------------
@@ -3266,6 +3349,314 @@ function Get-ManagedSides([System.Net.HttpListenerRequest]$req) {
     $list.Add($item)
   }
   return ,$list
+}
+
+# ---- Outlook mail to a system's local managers ---------------------------------
+# Org addresses are built from the Windows account name:
+#   ARMY\s5309913  ->  s5309913@army.idf.il
+# The message is sent through Outlook on the computer that opened the request.
+$script:orgMailDomain = "army.idf.il"
+
+function Get-OrgMailFromAccount([string]$entry) {
+  $text = ($entry -replace '\s+', ' ').Trim().Trim('"').Trim()
+  if (-not $text) { return "" }
+  if ($text -match '^[^@\s]+@[^@\s]+$') { return $text.ToLowerInvariant() }
+  $sam = $text
+  if ($text.Contains("\")) { $sam = ($text.Split("\")[-1]).Trim() }
+  if ($sam -match '^[A-Za-z0-9._-]+$') { return ($sam.ToLowerInvariant() + "@" + $script:orgMailDomain) }
+  return ""
+}
+
+# If the admin typed a Hebrew display name, try the login records for that person's
+# Windows account, then build user@army.idf.il from it.
+function Resolve-AccountFromLogins([string]$entry) {
+  $want = ConvertTo-PersonKey $entry
+  if (-not $want) { return "" }
+  $nameOnly = $want
+  if ($entry -match '^(.+?)\s+[-–—]\s+') { $nameOnly = (ConvertTo-PersonKey $Matches[1]) }
+  if (-not (Test-Path -LiteralPath $loginsDir)) { return "" }
+  foreach ($f in @(Get-ChildItem -LiteralPath $loginsDir -Filter "*.json" -File)) {
+    try {
+      $r = [System.IO.File]::ReadAllText($f.FullName, $utf8) | ConvertFrom-Json
+      if (-not $r -or -not $r.account) { continue }
+      $keys = @(
+        (ConvertTo-PersonKey ([string]$r.account)),
+        (ConvertTo-PersonKey ([string]$r.user)),
+        (ConvertTo-PersonKey ([string]$r.name)),
+        (ConvertTo-PersonKey ([string]$r.full))
+      )
+      $fullName = ([string]$r.full).Trim()
+      if ($fullName -match '^(.+?)\s+[-–—]\s+') { $keys += (ConvertTo-PersonKey $Matches[1]) }
+      foreach ($k in $keys) {
+        if ($k -and ($k -eq $want -or $k -eq $nameOnly)) { return [string]$r.account }
+      }
+    } catch {}
+  }
+  return ""
+}
+
+# Turns one permissions entry (account, DOMAIN\user, email, or display name) into an address.
+function Resolve-PersonMail([string]$entry) {
+  $mail = Get-OrgMailFromAccount $entry
+  if ($mail) { return $mail }
+  $account = Resolve-AccountFromLogins $entry
+  if ($account) { return (Get-OrgMailFromAccount $account) }
+  return ""
+}
+
+function Get-SystemManagerMails([string]$systemId) {
+  $rules = Get-Permissions
+  $r = $rules[$systemId.ToLowerInvariant()]
+  $seen = @{}
+  $mails = New-Object System.Collections.Generic.List[string]
+  $missing = New-Object System.Collections.Generic.List[string]
+  if (-not $r) { return @{ mails = @(); missing = @() } }
+  foreach ($entry in @($r.managers)) {
+    $mail = Resolve-PersonMail ([string]$entry)
+    if (-not $mail) { if ($entry) { $missing.Add([string]$entry) }; continue }
+    $key = $mail.ToLowerInvariant()
+    if ($seen.ContainsKey($key)) { continue }
+    $seen[$key] = 1
+    $mails.Add($mail)
+  }
+  return @{ mails = @($mails); missing = @($missing) }
+}
+
+# Sends through Outlook on an STA thread (Outlook's COM object requires it).
+function Send-OutlookMail([string[]]$to, [string]$subject, [string]$body, [string]$html) {
+  if (-not $to -or $to.Count -eq 0) { return @{ ok = $false; error = "no-recipients" } }
+  $rs = $null
+  $ps = $null
+  try {
+    $rs = [runspacefactory]::CreateRunspace()
+    $rs.ApartmentState = [System.Threading.ApartmentState]::STA
+    $rs.Open()
+    $ps = [powershell]::Create()
+    $ps.Runspace = $rs
+    [void]$ps.AddScript({
+      param([string[]]$to, [string]$subject, [string]$body, [string]$html)
+      $outlook = $null
+      $created = $false
+      $mail = $null
+      try {
+        try { $outlook = [Runtime.InteropServices.Marshal]::GetActiveObject("Outlook.Application") } catch {}
+        if (-not $outlook) {
+          $outlook = New-Object -ComObject Outlook.Application
+          $created = $true
+        }
+        $mail = $outlook.CreateItem(0)
+        $mail.To = ($to -join "; ")
+        $mail.Subject = [string]$subject
+        if ($html) {
+          $mail.HTMLBody = [string]$html
+        } else {
+          $mail.Body = [string]$body
+        }
+        $mail.Send()
+        return @{ ok = $true }
+      } catch {
+        return @{ ok = $false; error = [string]$_.Exception.Message }
+      } finally {
+        if ($mail) { try { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($mail) } catch {} }
+        if ($created -and $outlook) {
+          try { $outlook.Quit() } catch {}
+          try { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($outlook) } catch {}
+        }
+      }
+    }).AddArgument([string[]]$to).AddArgument([string]$subject).AddArgument([string]$body).AddArgument([string]$html)
+    $res = @($ps.Invoke() | Where-Object { $_ })[0]
+    if ($ps.HadErrors) {
+      $err = (@($ps.Streams.Error | ForEach-Object { [string]$_ }) -join " | ")
+      if (-not $res) { return @{ ok = $false; error = $(if ($err) { $err } else { "outlook-failed" }) } }
+    }
+    if (-not $res) { return @{ ok = $false; error = "outlook-failed" } }
+    return $res
+  } catch {
+    return @{ ok = $false; error = [string]$_.Exception.Message }
+  } finally {
+    if ($ps) { try { $ps.Dispose() } catch {} }
+    if ($rs) { try { $rs.Dispose() } catch {} }
+  }
+}
+
+function Get-RequestNotifyName($payload) {
+  $first = ([string]$payload.first).Trim()
+  if ($first) { return $first }
+  $name = ([string]$payload.name).Trim()
+  if ($name -match '^(.+?)\s+[-–—]\s+') { $name = $Matches[1].Trim() }
+  if ($name) { return ($name -split '\s+')[0] }
+  $account = ([string]$payload.account).Trim()
+  if ($account.Contains("\")) { $account = ($account.Split("\")[-1]).Trim() }
+  return $account
+}
+
+function Get-RequestNotifyTopic($payload) {
+  $topic = ([string]$payload.topic).Trim()
+  if ($topic) { return $topic }
+  return ([string]$payload.domain).Trim()
+}
+
+function Format-MailLinkHtml([string]$url, [string]$label) {
+  if (-not $url) { return "" }
+  $href = [System.Net.WebUtility]::HtmlEncode($url)
+  $text = [System.Net.WebUtility]::HtmlEncode($(if ($label) { $label } else { $url }))
+  return "<p style=`"margin:16px 0 0`"><a href=`"$href`">$text</a></p>"
+}
+
+function Build-RequesterNotifyText($payload) {
+  $who = Get-RequestNotifyName $payload
+  $topic = Get-RequestNotifyTopic $payload
+  $link = ([string]$payload.link).Trim()
+  $lines = @(
+    ("שלום " + $who + ",")
+    ""
+    ("פתחת בקשה חדשה בנושא " + $topic)
+    ""
+    "תוכן הבקשה:"
+    [string]$payload.text
+  )
+  if ($link) { $lines += @("", "קישור לבקשה:", $link) }
+  $lines += @("", "בברכה,", "יום נעים")
+  return ($lines -join "`r`n")
+}
+
+function Build-RequesterNotifyHtml($payload) {
+  $enc = { param([string]$t) return [System.Net.WebUtility]::HtmlEncode([string]$t) }
+  $who = & $enc (Get-RequestNotifyName $payload)
+  $topic = & $enc (Get-RequestNotifyTopic $payload)
+  $text = ((& $enc ([string]$payload.text)) -replace "`r?`n", "<br>")
+  $linkHtml = Format-MailLinkHtml ([string]$payload.link) "קישור לבקשה"
+  return @"
+<div dir="rtl" style="font-family:'Segoe UI',Arial,sans-serif;font-size:14px;color:#111;line-height:1.6">
+  <p style="margin:0 0 12px">שלום $who,</p>
+  <p style="margin:0 0 12px">פתחת בקשה חדשה בנושא <b>$topic</b></p>
+  <p style="margin:0 0 4px">תוכן הבקשה:</p>
+  <p style="margin:0;white-space:pre-wrap">$text</p>
+  $linkHtml
+  <p style="margin:20px 0 0">בברכה,<br>יום נעים</p>
+</div>
+"@
+}
+
+function Build-ManagerNotifyText($payload) {
+  $who = $(if (([string]$payload.name).Trim()) { ([string]$payload.name).Trim() } else { ([string]$payload.account).Trim() })
+  if ($who -match '^(.+?)\s+[-–—]\s+') { $who = $Matches[1].Trim() }
+  $topic = Get-RequestNotifyTopic $payload
+  $link = ([string]$payload.managerLink).Trim()
+  if (-not $link) { $link = ([string]$payload.link).Trim() }
+  $lines = @(
+    "שלום,"
+    ""
+    ("נפתחה בקשה חדשה מאת " + $who + " בנושא " + $topic)
+    ""
+    "תוכן הבקשה:"
+    [string]$payload.text
+  )
+  if ($link) { $lines += @("", "קישור לבקשה:", $link) }
+  $lines += @("", "בברכה,", "יום נעים")
+  return ($lines -join "`r`n")
+}
+
+function Build-ManagerNotifyHtml($payload) {
+  $enc = { param([string]$t) return [System.Net.WebUtility]::HtmlEncode([string]$t) }
+  $whoRaw = $(if (([string]$payload.name).Trim()) { ([string]$payload.name).Trim() } else { ([string]$payload.account).Trim() })
+  if ($whoRaw -match '^(.+?)\s+[-–—]\s+') { $whoRaw = $Matches[1].Trim() }
+  $who = & $enc $whoRaw
+  $topic = & $enc (Get-RequestNotifyTopic $payload)
+  $text = ((& $enc ([string]$payload.text)) -replace "`r?`n", "<br>")
+  $link = ([string]$payload.managerLink).Trim()
+  if (-not $link) { $link = ([string]$payload.link).Trim() }
+  $linkHtml = Format-MailLinkHtml $link "קישור לבקשה"
+  return @"
+<div dir="rtl" style="font-family:'Segoe UI',Arial,sans-serif;font-size:14px;color:#111;line-height:1.6">
+  <p style="margin:0 0 12px">שלום,</p>
+  <p style="margin:0 0 12px">נפתחה בקשה חדשה מאת <b>$who</b> בנושא <b>$topic</b></p>
+  <p style="margin:0 0 4px">תוכן הבקשה:</p>
+  <p style="margin:0;white-space:pre-wrap">$text</p>
+  $linkHtml
+  <p style="margin:20px 0 0">בברכה,<br>יום נעים</p>
+</div>
+"@
+}
+
+# POST /api/notify-managers
+# { system, number?, name?, first?, account?, email?, domain?, office?, topic?, text?, link?, managerLink? }
+# Emails the requester (confirmation) and the system's local managers (notice).
+function Invoke-NotifyManagersApi([System.Net.HttpListenerRequest]$req) {
+  if ($req.HttpMethod -ne "POST") { return $null }
+  if (-not (Test-OwnPage $req)) { return @{ Status = 403; Text = "forbidden" } }
+  $body = Read-JsonBody $req
+  if (-not $body) { return @{ Status = 400; Text = "invalid" } }
+  $systemId = ([string]$body.system).Trim().ToLowerInvariant()
+  if (-not (Test-SystemId $systemId)) { return @{ Status = 400; Text = "bad-system" } }
+  # Only someone allowed to open the system may trigger a notice for it.
+  if (@(Get-BlockedSystems $req) -contains $systemId -and -not (Test-AdminViewer $req)) {
+    return @{ Status = 403; Text = "forbidden" }
+  }
+
+  $topic = Get-RequestNotifyTopic $body
+  $n = ([string]$body.number).Trim()
+  $subjectBase = "בקשה חדשה" + $(if ($topic) { " בנושא $topic" } else { "" }) + $(if ($n) { " #$n" } else { "" })
+  if ($subjectBase.Length -gt 200) { $subjectBase = $subjectBase.Substring(0, 200) }
+
+  $sent = 0
+  $errors = New-Object System.Collections.Generic.List[string]
+  $toRequester = ""
+  $toManagers = @()
+
+  # Confirmation to whoever opened the request.
+  $requesterMail = ([string]$body.email).Trim()
+  if ($requesterMail -notmatch '^[^@\s]+@[^@\s]+$') {
+    $requesterMail = Resolve-PersonMail ($(if ([string]$body.account) { [string]$body.account } else { [string]$script:me.account }))
+  } else {
+    $requesterMail = $requesterMail.ToLowerInvariant()
+  }
+  if ($requesterMail) {
+    $sendMe = Send-OutlookMail -to @($requesterMail) -subject $subjectBase `
+      -body (Build-RequesterNotifyText $body) -html (Build-RequesterNotifyHtml $body)
+    if ($sendMe.ok) {
+      $sent++
+      $toRequester = $requesterMail
+    } else {
+      $errors.Add("requester: " + [string]$sendMe.error)
+      Write-Log ("notify-managers: requester outlook " + [string]$sendMe.error)
+    }
+  } else {
+    $errors.Add("requester: no-address")
+  }
+
+  # Notice to the system's local managers.
+  $resolved = Get-SystemManagerMails $systemId
+  $mails = @($resolved.mails | Where-Object { $_ -and $_.ToLowerInvariant() -ne $toRequester })
+  if ($mails.Count -gt 0) {
+    $mgrSubject = "נפתחה " + $subjectBase
+    if ($mgrSubject.Length -gt 200) { $mgrSubject = $mgrSubject.Substring(0, 200) }
+    $sendMgr = Send-OutlookMail -to $mails -subject $mgrSubject `
+      -body (Build-ManagerNotifyText $body) -html (Build-ManagerNotifyHtml $body)
+    if ($sendMgr.ok) {
+      $sent += $mails.Count
+      $toManagers = @($mails)
+    } else {
+      $errors.Add("managers: " + [string]$sendMgr.error)
+      Write-Log ("notify-managers: managers outlook " + [string]$sendMgr.error)
+    }
+  } elseif ($resolved.missing.Count) {
+    Write-Log ("notify-managers: " + $systemId + " no manager addresses (missing: " + ($resolved.missing -join ", ") + ")")
+  }
+
+  $ok = ($sent -gt 0)
+  Write-Log ("notify-managers: " + $systemId + " sent " + $sent + $(if ($toRequester) { " requester " + $toRequester } else { "" }) + $(if ($toManagers.Count) { " managers " + ($toManagers -join ", ") } else { "" }))
+  return @{
+    Status = 200
+    Text = (ConvertTo-Json -InputObject ([ordered]@{
+      ok = $ok
+      sent = $sent
+      requester = $toRequester
+      managers = @($toManagers)
+      missing = @($resolved.missing)
+      errors = @($errors)
+    }) -Compress)
+  }
 }
 
 # GET: the card picture, for the system's local managers only. PUT / DELETE: admin.
@@ -3553,6 +3944,20 @@ try {
           else { Send-Text $res $result.Status "text/plain; charset=utf-8" $result.Text }
         } catch {
           Write-Log ("permissions: " + $_.Exception.Message)
+          try { Send-Text $res 500 "text/plain; charset=utf-8" "failed" } catch {}
+        }
+        continue
+      }
+
+      # Notify a system's local managers by Outlook (e.g. a new logistical request).
+      if ($path -eq "/api/notify-managers" -and $req.HttpMethod -eq "POST") {
+        try {
+          $result = Invoke-NotifyManagersApi $req
+          if (-not $result) { Send-Text $res 404 "text/plain; charset=utf-8" "missing" }
+          elseif ($result.Status -eq 200) { Send-Text $res 200 "application/json; charset=utf-8" $result.Text }
+          else { Send-Text $res $result.Status "text/plain; charset=utf-8" $result.Text }
+        } catch {
+          Write-Log ("notify-managers: " + $_.Exception.Message)
           try { Send-Text $res 500 "text/plain; charset=utf-8" "failed" } catch {}
         }
         continue

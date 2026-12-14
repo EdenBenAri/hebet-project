@@ -1,0 +1,9 @@
+{
+  "id": "sys-presentation-generator",
+  "title": "מחולל מצגות",
+  "subtitle": "המרת PowerPoint למצגת HTML אינטראקטיבית",
+  "entry": "files/index.html",
+  "icon": "files/icon.svg",
+  "added": "2026-12-14T14:40:00",
+  "version": "1.1"
+}

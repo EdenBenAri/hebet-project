@@ -64,8 +64,17 @@
       return res.json();
     }).then(function (me) {
       if (!me || !me.account) return null;
+      // Org mail from the Windows account: ARMY\s5309913 -> s5309913@army.idf.il
+      var mail = "";
+      var raw = String(me.account || "").trim();
+      if (raw.indexOf("@") >= 0) mail = raw.toLowerCase();
+      else {
+        var user = raw.indexOf("\\") >= 0 ? raw.split("\\").pop() : raw;
+        user = String(user || "").trim();
+        if (user && /^[A-Za-z0-9._-]+$/.test(user)) mail = user.toLowerCase() + "@army.idf.il";
+      }
       // The server already split "full" into name and unit.
-      var who = make("matrix", me.account, me.full || me.name || me.user, "");
+      var who = make("matrix", me.account, me.full || me.name || me.user, mail);
       if (me.name) { who.name = me.name; who.first = firstName(me.name) || who.first; }
       if (me.unit) who.unit = me.unit;
       who.title = me.title || "";

@@ -25,6 +25,7 @@
  *   liBridge.start()            -> Promise, resolves (never rejects) once the first load is done
  *   liBridge.all()              -> the requests, each with its id
  *   liBridge.update(id, fn)     -> Promise<boolean>. fn(record) changes the record; return false to skip
+ *   liBridge.remove(id)         -> Promise<boolean>. deletes the request key for good
  *   liBridge.refresh()          -> Promise, reads the newest data now
  *   liBridge.onChange(fn)       -> fn() after the data changed (also for this page's own changes)
  *   liBridge.onState(fn)        -> fn() after the connection state changed
@@ -316,6 +317,15 @@
         delete r.id;
         if (fn(r) === false) return false;
         keys[key] = JSON.stringify(r);
+        return true;
+      });
+    },
+    // Removes the request from the shared data entirely (unlike a user cancel, which only marks it).
+    remove: function (id) {
+      var key = PREFIX + id;
+      return transact(function (keys) {
+        if (!(key in keys)) return false;
+        delete keys[key];
         return true;
       });
     },

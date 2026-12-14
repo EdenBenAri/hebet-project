@@ -50,7 +50,8 @@
   var session = null;
   try { session = window.sessionStorage; session.getItem(NS); } catch (e) { session = null; }
 
-  var patterns = (Array.isArray(BOOT.local) ? BOOT.local : []).map(function (p) { return String(p).trim(); }).filter(Boolean);
+  // Windows PowerShell may emit a single local pattern as a string; treat it as a one-item list.
+  var patterns = (Array.isArray(BOOT.local) ? BOOT.local : (BOOT.local ? [BOOT.local] : [])).map(function (p) { return String(p).trim(); }).filter(Boolean);
   function isLocal(key) {
     for (var i = 0; i < patterns.length; i++) {
       var p = patterns[i];
